@@ -43,6 +43,11 @@ module.exports = async (req, res) => {
       accountStatusUpdatedAt: Date.now(),
       accountStatusUpdatedBy: ADMIN_UID
     });
+    await admin.database(app).ref('activityLogs').push({
+      type: enabled ? 'customer_enabled' : 'customer_disabled',
+      uid, username: target.displayName || target.email || uid,
+      actorUid: ADMIN_UID, actorName: 'HYGANGZ', createdAt: Date.now()
+    });
 
     return res.status(200).json({
       ok: true,
