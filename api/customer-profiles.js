@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
           if (u.uid === ADMIN_UID) continue;
           const p = profiles[u.uid] || {};
           const ax = auxiliary[u.uid] || {};
-          users.push({ uid: u.uid, username: p.username || u.displayName || ax.username || (u.email || '').split('@')[0], email: u.email || p.email || '', source: ax.username ? 'auxiliary' : (p.source || 'registration'), auxiliaryStatus: ax.status || '', keyStatus: licenses[u.uid] && licenses[u.uid].status === 'active' && Number(licenses[u.uid].expiresAt) > Date.now() ? 'active' : 'inactive', keyDuration: licenses[u.uid] && licenses[u.uid].planName || '', note: ax.note || '', createdAt: p.createdAt || u.metadata.creationTime || '' });
+          users.push({ uid: u.uid, username: p.username || u.displayName || ax.username || (u.email || '').split('@')[0], email: u.email || p.email || '', disabled: !!u.disabled, source: ax.username ? 'auxiliary' : (p.source || 'registration'), auxiliaryStatus: ax.status || '', keyStatus: licenses[u.uid] && licenses[u.uid].status === 'active' && Number(licenses[u.uid].expiresAt) > Date.now() ? 'active' : 'inactive', keyDuration: licenses[u.uid] && licenses[u.uid].planName || '', note: ax.note || '', createdAt: p.createdAt || u.metadata.creationTime || '' });
         }
         pageToken = page.pageToken;
       } while (pageToken);
