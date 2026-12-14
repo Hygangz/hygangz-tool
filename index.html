@@ -1441,13 +1441,15 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             <div class="profile-section-box">
                 <h4 style="color: var(--accent-color); margin-bottom: 12px;">🎲 Tạo & Quản Lý Key Kích Hoạt Nhanh</h4>
                 <div class="form-group">
-                    <label>Chọn thời hạn Key cấp cho khách:</label>
-                    <select id="admin-code-duration" class="form-control bg-dark text-white border-secondary">
-                        <option value="1">📅 1 Giờ</option>
-                        <option value="24">📅 24 Giờ (1 Ngày)</option>
-                        <option value="168">📅 1 Tuần (7 Ngày)</option>
-                        <option value="720">📅 30 Ngày (1 Tháng)</option>
-                    </select>
+                    <label>⏱️ Tùy chỉnh thời hạn KEY (có thể kết hợp ngày, giờ, phút, giây):</label>
+                    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px">
+                        <div><label for="admin-key-days">Ngày</label><input type="number" id="admin-key-days" class="form-control bg-dark text-white border-secondary" min="0" max="36500" value="0" step="1"></div>
+                        <div><label for="admin-key-hours">Giờ</label><input type="number" id="admin-key-hours" class="form-control bg-dark text-white border-secondary" min="0" max="23" value="1" step="1"></div>
+                        <div><label for="admin-key-minutes">Phút</label><input type="number" id="admin-key-minutes" class="form-control bg-dark text-white border-secondary" min="0" max="59" value="0" step="1"></div>
+                        <div><label for="admin-key-seconds">Giây</label><input type="number" id="admin-key-seconds" class="form-control bg-dark text-white border-secondary" min="0" max="59" value="0" step="1"></div>
+                    </div>
+                    <small style="display:block;color:var(--text-muted);margin-top:8px">Ví dụ: 0 ngày · 2 giờ · 30 phút · 15 giây. Nhập ít nhất một giá trị lớn hơn 0.</small>
+                    <div id="admin-key-duration-preview" style="margin-top:8px;color:#86efac;font-weight:700">Thời hạn KEY: 1 giờ</div>
                 </div>
                 <button class="btn-custom" onclick="generateNewRandomCode()">🎲 Tạo Key Mới Cho Khách Hàng</button>
             </div>
@@ -2561,16 +2563,30 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             } catch (e) { showToast('Không tải được danh sách KEY: ' + e.message, 'error'); }
         }
 
+        function getAdminKeyDuration() {
+            const days = Number(document.getElementById('admin-key-days')?.value || 0);
+            const hours = Number(document.getElementById('admin-key-hours')?.value || 0);
+            const minutes = Number(document.getElementById('admin-key-minutes')?.value || 0);
+            const seconds = Number(document.getElementById('admin-key-seconds')?.value || 0);
+            const values = [days, hours, minutes, seconds];
+            if (values.some(v => !Number.isInteger(v) || v < 0)) throw new Error('Thời gian phải là số nguyên không âm.');
+            if (days > 36500 || hours > 23 || minutes > 59 || seconds > 59) throw new Error('Ngày tối đa 36500, giờ 0–23, phút và giây 0–59.');
+            const ms = (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000;
+            if (!ms) throw new Error('Bạn cần nhập thời hạn KEY lớn hơn 0.');
+            const label = [days ? days + ' ngày' : '', hours ? hours + ' giờ' : '', minutes ? minutes + ' phút' : '', seconds ? seconds + ' giây' : ''].filter(Boolean).join(' ');
+            return { ms, label };
+        }
+        function updateAdminKeyDurationPreview() {
+            const preview = document.getElementById('admin-key-duration-preview');
+            if (!preview) return;
+            try { preview.textContent = 'Thời hạn KEY: ' + getAdminKeyDuration().label; preview.style.color = '#86efac'; }
+            catch (e) { preview.textContent = e.message; preview.style.color = '#fca5a5'; }
+        }
         async function generateNewRandomCode() {
             if (!firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID) { showToast('Chỉ Admin được tạo KEY.', 'error'); return; }
-            const durationVal = document.getElementById('admin-code-duration').value;
-            const options = {
-                "1": { ms: 3600000, label: "1 Giờ" },
-                "24": { ms: 86400000, label: "1 Ngày" },
-                "168": { ms: 604800000, label: "7 Ngày" },
-                "720": { ms: 2592000000, label: "30 Ngày" }
-            };
-            const duration = options[durationVal] || options["720"];
+            let duration;
+            try { duration = getAdminKeyDuration(); }
+            catch (e) { showToast(e.message, 'warning'); return; }
             const newCode = "HYGANGZ-" + Math.random().toString(36).substring(2, 7).toUpperCase();
             try {
                 await firebaseDb.ref('keys/' + newCode).set({
@@ -2763,6 +2779,12 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         loadPaidKeyLeaderboard();
 
         // KHỞI TẠO TẤT CẢ GIAO DIỆN & DỮ LIỆU
+        ['admin-key-days','admin-key-hours','admin-key-minutes','admin-key-seconds'].forEach(id => {
+            const input = document.getElementById(id);
+            if (input) input.addEventListener('input', updateAdminKeyDurationPreview);
+        });
+        updateAdminKeyDurationPreview();
+
         loadAnnouncement();
         updateUI();
         onPortalChange();
