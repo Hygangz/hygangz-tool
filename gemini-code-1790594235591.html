@@ -952,8 +952,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             <!-- FORM ĐĂNG NHẬP -->
             <form id="form-login" onsubmit="handleLogin(event)">
                 <div class="form-group">
-                    <label>Tên đăng nhập</label>
-                    <input type="text" id="login-username" placeholder="Nhập tên đăng nhập" required>
+                    <label>Gmail hoặc tên đăng nhập</label>
+                    <input type="text" id="login-username" placeholder="Nhập Gmail (Admin có thể nhập HYGANGZ)" required>
                 </div>
                 <div class="form-group">
                     <label>Mật khẩu</label>
@@ -980,27 +980,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
                 <button type="submit" class="btn-custom btn-full">TẠO TÀI KHOẢN KHÁCH</button>
             </form>
 
-            <!-- FORM QUÊN MẬT KHẨU -->
+            <!-- FORM QUÊN MẬT KHẨU: Firebase gửi liên kết đặt lại qua email -->
             <form id="form-forgot" style="display: none;" onsubmit="handleForgotPassword(event)">
                 <div class="form-group">
-                    <label>Tên đăng nhập đã đăng ký</label>
-                    <input type="text" id="forgot-username" placeholder="Nhập tên đăng nhập" required>
+                    <label>Gmail đã đăng ký</label>
+                    <input type="email" id="forgot-email" placeholder="Nhập Gmail của bạn" required>
                 </div>
-                <div class="form-group">
-                    <label>Gmail chính chủ</label>
-                    <input type="email" id="forgot-email" placeholder="Nhập Gmail đã đăng ký" required>
-                </div>
-                <div class="form-group">
-                    <label>Mật khẩu mới</label>
-                    <input type="password" id="forgot-newpass" placeholder="Nhập mật khẩu mới" required>
-                </div>
-                <div class="form-group">
-                    <label>Xác nhận mật khẩu mới</label>
-                    <input type="password" id="forgot-confirmpass" placeholder="Nhập lại mật khẩu mới" required>
-                </div>
-                <button type="submit" class="btn-custom btn-full">ĐỔI MẬT KHẨU NGAY</button>
+                <button type="submit" class="btn-custom btn-full">GỬI LIÊN KẾT ĐẶT LẠI MẬT KHẨU</button>
                 <div style="text-align: center; margin-top: 15px;">
-                    <a class="forgot-link" style="display: inline;" onclick="switchAuthTab('login')"> Quay lại Đăng nhập</a>
+                    <a class="forgot-link" style="display: inline;" onclick="switchAuthTab('login')">Quay lại Đăng nhập</a>
                 </div>
             </form>
         </div>
