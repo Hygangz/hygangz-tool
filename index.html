@@ -2234,9 +2234,15 @@ header .brand .brand-title{
                 else loginId = loginId.toLowerCase() + '@hygangz-tool.firebaseapp.com';
             }
             try {
-                await firebaseAuth.signInWithEmailAndPassword(loginId.toLowerCase(), password);
-                closeAuthModal();
-                showToast('Đăng nhập Firebase thành công.', 'success');
+                const credential = await firebaseAuth.signInWithEmailAndPassword(loginId.toLowerCase(), password);
+                if (loginId.toLowerCase() === ADMIN_EMAIL.toLowerCase() && credential.user.uid !== ADMIN_UID) {
+                    await firebaseAuth.signOut();
+                    showToast('Tài khoản này không khớp UID Admin được cấp quyền. Vui lòng kiểm tra đúng tài khoản Admin.', 'error');
+                    return;
+                }
+                // The auth-state listener closes the modal after currentUser has been initialized.
+                // Do not call closeAuthModal() here: currentUser may still be null at this moment.
+                showToast('Đăng nhập Firebase thành công. Đang tải hồ sơ...', 'success');
             } catch (error) { showToast(firebaseAuthErrorMessage(error), 'error'); }
         }
 
