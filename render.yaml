@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: hygangz-tool-render
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: FIREBASE_DATABASE_URL
+        value: https://hygangz-tool-default-rtdb.asia-southeast1.firebasedatabase.app
