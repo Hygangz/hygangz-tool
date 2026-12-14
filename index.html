@@ -1237,7 +1237,26 @@ header .brand .brand-title{
 
         <!-- TAB 3: QUẢN LÝ TÀI KHOẢN KHÁCH HÀNG (DÀNH RIÊNG CHO ADMIN) -->
         <div id="tab-user-manager" class="panel">
-            <h2 class="panel-title">👥 Quản Lý Tài Khoản Khách Hàng Trên Hệ Thống</h2>
+            <h2 class="panel-title">👥 QUẢN LÝ TẤT CẢ TÀI KHOẢN KHÁCH HÀNG</h2>
+
+            <div class="profile-section-box" style="border:1px solid var(--accent-color);margin-bottom:18px;">
+                <h4 style="color:var(--accent-color);margin-bottom:8px;">⚡ TẠO VÀ QUẢN LÝ TÀI KHOẢN ĐĂNG NHẬP</h4>
+                <p style="color:var(--text-muted);font-size:.85rem;">Tạo bổ sung tài khoản đăng nhập để cấp cho khách hàng. Tất cả tài khoản sẽ hiển thị chung trong danh sách bên dưới. Mật khẩu mới chỉ hiển thị một lần; hãy tải CSV và lưu an toàn.</p>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0;">
+                    <button id="aux-create-btn" class="btn-custom" onclick="adminCreateAuxiliaryAccounts()">⚡ TẠO ĐỦ 271 TÀI KHOẢN</button>
+                    <button class="btn-custom" style="background:#334155;" onclick="adminLoadAuxiliaryAccounts()">↻ TẢI LẠI DANH SÁCH</button>
+                    <span id="aux-progress" style="color:var(--text-muted);font-size:.85rem;">Chưa tải danh sách.</span>
+                </div>
+                <div id="aux-credentials-wrap" style="display:none;margin-top:16px;">
+                    <h5 style="color:#86efac;">🔐 THÔNG TIN ĐĂNG NHẬP VỪA TẠO — CHỈ HIỂN THỊ MỘT LẦN</h5>
+                    <p style="font-size:.82rem;color:var(--text-muted);">Tải file CSV và lưu lại. Hệ thống không lưu mật khẩu dạng văn bản.</p>
+                    <textarea id="aux-credentials" rows="8" readonly style="width:100%;background:#080b11;color:#e2e8f0;border:1px solid var(--border-color);border-radius:8px;padding:10px;font-family:monospace;font-size:.8rem;"></textarea>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                        <button class="btn-custom" onclick="downloadAuxiliaryCredentials()">⬇ TẢI CSV</button>
+                        <button class="btn-custom" style="background:#334155;" onclick="copyAuxiliaryCredentials()">SAO CHÉP</button>
+                    </div>
+                </div>
+            </div>
 
             <div class="stats-row" style="margin-bottom: 20px;">
                 <div class="stat-card">
@@ -1255,22 +1274,13 @@ header .brand .brand-title{
             </div>
 
             <div class="profile-section-box">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
-                    <h4 style="color: var(--warning-color);">📋 Danh Sách Khách Hàng Đã Đăng Ký</h4>
-                    <input type="text" id="search-user-input" placeholder="🔍 Tìm kiếm tên đăng nhập / gmail..." onkeyup="renderCustomerUsersTable()" style="max-width: 300px; padding: 8px 12px; background: #0b0e14; border: 1px solid var(--border-color); border-radius: 8px; color: #fff; font-size: 0.85rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;flex-wrap:wrap;gap:10px;">
+                    <h4 style="color:var(--warning-color);">📋 DANH SÁCH TẤT CẢ TÀI KHOẢN</h4>
+                    <input type="text" id="search-user-input" placeholder="🔍 Tìm tên đăng nhập / email..." onkeyup="renderCustomerUsersTable()" style="max-width:300px;padding:8px 12px;background:#0b0e14;border:1px solid var(--border-color);border-radius:8px;color:#fff;font-size:.85rem;">
                 </div>
-
-                <div style="max-height: 400px; overflow-y: auto;">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>STT</th>
-                                <th>Tên Đăng Nhập</th>
-                                <th>Gmail Đăng Ký</th>
-                                <th>Trạng Thái Key</th>
-                                <th>Thao Tác Quản Trị</th>
-                            </tr>
-                        </thead>
+                <div style="max-height:560px;overflow:auto;">
+                    <table class="data-table" style="min-width:900px;">
+                        <thead><tr><th>STT</th><th>Tên đăng nhập</th><th>Email</th><th>Trạng thái Key</th><th>Tình trạng cấp</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
                         <tbody id="admin-customer-users-tbody"></tbody>
                     </table>
                 </div>
@@ -1281,36 +1291,6 @@ header .brand .brand-title{
         <div id="tab-admin" class="panel">
             <h2 class="panel-title">⚙️ Cấu Hình Hệ Thống & Quản Lý Key (HYGANGZ)</h2>
 
-            <div class="profile-section-box" style="border:1px solid var(--accent-color);">
-                <h4 style="color:var(--accent-color);margin-bottom:8px;">👤 QUẢN LÝ 271 TÀI KHOẢN PHỤ</h4>
-                <p style="color:var(--text-muted);font-size:.85rem;">Tạo tài khoản Firebase Authentication thật. Mật khẩu chỉ hiển thị một lần sau khi tạo; hãy tải CSV và lưu an toàn trước khi đóng trang.</p>
-                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0;">
-                    <button id="aux-create-btn" class="btn-custom" onclick="adminCreateAuxiliaryAccounts()">⚡ TẠO ĐỦ 271 TÀI KHOẢN</button>
-                    <button class="btn-custom" style="background:#334155;" onclick="adminLoadAuxiliaryAccounts()">↻ TẢI LẠI</button>
-                    <span id="aux-progress" style="color:var(--text-muted);font-size:.85rem;">Chưa tải danh sách.</span>
-                </div>
-                <div class="stats-row" style="margin-bottom:14px;">
-                    <div class="stat-card"><div class="lbl">TỔNG TÀI KHOẢN</div><div class="num" id="aux-total">0/271</div></div>
-                    <div class="stat-card"><div class="lbl">CHƯA CẤP</div><div class="num" id="aux-not-issued">0</div></div>
-                    <div class="stat-card"><div class="lbl">ĐÃ CẤP</div><div class="num" id="aux-issued">0</div></div>
-                </div>
-                <input id="aux-search" type="text" oninput="renderAuxiliaryAccounts()" placeholder="Tìm tên đăng nhập hoặc ghi chú..." style="width:100%;max-width:360px;margin-bottom:12px;padding:9px 12px;background:#0b0e14;border:1px solid var(--border-color);border-radius:8px;color:#fff;">
-                <div style="max-height:420px;overflow:auto;">
-                    <table class="data-table" style="min-width:760px;">
-                        <thead><tr><th>STT</th><th>Tên đăng nhập</th><th>Email nội bộ</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead>
-                        <tbody id="aux-accounts-tbody"><tr><td colspan="5">Đang tải...</td></tr></tbody>
-                    </table>
-                </div>
-                <div id="aux-credentials-wrap" style="display:none;margin-top:16px;">
-                    <h5 style="color:#86efac;">🔐 THÔNG TIN ĐĂNG NHẬP VỪA TẠO — CHỈ HIỂN THỊ MỘT LẦN</h5>
-                    <p style="font-size:.82rem;color:var(--text-muted);">Tải file CSV và lưu lại. Hệ thống không lưu mật khẩu dạng văn bản để tránh lộ thông tin.</p>
-                    <textarea id="aux-credentials" rows="8" readonly style="width:100%;background:#080b11;color:#e2e8f0;border:1px solid var(--border-color);border-radius:8px;padding:10px;font-family:monospace;font-size:.8rem;"></textarea>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-                        <button class="btn-custom" onclick="downloadAuxiliaryCredentials()">⬇ TẢI CSV</button>
-                        <button class="btn-custom" style="background:#334155;" onclick="copyAuxiliaryCredentials()">SAO CHÉP</button>
-                    </div>
-                </div>
-            </div>
 <div class="profile-section-box"><h4 style="color:var(--warning-color);">🧾 ĐƠN HÀNG CHỜ DUYỆT</h4><p style="font-size:.85rem;color:var(--text-muted);">Chỉ duyệt sau khi kiểm tra tiền thực tế vào MB Bank.</p><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Mã đơn</th><th>Khách</th><th>Gói</th><th>Số tiền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="admin-orders-tbody"><tr><td colspan="6">Đang tải...</td></tr></tbody></table></div></div>
             
             <!-- ADMIN CẤU HÌNH THÔNG BÁO DẠNG LOA LED CHỮ CHẠY -->
@@ -1938,19 +1918,21 @@ header .brand .brand-title{
             customerDirectoryCache.forEach(u => merged.set(u.uid, { ...(merged.get(u.uid) || {}), ...u }));
             const customerUsers = Array.from(merged.values()).filter(u => (u.username || '').toLowerCase() !== ADMIN_USER.toLowerCase() && !u.isAdmin);
             const keyword = document.getElementById('search-user-input') ? document.getElementById('search-user-input').value.trim().toLowerCase() : '';
-            const filtered = customerUsers.filter(u => (u.username || '').toLowerCase().includes(keyword) || (u.email || '').toLowerCase().includes(keyword));
+            const filtered = customerUsers.filter(u => (u.username || '').toLowerCase().includes(keyword) || (u.email || '').toLowerCase().includes(keyword) || (u.note || '').toLowerCase().includes(keyword));
             const activeCount = customerUsers.filter(u => u.isActivated || u.keyStatus === 'active').length;
             document.getElementById('admin-stat-total-users').innerText = customerUsers.length;
             document.getElementById('admin-stat-active-users').innerText = activeCount;
             document.getElementById('admin-stat-inactive-users').innerText = customerUsers.length - activeCount;
             const tbody = document.getElementById('admin-customer-users-tbody');
             if (!tbody) return;
-            if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="5">Không tìm thấy tài khoản khách hàng nào!</td></tr>'; return; }
+            if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="7">Không tìm thấy tài khoản khách hàng nào!</td></tr>'; return; }
             tbody.innerHTML = filtered.map((u, i) => {
                 const activated = !!(u.isActivated || u.keyStatus === 'active');
                 const badge = activated ? '<span class="status-badge active">Đang dùng Key</span>' : '<span class="status-badge inactive">Chưa có Key</span>';
-                const source = u.source === 'auxiliary' ? '<br><small style="color:#fbbf24">Tài khoản phụ · ' + (u.auxiliaryStatus === 'issued' ? 'Đã cấp' : 'Chưa cấp') + '</small>' : '';
-                return '<tr><td><b>' + (i + 1) + '</b></td><td style="color:var(--accent-color);font-weight:bold;">' + orderEscape(u.username || '') + source + '</td><td>' + orderEscape(u.email || '') + '</td><td>' + badge + '</td><td>' +
+                const isManaged = u.source === 'auxiliary';
+                const issueStatus = isManaged ? '<select onchange="saveAuxiliaryAccount(\'' + u.uid + '\',this.value,null)" style="background:#0b0e14;color:#fff;border:1px solid var(--border-color);padding:6px;border-radius:6px;"><option value="not_issued" ' + (u.auxiliaryStatus !== 'issued' ? 'selected' : '') + '>Chưa cấp</option><option value="issued" ' + (u.auxiliaryStatus === 'issued' ? 'selected' : '') + '>Đã cấp</option></select>' : 'Đã đăng ký';
+                const note = isManaged ? '<input value="' + orderEscape(u.note || '').replace(/"/g, '&quot;') + '" maxlength="500" placeholder="Ghi chú..." onchange="saveAuxiliaryAccount(\'' + u.uid + '\',null,this.value)" style="width:130px;background:#0b0e14;color:#fff;border:1px solid var(--border-color);padding:6px;border-radius:6px;">' : '—';
+                return '<tr><td><b>' + (i + 1) + '</b></td><td style="color:var(--accent-color);font-weight:bold;">' + orderEscape(u.username || '') + (isManaged ? '<br><button class="btn-custom" style="padding:3px 8px;margin-top:4px;" onclick="copyAuxiliaryText(\'' + orderEscape(u.username || '') + '\')">Sao chép</button>' : '') + '</td><td>' + orderEscape(u.email || '') + '</td><td>' + badge + '</td><td>' + issueStatus + '</td><td>' + note + '</td><td>' +
                     (u.uid ? '<button class="btn btn-warning btn-sm" data-username="' + orderEscape(u.username || '').replace(/"/g, '&quot;') + '" onclick="openGrantKeyModal(this.dataset.username)">🔑 Cấp Key</button>' : '<span>—</span>') +
                     '</td></tr>';
             }).join('');
@@ -1974,15 +1956,14 @@ header .brand .brand-title{
         }
         async function adminLoadAuxiliaryAccounts() {
             const tbody = document.getElementById('aux-accounts-tbody');
-            if (!tbody) return;
-            tbody.innerHTML = '<tr><td colspan="5">Đang tải danh sách tài khoản...</td></tr>';
             try {
                 const data = await auxiliaryApi('GET');
                 auxiliaryAccountsCache = data.accounts || [];
-                renderAuxiliaryAccounts();
-                document.getElementById('aux-progress').textContent = 'Đã tải ' + auxiliaryAccountsCache.length + '/271 tài khoản.';
+                document.getElementById('aux-progress').textContent = 'Đã đồng bộ ' + auxiliaryAccountsCache.length + '/271 tài khoản vào danh sách chung.';
+                await loadCustomerDirectory();
             } catch (e) {
-                tbody.innerHTML = '<tr><td colspan="5" style="color:#fca5a5;">' + orderEscape(e.message) + '</td></tr>';
+                document.getElementById('aux-progress').textContent = 'Lỗi tải danh sách: ' + e.message;
+                showToast('Không tải được danh sách tài khoản: ' + e.message, 'error');
                 showToast('Không tải được tài khoản phụ: ' + e.message, 'error');
             }
         }
@@ -2018,7 +1999,12 @@ header .brand .brand-title{
                     if (status !== null) item.status = status;
                     if (note !== null) item.note = note;
                 }
-                renderAuxiliaryAccounts();
+                const user = customerDirectoryCache.find(u => u.uid === uid);
+                if (user) {
+                    if (status !== null) user.auxiliaryStatus = status;
+                    if (note !== null) user.note = note;
+                }
+                renderCustomerUsersTable();
                 showToast('Đã lưu thông tin tài khoản.', 'success');
             } catch (e) { showToast('Không lưu được: ' + e.message, 'error'); }
         }
@@ -2060,7 +2046,7 @@ header .brand .brand-title{
             const blob = new Blob(['\uFEFF' + auxiliaryCredentialsCsv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.href = url; a.download = 'hygangz-271-tai-khoan-phu.csv';
+            a.href = url; a.download = 'hygangz-tai-khoan-khach-hang.csv';
             document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
         }
         async function copyAuxiliaryCredentials() {
