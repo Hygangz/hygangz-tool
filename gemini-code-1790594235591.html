@@ -676,6 +676,36 @@
         }
 
         footer a { color: var(--accent-color); text-decoration: none; }
+
+/* HYGANGZ KEY STORE */
+.hg-key-intro{max-width:780px;margin:8px auto 28px;text-align:center}
+.hg-key-eyebrow{display:inline-block;padding:7px 13px;border:1px solid rgba(139,92,246,.45);border-radius:30px;background:rgba(124,58,237,.13);color:#c4b5fd;font-size:.75rem;font-weight:800;letter-spacing:1.2px}
+.hg-key-intro h2{margin:15px 0 9px;color:#fff;font-size:clamp(1.65rem,4vw,2.35rem);font-weight:900}
+.hg-key-intro p{max-width:680px;margin:auto;color:var(--text-muted);line-height:1.7}
+.hg-key-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+.hg-key-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:23px 21px 21px;border:1px solid var(--border-color);border-radius:17px;background:linear-gradient(155deg,rgba(30,36,58,.98),rgba(13,16,26,.98));box-shadow:0 12px 30px rgba(0,0,0,.18);overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
+.hg-key-card:hover{transform:translateY(-4px);border-color:#7774f5;box-shadow:0 15px 34px rgba(99,102,241,.16)}
+.hg-key-card.hg-popular{border-color:#8b5cf6;background:linear-gradient(155deg,rgba(91,33,182,.25),rgba(20,24,39,.98) 58%)}
+.hg-key-card.hg-vip{border-color:#b78b42;background:linear-gradient(155deg,rgba(146,100,30,.2),rgba(20,23,32,.98) 58%)}
+.hg-key-ribbon{position:absolute;top:14px;right:14px;padding:5px 9px;border-radius:20px;background:rgba(139,92,246,.2);color:#d8b4fe;font-size:.65rem;font-weight:900;letter-spacing:.5px}
+.hg-key-vip-label{background:rgba(217,166,76,.16);color:#f4cf86}
+.hg-key-number{color:#a5b4fc;font-size:.75rem;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.hg-key-name{margin:7px 0 0;color:#fff;font-size:1.12rem;font-weight:850}
+.hg-key-price{margin:12px 0 3px;color:#fff;font-size:2rem;font-weight:950;letter-spacing:-1px;line-height:1.15}
+.hg-key-duration{color:var(--text-muted);font-size:.8rem}
+.hg-key-divider{height:1px;margin:18px 0;background:rgba(148,163,184,.16)}
+.hg-key-benefits{display:flex;flex-direction:column;gap:11px;margin:0 0 22px;padding:0;list-style:none;flex:1}
+.hg-key-benefits li{display:flex;gap:9px;align-items:flex-start;color:#d4d9e8;font-size:.84rem;line-height:1.5}
+.hg-key-benefits li:before{content:"✓";flex:0 0 18px;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(52,211,153,.13);color:#6ee7b7;font-size:.72rem;font-weight:900;margin-top:1px}
+.hg-key-support{margin:0 0 17px;padding:10px 11px;border:1px solid rgba(129,140,248,.2);border-radius:10px;background:rgba(99,102,241,.07);color:#c7d2fe;font-size:.78rem;line-height:1.5}
+.hg-key-vip .hg-key-support{border-color:rgba(217,166,76,.24);background:rgba(217,166,76,.07);color:#f4d69a}
+.hg-key-buy{display:block;width:100%;padding:11px 14px;border:1px solid rgba(139,92,246,.6);border-radius:10px;background:linear-gradient(100deg,#6d4aff,#8b5cf6);color:#fff!important;text-align:center;text-decoration:none!important;font-size:.85rem;font-weight:850;transition:filter .2s,transform .2s}
+.hg-key-buy:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.hg-key-vip .hg-key-buy{border-color:#c49a50;background:linear-gradient(100deg,#91631f,#c69a4b);color:#17120a!important}
+.hg-key-footnote{margin:22px 0 0;padding:13px 15px;border:1px solid var(--border-color);border-radius:12px;color:var(--text-muted);font-size:.78rem;line-height:1.65;text-align:center}
+@media(max-width:900px){.hg-key-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.hg-key-grid{grid-template-columns:1fr;gap:13px}.hg-key-card{padding:20px}.hg-key-price{font-size:1.85rem}.hg-key-intro{margin-bottom:21px}}
+
     </style>
 </head>
 <body>
@@ -795,8 +825,21 @@
         <div class="nav-tabs-custom">
             <button class="tab-btn" id="btn-tab-tool" onclick="switchTab(event, 'tab-tool')">🎯 TOOL GAME - HYGANGZ Analytics & Dự Đoán Tự Động</button>
             <button class="tab-btn active" id="btn-tab-profile" onclick="switchTab(event, 'tab-profile')">🔑 Kích Hoạt Key & Tài Khoản</button>
+            <button class="tab-btn" id="btn-tab-pricing" onclick="switchTab(event, 'tab-pricing')">💎 Bảng Giá KEY</button>
             <button class="tab-btn admin-tab" id="btn-tab-user-manager" onclick="switchTab(event, 'tab-user-manager')">👥 Quản Lý Tài Khoản (Admin)</button>
             <button class="tab-btn admin-tab" id="btn-tab-admin" onclick="switchTab(event, 'tab-admin')">⚙️ Cấu Hình Hệ Thống & Key</button>
+        </div>
+
+
+        <!-- TAB BẢNG GIÁ KEY HYGANGZ -->
+        <div id="tab-pricing" class="panel">
+            <div class="hg-key-intro">
+                <span class="hg-key-eyebrow">HYGANGZ KEY STORE</span>
+                <h2>HYGANGZ KEY – BẢNG GIÁ & ĐẶC QUYỀN</h2>
+                <p>Lựa chọn thời hạn phù hợp để trải nghiệm hệ thống. Tất cả các gói đều hỗ trợ nhiều nhà cái và trò chơi; cấp độ ưu tiên hỗ trợ sẽ tăng theo từng gói KEY.</p>
+            </div>
+            <div class="hg-key-grid"><article class="hg-key-card"><div class="hg-key-number">Gói 01</div><h3 class="hg-key-name">KEY 1 NGÀY</h3><div class="hg-key-price">50.000đ</div><div class="hg-key-duration">Thời hạn sử dụng: 24 giờ</div><div class="hg-key-divider"></div><ul class="hg-key-benefits"><li>Hỗ trợ nhiều nhà cái và game như Tài Xỉu, Baccarat, Xóc Đĩa, Rồng Hổ...</li><li>Hỗ trợ kỹ thuật cơ bản.</li><li>Hỗ trợ qua Telegram trong giờ làm việc.</li></ul><div class="hg-key-support">Mức hỗ trợ: Cơ bản</div><a class="hg-key-buy" href="https://t.me/HYGANGZ1001" target="_blank" rel="noopener noreferrer">MUA KEY 1 NGÀY</a></article><article class="hg-key-card"><div class="hg-key-number">Gói 02</div><h3 class="hg-key-name">KEY 3 NGÀY</h3><div class="hg-key-price">100.000đ</div><div class="hg-key-duration">Thời hạn sử dụng: 3 ngày</div><div class="hg-key-divider"></div><ul class="hg-key-benefits"><li>Hỗ trợ nhiều nhà cái và game.</li><li>Ưu tiên hỗ trợ hơn gói 1 ngày.</li><li>Hỗ trợ kỹ thuật khi gặp lỗi.</li></ul><div class="hg-key-support">Mức hỗ trợ: Ưu tiên tiêu chuẩn</div><a class="hg-key-buy" href="https://t.me/HYGANGZ1001" target="_blank" rel="noopener noreferrer">MUA KEY 3 NGÀY</a></article><article class="hg-key-card"><div class="hg-key-number">Gói 03</div><h3 class="hg-key-name">KEY 7 NGÀY</h3><div class="hg-key-price">200.000đ</div><div class="hg-key-duration">Thời hạn sử dụng: 7 ngày</div><div class="hg-key-divider"></div><ul class="hg-key-benefits"><li>Hỗ trợ nhiều nhà cái và game.</li><li>Ưu tiên xử lý yêu cầu.</li><li>Hỗ trợ Telegram nhanh hơn.</li></ul><div class="hg-key-support">Mức hỗ trợ: Ưu tiên nâng cao</div><a class="hg-key-buy" href="https://t.me/HYGANGZ1001" target="_blank" rel="noopener noreferrer">MUA KEY 7 NGÀY</a></article><article class="hg-key-card hg-popular"><span class="hg-key-ribbon">BÁN CHẠY</span><div class="hg-key-number">Gói 04</div><h3 class="hg-key-name">KEY 15 NGÀY</h3><div class="hg-key-price">350.000đ</div><div class="hg-key-duration">Thời hạn sử dụng: 15 ngày</div><div class="hg-key-divider"></div><ul class="hg-key-benefits"><li>Hỗ trợ nhiều nhà cái và game.</li><li>Ưu tiên hỗ trợ kỹ thuật.</li><li>Hỗ trợ Telegram 24/7.</li></ul><div class="hg-key-support">Mức hỗ trợ: Ưu tiên cao · Telegram 24/7</div><a class="hg-key-buy" href="https://t.me/HYGANGZ1001" target="_blank" rel="noopener noreferrer">MUA KEY 15 NGÀY</a></article><article class="hg-key-card"><div class="hg-key-number">Gói 05</div><h3 class="hg-key-name">KEY 30 NGÀY</h3><div class="hg-key-price">500.000đ</div><div class="hg-key-duration">Thời hạn sử dụng: 30 ngày</div><div class="hg-key-divider"></div><ul class="hg-key-benefits"><li>Hỗ trợ nhiều nhà cái và game.</li><li>Ưu tiên xử lý cao.</li><li>Hỗ trợ ADMIN 24/7 qua Telegram.</li><li>Hỗ trợ cài đặt và khắc phục lỗi.</li></ul><div class="hg-key-support">Mức hỗ trợ: Ưu tiên rất cao · ADMIN 24/7</div><a class="hg-key-buy" href="https://t.me/HYGANGZ1001" target="_blank" rel="noopener noreferrer">MUA KEY 30 NGÀY</a></article><article class="hg-key-card hg-vip"><span class="hg-key-ribbon hg-key-vip-label">VIP</span><div class="hg-key-number">Gói 06</div><h3 class="hg-key-name">KEY 45 NGÀY · VIP</h3><div class="hg-key-price">700.000đ</div><div class="hg-key-duration">Thời hạn sử dụng: 45 ngày</div><div class="hg-key-divider"></div><ul class="hg-key-benefits"><li>Hỗ trợ nhiều nhà cái và game.</li><li>Ưu tiên VIP khi cần hỗ trợ.</li><li>ADMIN hỗ trợ 24/7.</li><li>Ưu tiên xử lý sự cố và hướng dẫn sử dụng.</li></ul><div class="hg-key-support">Mức hỗ trợ: VIP · ADMIN 24/7</div><a class="hg-key-buy" href="https://t.me/HYGANGZ1001" target="_blank" rel="noopener noreferrer">MUA KEY 45 NGÀY</a></article><article class="hg-key-card hg-vip"><span class="hg-key-ribbon hg-key-vip-label">CAO CẤP NHẤT</span><div class="hg-key-number">Gói 07</div><h3 class="hg-key-name">KEY 60 NGÀY</h3><div class="hg-key-price">850.000đ</div><div class="hg-key-duration">Thời hạn sử dụng: 60 ngày</div><div class="hg-key-divider"></div><ul class="hg-key-benefits"><li>Hỗ trợ nhiều nhà cái và game.</li><li>Ưu tiên hỗ trợ cao nhất.</li><li>ADMIN hỗ trợ riêng 24/7 qua Telegram.</li><li>Ưu tiên xử lý sự cố.</li><li>Hỗ trợ cài đặt, hướng dẫn và chăm sóc trong suốt thời hạn KEY.</li></ul><div class="hg-key-support">Mức hỗ trợ: ĐẶC QUYỀN CAO NHẤT · ADMIN riêng 24/7</div><a class="hg-key-buy" href="https://t.me/HYGANGZ1001" target="_blank" rel="noopener noreferrer">MUA KEY 60 NGÀY</a></article></div>
+            <p class="hg-key-footnote">Lưu ý: Danh sách nền tảng và trò chơi được hỗ trợ có thể thay đổi tùy phiên bản, khả năng tương thích và tình trạng dịch vụ. Nhấn “MUA KEY” để liên hệ Admin xác nhận gói và hướng dẫn kích hoạt.</p>
         </div>
 
         <!-- TAB 1: TOOL GAME ANALYTICS -->
