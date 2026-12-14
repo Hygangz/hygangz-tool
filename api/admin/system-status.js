@@ -8,7 +8,7 @@ module.exports=async(req,res)=>{
  const b=req.body||{},db=admin.database(a),now=Date.now();
  const maintenance={enabled:b.maintenanceEnabled===true,message:String(b.maintenanceMessage||'').trim().slice(0,500),updatedAt:now,updatedBy:ADMIN_UID};
  const version={current:String(b.version||'1.1').trim().slice(0,24),message:String(b.versionMessage||'').trim().slice(0,500),updatedAt:now,updatedBy:ADMIN_UID};
- await db.ref().update({'system/maintenance':maintenance,'system/version':version,'activityLogs/system-'+now:{type:'system_status_updated',actorUid:ADMIN_UID,actorName:'HYGANGZ',maintenanceEnabled:maintenance.enabled,version:version.current,createdAt:now}});
+ await db.ref().update({'system/maintenance':maintenance,'system/version':version,['activityLogs/system-'+now]:{type:'system_status_updated',actorUid:ADMIN_UID,actorName:'HYGANGZ',maintenanceEnabled:maintenance.enabled,version:version.current,createdAt:now}});
  return res.status(200).json({ok:true,maintenance,version});
  }catch(e){return res.status(500).json({error:e.message||'Không lưu được cấu hình hệ thống.'});}
 };
