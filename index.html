@@ -1225,14 +1225,11 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             <div class="profile-section-box" id="hg-bankroll-panel" style="margin-top:22px;border:1px solid var(--accent-color);">
                 <h3 style="color:var(--accent-color);margin-bottom:8px;">💰 BỘ QUẢN LÝ VỐN & THEO DÕI LỜI/LỖ</h3>
                 <p style="color:var(--text-muted);font-size:.86rem;">Công cụ ghi chép ngân sách cá nhân. Không dự đoán kết quả và không khuyến nghị mức cược. Hãy chỉ sử dụng khoản tiền bạn có thể chấp nhận mất.</p>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0;">
-                    <div class="form-group"><label>Ngân sách giải trí ban đầu (VNĐ)</label><input type="number" id="hg-bankroll-start" min="0" step="1000" placeholder="Ví dụ: 1000000"></div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0;">
+                    <div class="form-group"><label>Ngân sách ban đầu (VNĐ)</label><input type="number" id="hg-bankroll-start" min="1" step="1000" placeholder="Ví dụ: 1000000"></div>
                     <div class="form-group"><label>Số phiên dự kiến</label><input type="number" id="hg-bankroll-sessions" min="1" max="100" step="1" value="5"></div>
-                    <div class="form-group"><label>Giới hạn lỗ tối đa mỗi phiên (VNĐ)</label><input type="number" id="hg-bankroll-session-limit" min="0" step="1000" placeholder="Ví dụ: 100000"></div>
-                    <div class="form-group"><label>Ngưỡng dừng lỗ toàn bộ (VNĐ)</label><input type="number" id="hg-bankroll-stop-loss" min="0" step="1000" placeholder="Ví dụ: 200000"></div>
-                    <div class="form-group"><label>Ngưỡng dừng lời (VNĐ, tùy chọn)</label><input type="number" id="hg-bankroll-stop-win" min="0" step="1000" placeholder="Ví dụ: 150000"></div>
                 </div>
-                <button type="button" class="btn-custom" onclick="hgCalculateBudget()">🧮 TÍNH NGÂN SÁCH PHIÊN</button>
+                <button type="button" class="btn-custom" onclick="hgCalculateBudget()">🧮 TÍNH NGÂN SÁCH & BẮT ĐẦU</button>
                 <div id="hg-bankroll-plan" style="margin-top:12px;color:var(--text-main);"></div>
                 <div style="height:1px;background:var(--border-color);margin:18px 0;"></div>
                 <h4 style="color:var(--text-main);margin-bottom:10px;">📝 Ghi nhận kết quả phiên</h4>
@@ -2688,37 +2685,44 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         function hgCalculateBudget() {
             const capital = Number(document.getElementById('hg-bankroll-start').value);
             const count = Number(document.getElementById('hg-bankroll-sessions').value);
-            const limit = Number(document.getElementById('hg-bankroll-session-limit').value);
-            const stopLoss = Number(document.getElementById('hg-bankroll-stop-loss').value);
-            const stopWin = Number(document.getElementById('hg-bankroll-stop-win').value);
-            if (!Number.isFinite(capital) || capital <= 0 || !Number.isInteger(count) || count < 1 || count > 100 || !Number.isFinite(limit) || limit <= 0 || !Number.isFinite(stopLoss) || stopLoss <= 0 || (stopWin < 0)) {
-                showToast('Vui lòng nhập ngân sách, số phiên và các giới hạn hợp lệ.', 'warning'); return;
+            if (!Number.isFinite(capital) || capital <= 0 || !Number.isInteger(count) || count < 1 || count > 100) {
+                showToast('Vui lòng nhập ngân sách và số phiên hợp lệ.', 'warning'); return;
             }
-            const perSession = Math.min(capital / count, limit);
             const data = hgReadTracker();
-            if (data.sessions.length && !confirm('Bạn đã có lịch sử phiên. Cập nhật giới hạn mới nhưng giữ nguyên lịch sử?')) return;
-            data.initial = capital; data.plannedSessions = count; data.sessionLimit = limit; data.stopLoss = stopLoss; data.stopWin = stopWin || 0;
-            if (!data.started && !data.sessions.length) data.started = true;
+            if (data.sessions.length && !confirm('Bạn đã có lịch sử phiên. Cập nhật ngân sách mới nhưng giữ nguyên lịch sử hiện tại?')) return;
+            data.initial = capital;
+            data.plannedSessions = count;
+            data.sessionLimit = capital / count;
+            data.stopLoss = capital;
+            data.stopWin = 0;
+            data.started = true;
+            data.stopped = false;
             hgSaveTracker(data);
-            document.getElementById('hg-bankroll-plan').innerHTML = '<div class="stat-card" style="text-align:left;"><b>Ngân sách phân bổ tham khảo:</b><br>Ngân sách bình quân tối đa mỗi phiên: <b>' + hgMoney(perSession) + '</b><br>Giới hạn lỗ mỗi phiên: <b>' + hgMoney(limit) + '</b><br>Ngưỡng dừng lỗ toàn bộ: <b>' + hgMoney(stopLoss) + '</b>' + (stopWin ? '<br>Ngưỡng dừng lời: <b>' + hgMoney(stopWin) + '</b>' : '') + '<br><small>Đây là giới hạn ngân sách để theo dõi, không phải mức cược được khuyến nghị.</small></div>';
+            document.getElementById('hg-bankroll-plan').innerHTML = '<div class="stat-card" style="text-align:left;"><b>Ngân sách bình quân mỗi phiên:</b> <b>' + hgMoney(capital / count) + '</b><br><small>Đây chỉ là cách chia ngân sách để theo dõi, không phải mức cược được khuyến nghị. Hệ thống sẽ nhắc dừng khi ngân sách còn lại bằng 0 hoặc đã đủ số phiên.</small></div>';
             hgRenderTracker();
         }
         function hgRenderTracker() {
-            const d = hgReadTracker(), total = d.sessions.reduce((s,x)=>s+Number(x.result||0),0), remaining = Number(d.initial||0)+total;
+            const d = hgReadTracker();
+            const total = d.sessions.reduce((sum, item) => sum + Number(item.result || 0), 0);
+            const remaining = Number(d.initial || 0) + total;
             const net = document.getElementById('hg-total-net');
             if (!net) return;
-            const fields = [['hg-bankroll-start','initial'],['hg-bankroll-sessions','plannedSessions'],['hg-bankroll-session-limit','sessionLimit'],['hg-bankroll-stop-loss','stopLoss'],['hg-bankroll-stop-win','stopWin']];
-            fields.forEach(([id,key])=>{ const el=document.getElementById(id); if(el && d[key] !== undefined && el.value === '') el.value=d[key]; });
+            const startInput = document.getElementById('hg-bankroll-start');
+            const countInput = document.getElementById('hg-bankroll-sessions');
+            if (startInput && d.initial && startInput.value === '') startInput.value = d.initial;
+            if (countInput && d.plannedSessions && countInput.value === '') countInput.value = d.plannedSessions;
             net.textContent = (total > 0 ? '+' : '') + hgMoney(total);
             net.style.color = total > 0 ? 'var(--tai-color)' : total < 0 ? 'var(--xiu-color)' : 'var(--text-main)';
             document.getElementById('hg-remaining').textContent = hgMoney(remaining);
             document.getElementById('hg-session-count').textContent = d.sessions.length;
             document.getElementById('hg-tracker-status').textContent = d.stopped ? 'Đã dừng' : d.started ? 'Đang theo dõi' : 'Chưa bắt đầu';
             const body = document.getElementById('hg-bankroll-history');
-            body.innerHTML = d.sessions.length ? d.sessions.map((x,i)=>'<tr><td>#'+(i+1)+'</td><td style="color:'+(x.result>=0?'var(--tai-color)':'var(--xiu-color)')+';">'+(x.result>0?'+':'')+hgMoney(x.result)+'</td><td>'+(x.running>0?'+':'')+hgMoney(x.running)+'</td><td>'+new Date(x.at).toLocaleString('vi-VN')+'</td></tr>').reverse().join('') : '<tr><td colspan="4">Chưa có phiên nào được ghi nhận.</td></tr>';
-            const lossReached = d.stopLoss > 0 && total <= -Math.abs(d.stopLoss);
-            const winReached = d.stopWin > 0 && total >= Math.abs(d.stopWin);
-            if ((lossReached || winReached) && !d.stopped) { d.stopped = true; hgSaveTracker(d); document.getElementById('hg-tracker-status').textContent = 'Đã chạm ngưỡng dừng'; }
+            body.innerHTML = d.sessions.length ? d.sessions.map((item, i) => '<tr><td>#' + (i + 1) + '</td><td style="color:' + (item.result >= 0 ? 'var(--tai-color)' : 'var(--xiu-color)') + ';">' + (item.result > 0 ? '+' : '') + hgMoney(item.result) + '</td><td>' + (item.running > 0 ? '+' : '') + hgMoney(item.running) + '</td><td>' + new Date(item.at).toLocaleString('vi-VN') + '</td></tr>').reverse().join('') : '<tr><td colspan="4">Chưa có phiên nào được ghi nhận.</td></tr>';
+            if ((remaining <= 0 || (d.plannedSessions > 0 && d.sessions.length >= d.plannedSessions)) && !d.stopped) {
+                d.stopped = true;
+                hgSaveTracker(d);
+                document.getElementById('hg-tracker-status').textContent = remaining <= 0 ? 'Đã hết ngân sách' : 'Đã đủ số phiên';
+            }
         }
         function hgFinishSession() {
             const d = hgReadTracker();
@@ -2727,10 +2731,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             if (input.value.trim() === '' || !Number.isFinite(Number(input.value))) { showToast('Nhập kết quả lời/lỗ thực tế của phiên.', 'warning'); return; }
             const result = Number(input.value), running = d.sessions.reduce((s,x)=>s+Number(x.result||0),0)+result;
             d.sessions.push({ result, running, at: Date.now() });
-            const sessionLossReached = d.sessionLimit > 0 && result <= -Math.abs(d.sessionLimit);
-            const lossReached = d.stopLoss > 0 && running <= -Math.abs(d.stopLoss);
-            const winReached = d.stopWin > 0 && running >= Math.abs(d.stopWin);
-            if (sessionLossReached || lossReached || winReached || d.sessions.length >= Number(d.plannedSessions||0)) d.stopped = true;
+            const remaining = Number(d.initial || 0) + running;
+            if (remaining <= 0 || d.sessions.length >= Number(d.plannedSessions || 0)) d.stopped = true;
             hgSaveTracker(d); input.value = ''; hgRenderTracker();
             showToast(d.stopped ? 'Đã kết thúc theo dõi theo giới hạn đã đặt.' : 'Đã lưu kết quả phiên.', 'success');
         }
@@ -2742,13 +2744,13 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const d=hgReadTracker();
             if (!d.initial || !d.plannedSessions) { showToast('Hãy nhập ngân sách và tính ngân sách trước.', 'warning'); return; }
             const total=d.sessions.reduce((s,x)=>s+Number(x.result||0),0);
-            if ((d.stopLoss>0 && total<=-Math.abs(d.stopLoss)) || (d.stopWin>0 && total>=Math.abs(d.stopWin)) || d.sessions.length>=d.plannedSessions) { showToast('Đã chạm giới hạn hoặc đủ số phiên đã đặt. Không thể tiếp tục phiên theo dõi này.', 'warning'); return; }
+            if (Number(d.initial || 0) + total <= 0 || d.sessions.length >= d.plannedSessions) { showToast('Đã hết ngân sách hoặc đủ số phiên đã đặt. Không thể tiếp tục phiên theo dõi này.', 'warning'); return; }
             d.started=true; d.stopped=false; hgSaveTracker(d); hgRenderTracker();
         }
         function hgResetTracker() {
             if (!confirm('Xóa toàn bộ lịch sử quản lý vốn trên thiết bị này?')) return;
             localStorage.removeItem(hgTrackerKey());
-            ['hg-bankroll-start','hg-bankroll-session-limit','hg-bankroll-stop-loss','hg-bankroll-stop-win'].forEach(id=>document.getElementById(id).value='');
+            ['hg-bankroll-start'].forEach(id=>document.getElementById(id).value='');
             document.getElementById('hg-bankroll-sessions').value='5';
             document.getElementById('hg-bankroll-plan').innerHTML='';
             hgRenderTracker();
