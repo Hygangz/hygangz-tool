@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "HYGANGZ MINI",
+  "version": "1.0.0",
+  "description": "Mở bảng HYGANGZ MINI nổi trên trang web hiện tại.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://hygangz-tool.vercel.app/*"
+  ],
+  "action": {
+    "default_title": "Mở HYGANGZ MINI"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
