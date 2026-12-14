@@ -1400,10 +1400,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
 
+    <!-- Firebase Authentication (compat SDK) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <!-- JAVASCRIPT LOGIC TỔNG HỢP -->
     <script>
         const ADMIN_USER = "HYGANGZ";
-        const ADMIN_PASS = "labaohy1001";
+        const ADMIN_UID = "m6KaCB6Ig6ciaRRKVz1h9WMTPPD3";
+        const ADMIN_EMAIL = "labaohy1001@gmail.com";
+        const firebaseConfig = {
+            apiKey: "AIzaSyCg--0nbtRLfFyyoG4ENHdKNCJTsNc3CBA",
+            authDomain: "hygangz-tool.firebaseapp.com",
+            databaseURL: "https://hygangz-tool-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "hygangz-tool",
+            storageBucket: "hygangz-tool.firebasestorage.app",
+            messagingSenderId: "19454060006",
+            appId: "1:19454060006:web:4be6a9963ca40bca2e2227",
+            measurementId: "G-VTWPC3N14M"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const firebaseAuth = firebase.auth();
 
         // Danh sách 126 khách hàng đa dạng kiểu viết hoa/thường, ký tự đặc biệt, số và gmail Việt Nam
         const defaultCustomers = [
@@ -1541,24 +1557,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             users = [...defaultCustomers];
         }
 
-        let adminIndex = users.findIndex(u => u.username.toLowerCase() === ADMIN_USER.toLowerCase());
-        const adminAccount = { 
-            username: ADMIN_USER, 
-            email: "hygangz1001@gmail.com", 
-            password: ADMIN_PASS, 
-            isAdmin: true, 
-            isActivated: true 
-        };
-
-        if (adminIndex !== -1) {
-            users[adminIndex] = adminAccount;
-        } else {
-            users.push(adminAccount);
-        }
+        // Demo records are retained for display only; passwords are never stored here.
+        users = users.map(u => { const safe = { ...u }; delete safe.password; return safe; });
         localStorage.setItem('toolnet_users', JSON.stringify(users));
 
         let currentUser = null;
-        localStorage.removeItem('toolnet_current_user');
+        let authReady = false;
 
         let generatedCodes = JSON.parse(localStorage.getItem('toolnet_codes')) || [
             { code: "HYGANGZ-VIP30NGAY", durationDays: "30 Ngày", used: false, usedBy: "" }
@@ -1628,7 +1632,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
             if (sessions.length > 0) {
                 const latest = sessions[0];
-                let num = parseInt(latest.id.replace(/\D/g, ''));
+                let num = parseInt(latest.id.replace(/currentUser.isAdmin === trueD/g, ''));
                 if (!isNaN(num)) lastCompletedId = num;
                 lastSum = latest.sum;
             }
@@ -1662,7 +1666,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
             savePortalData(portal, sessions);
 
-            let numericId = parseInt(sessionIdInput.replace(/\D/g, ''));
+            let numericId = parseInt(sessionIdInput.replace(/currentUser.isAdmin === trueD/g, ''));
             let nextCompletedId = !isNaN(numericId) ? numericId + 1 : 668224;
             document.getElementById('input-session-id').value = nextCompletedId;
             document.getElementById('noteNextSession').innerText = nextCompletedId + 1;
@@ -2012,83 +2016,71 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             }
         }
 
-        function handleRegister(e) {
+        async function handleRegister(e) {
             e.preventDefault();
             const username = document.getElementById('reg-username').value.trim();
-            const email = document.getElementById('reg-email').value.trim();
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
             const password = document.getElementById('reg-password').value;
-
-            if (username.toLowerCase() === ADMIN_USER.toLowerCase()) {
-                showToast('Tên tài khoản này dành riêng cho Admin!', 'error');
-                return;
+            if (!username || username.toLowerCase() === ADMIN_USER.toLowerCase()) {
+                showToast('Tên tài khoản này không hợp lệ hoặc dành riêng cho Admin!', 'error'); return;
             }
-
-            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-            const existing = freshUsers.find(u => u.username.toLowerCase() === username.toLowerCase());
-            if (existing) {
-                showToast('Tên đăng nhập đã tồn tại!', 'error');
-                return;
+            if (password.length < 6) { showToast('Mật khẩu phải có ít nhất 6 ký tự.', 'warning'); return; }
+            try {
+                const credential = await firebaseAuth.createUserWithEmailAndPassword(email, password);
+                await credential.user.updateProfile({ displayName: username });
+                const newUser = { uid: credential.user.uid, username, email, isAdmin: false, isActivated: false };
+                const freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+                freshUsers.push(newUser);
+                localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
+                currentUser = newUser;
+                closeAuthModal(); updateUI();
+                showToast('🎉 Tạo tài khoản Firebase thành công! Hãy nhập Key kích hoạt.', 'success');
+            } catch (error) {
+                showToast(firebaseAuthErrorMessage(error), 'error');
             }
-
-            const newUser = { username, email, password, isAdmin: false, isActivated: false };
-            freshUsers.push(newUser);
-            localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
-
-            currentUser = newUser;
-            closeAuthModal();
-            updateUI();
-            showToast('🎉 Đăng ký tài khoản thành công! Hãy nhập Key kích hoạt.', 'success');
         }
 
-        function handleLogin(e) {
+        function firebaseAuthErrorMessage(error) {
+            const messages = {
+                'auth/invalid-email': 'Email không hợp lệ.',
+                'auth/user-not-found': 'Không tìm thấy tài khoản. Hãy đăng ký trước.',
+                'auth/wrong-password': 'Mật khẩu không chính xác.',
+                'auth/invalid-credential': 'Email/tên đăng nhập hoặc mật khẩu không đúng.',
+                'auth/email-already-in-use': 'Email này đã được đăng ký.',
+                'auth/weak-password': 'Mật khẩu cần ít nhất 6 ký tự.',
+                'auth/too-many-requests': 'Bạn thử quá nhiều lần. Vui lòng chờ rồi thử lại.',
+                'auth/network-request-failed': 'Lỗi mạng. Kiểm tra kết nối Internet.'
+            };
+            return messages[error.code] || ('Không thể xác thực: ' + (error.message || error.code));
+        }
+
+        async function handleLogin(e) {
             e.preventDefault();
-            const username = document.getElementById('login-username').value.trim();
+            let loginId = document.getElementById('login-username').value.trim();
             const password = document.getElementById('login-password').value;
-
-            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-            
-            const user = freshUsers.find(u => 
-                u.username.toLowerCase() === username.toLowerCase() && 
-                u.password === password
-            );
-
-            if (!user) {
-                showToast('Sai tên đăng nhập hoặc mật khẩu!', 'error');
-                return;
+            if (loginId.toLowerCase() === ADMIN_USER.toLowerCase()) loginId = ADMIN_EMAIL;
+            else if (!loginId.includes('@')) {
+                const stored = (JSON.parse(localStorage.getItem('toolnet_users')) || [])
+                    .find(u => (u.username || '').toLowerCase() === loginId.toLowerCase());
+                if (stored && stored.email) loginId = stored.email;
+                else { showToast('Hãy đăng nhập bằng Gmail đã đăng ký Firebase.', 'warning'); return; }
             }
-
-            currentUser = user;
-            closeAuthModal();
-            updateUI();
-            showToast(`Chào mừng ${currentUser.username} trở lại!`, 'success');
-            activateTab('tab-tool');
+            try {
+                await firebaseAuth.signInWithEmailAndPassword(loginId.toLowerCase(), password);
+                closeAuthModal();
+                showToast('Đăng nhập Firebase thành công.', 'success');
+            } catch (error) { showToast(firebaseAuthErrorMessage(error), 'error'); }
         }
 
-        function handleForgotPassword(e) {
+        async function handleForgotPassword(e) {
             e.preventDefault();
-            const username = document.getElementById('forgot-username').value.trim();
-            const email = document.getElementById('forgot-email').value.trim();
-            const newPass = document.getElementById('forgot-newpass').value;
-            const confirmPass = document.getElementById('forgot-confirmpass').value;
-
-            if (newPass !== confirmPass) {
-                showToast('Mật khẩu xác nhận không trùng khớp!', 'error');
-                return;
-            }
-
-            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-            let user = freshUsers.find(u => u.username.toLowerCase() === username.toLowerCase() && u.email.toLowerCase() === email.toLowerCase());
-
-            if (!user) {
-                showToast('Tên đăng nhập hoặc Gmail không hợp lệ!', 'error');
-                return;
-            }
-
-            user.password = newPass;
-            localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
-
-            showToast('🎉 Đổi mật khẩu thành công! Hãy đăng nhập lại.', 'success');
-            switchAuthTab('login');
+            const email = document.getElementById('forgot-email').value.trim().toLowerCase();
+            if (!email) { showToast('Nhập Gmail để nhận liên kết đặt lại mật khẩu.', 'warning'); return; }
+            try {
+                await firebaseAuth.sendPasswordResetEmail(email);
+                showToast('Đã gửi email đặt lại mật khẩu. Hãy kiểm tra hộp thư.', 'success');
+                switchAuthTab('login');
+            } catch (error) { showToast(firebaseAuthErrorMessage(error), 'error'); }
         }
 
         function handleUpdateProfile(e) {
@@ -2130,9 +2122,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             showToast('🎉 Cập nhật thông tin thành công!', 'success');
         }
 
-        function logout() {
-            currentUser = null;
-            updateUI();
+        async function logout() {
+            try { await firebaseAuth.signOut(); }
+            catch (error) { showToast(firebaseAuthErrorMessage(error), 'error'); return; }
+            currentUser = null; updateUI();
             showToast('Đã đăng xuất tài khoản.', 'info');
             openAuthModal('login');
         }
@@ -2256,7 +2249,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         }
 
         function extractYouTubeID(url) {
-            let regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+            let regExp = /^.*(youtu.becurrentUser.isAdmin === true/|vcurrentUser.isAdmin === true/|ucurrentUser.isAdmin === true/currentUser.isAdmin === truewcurrentUser.isAdmin === true/|embedcurrentUser.isAdmin === true/|watchcurrentUser.isAdmin === true?v=|currentUser.isAdmin === true&v=)([^#currentUser.isAdmin === true&currentUser.isAdmin === true?]*).*/;
             let match = url.match(regExp);
             return (match && match[2].length === 11) ? match[2] : null;
         }
@@ -2296,8 +2289,33 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         updateUI();
         onPortalChange();
         
-        // Mặc định hiển thị bảng đăng nhập khi vào trang
-        openAuthModal('login');
+        // Firebase auth is the source of identity; admin privilege is determined only by the fixed UID.
+        firebaseAuth.onAuthStateChanged(async (fbUser) => {
+            authReady = true;
+            if (fbUser) {
+                const isAdmin = fbUser.uid === ADMIN_UID;
+                const cached = (JSON.parse(localStorage.getItem('toolnet_users')) || [])
+                    .find(u => u.uid === fbUser.uid) || {};
+                currentUser = {
+                    uid: fbUser.uid,
+                    username: isAdmin ? ADMIN_USER : (fbUser.displayName || cached.username || (fbUser.email || '').split('@')[0]),
+                    email: fbUser.email || '',
+                    isAdmin,
+                    isActivated: isAdmin || cached.isActivated === true,
+                    keyDuration: cached.keyDuration || ''
+                };
+                if (!isAdmin && !cached.uid) {
+                    const list = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+                    list.push({ uid: fbUser.uid, username: currentUser.username, email: currentUser.email, isAdmin: false, isActivated: false });
+                    localStorage.setItem('toolnet_users', JSON.stringify(list));
+                }
+                document.getElementById('auth-modal').classList.remove('active');
+            } else {
+                currentUser = null;
+                openAuthModal('login');
+            }
+            updateUI();
+        });
     </script>
 </body>
 </html>
