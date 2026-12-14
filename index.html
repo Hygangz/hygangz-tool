@@ -2251,9 +2251,22 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     showToast('Tài khoản này không khớp UID Admin được cấp quyền. Vui lòng kiểm tra đúng tài khoản Admin.', 'error');
                     return;
                 }
-                // The auth-state listener closes the modal after currentUser has been initialized.
-                // Do not call closeAuthModal() here: currentUser may still be null at this moment.
-                showToast('Đăng nhập Firebase thành công. Đang tải hồ sơ...', 'success');
+                // Render the authenticated session immediately; the auth-state listener
+                // remains responsible for refreshing profiles and database listeners.
+                const isAdmin = credential.user.uid === ADMIN_UID;
+                const cachedUser = (JSON.parse(localStorage.getItem('toolnet_users')) || [])
+                    .find(u => u.uid === credential.user.uid) || {};
+                currentUser = {
+                    uid: credential.user.uid,
+                    username: isAdmin ? ADMIN_USER : (credential.user.displayName || cachedUser.username || (credential.user.email || '').split('@')[0]),
+                    email: credential.user.email || '',
+                    isAdmin,
+                    isActivated: isAdmin,
+                    keyDuration: ''
+                };
+                document.getElementById('auth-modal').classList.remove('active');
+                updateUI();
+                showToast('Đăng nhập thành công. Đang đồng bộ dữ liệu...', 'success');
             } catch (error) { showToast(firebaseAuthErrorMessage(error), 'error'); }
         }
 
