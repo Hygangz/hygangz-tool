@@ -2,7 +2,12 @@
   "name": "hygangz-tool",
   "version": "1.0.0",
   "private": true,
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
   "dependencies": {
     "firebase-admin": "^13.0.2"
   }
