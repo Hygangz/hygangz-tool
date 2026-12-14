@@ -2598,20 +2598,18 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             catch (e) { preview.textContent = e.message; preview.style.color = '#fca5a5'; }
         }
         async function generateNewRandomCode() {
-            if (!firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID) { showToast('Chỉ Admin được tạo KEY.', 'error'); return; }
-            let duration;
-            try { duration = getAdminKeyDuration(); }
-            catch (e) { showToast(e.message, 'warning'); return; }
-            const newCode = "HYGANGZ-" + Math.random().toString(36).substring(2, 7).toUpperCase();
-            try {
-                await firebaseDb.ref('keys/' + newCode).set({
-                    durationMs: duration.ms, durationLabel: duration.label,
-                    used: false, createdAt: firebase.database.ServerValue.TIMESTAMP
-                });
-                await renderAdminCodes();
-                showToast('Đã tạo KEY: ' + newCode + ' (' + duration.label + '). Hãy gửi mã này cho khách.', 'success');
-                prompt('Sao chép KEY gửi cho khách:', newCode);
-            } catch (e) { showToast('Không tạo được KEY: ' + e.message, 'error'); }
+            const fbUser=firebaseAuth.currentUser;
+            if(!fbUser||fbUser.uid!==ADMIN_UID){showToast('Chỉ Admin được tạo KEY.','error');return;}
+            let duration;try{duration=getAdminKeyDuration();}catch(e){showToast(e.message,'warning');return;}
+            try{
+                const token=await fbUser.getIdToken();
+                const response=await fetch('/api/admin/create-key',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({durationMs:duration.ms,durationLabel:duration.label})});
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok)throw new Error(data.error||'Không thể tạo KEY.');
+                await renderAdminCodes();adminLoadActivityLogs();
+                showToast('Đã tạo KEY: '+data.code+' ('+duration.label+').','success');
+                prompt('Sao chép KEY gửi cho khách:',data.code);
+            }catch(e){showToast('Không tạo được KEY: '+e.message,'error');}
         }
 
         async function loadCurrentLicense(fbUser) {
