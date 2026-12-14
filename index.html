@@ -1335,7 +1335,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 </div>
                 <div style="max-height:560px;overflow:auto;">
                     <table class="data-table" style="min-width:900px;">
-                        <thead><tr><th>STT</th><th>Tên đăng nhập</th><th>Email</th><th>Trạng thái Key</th><th>Tình trạng cấp</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
+                        <thead><tr><th>STT</th><th>Tên đăng nhập</th><th>Email</th><th>Trạng thái tài khoản</th><th>Trạng thái Key</th><th>Tình trạng cấp</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
                         <tbody id="admin-customer-users-tbody"></tbody>
                     </table>
                 </div>
@@ -1937,14 +1937,16 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             document.getElementById('admin-stat-inactive-users').innerText = customerUsers.length - activeCount;
             const tbody = document.getElementById('admin-customer-users-tbody');
             if (!tbody) return;
-            if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="7">Không tìm thấy tài khoản khách hàng nào!</td></tr>'; return; }
+            if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="8">Không tìm thấy tài khoản khách hàng nào!</td></tr>'; return; }
             tbody.innerHTML = filtered.map((u, i) => {
                 const activated = !!(u.isActivated || u.keyStatus === 'active');
                 const badge = activated ? '<span class="status-badge active">Đang dùng Key</span>' : '<span class="status-badge inactive">Chưa có Key</span>';
+                const accountStatus = u.disabled ? '<span class="status-badge inactive">Đã khóa</span>' : '<span class="status-badge active">Đang hoạt động</span>';
+                const accountToggle = u.uid ? '<button class="btn btn-sm ' + (u.disabled ? 'btn-success' : 'btn-danger') + '" data-uid="' + orderEscape(u.uid) + '" data-username="' + orderEscape(u.username || '').replace(/"/g, '&quot;') + '" data-disabled="' + (u.disabled ? 'true' : 'false') + '" onclick="adminSetCustomerStatus(this.dataset.uid,this.dataset.username,this.dataset.disabled === \'true\')">' + (u.disabled ? '▶ Bật tài khoản' : '⏸ Khóa tài khoản') + '</button>' : '<span>Không hỗ trợ</span>';
                 const isManaged = u.source === 'auxiliary';
                 const issueStatus = isManaged ? '<select onchange="saveAuxiliaryAccount(\'' + u.uid + '\',this.value,null)" style="background:#0b0e14;color:#fff;border:1px solid var(--border-color);padding:6px;border-radius:6px;"><option value="not_issued" ' + (u.auxiliaryStatus !== 'issued' ? 'selected' : '') + '>Chưa cấp</option><option value="issued" ' + (u.auxiliaryStatus === 'issued' ? 'selected' : '') + '>Đã cấp</option></select>' : 'Đã đăng ký';
                 const note = isManaged ? '<input value="' + orderEscape(u.note || '').replace(/"/g, '&quot;') + '" maxlength="500" placeholder="Ghi chú..." onchange="saveAuxiliaryAccount(\'' + u.uid + '\',null,this.value)" style="width:130px;background:#0b0e14;color:#fff;border:1px solid var(--border-color);padding:6px;border-radius:6px;">' : '—';
-                return '<tr><td><b>' + (i + 1) + '</b></td><td style="color:var(--accent-color);font-weight:bold;">' + orderEscape(u.username || '') + (isManaged ? '<br><button class="btn-custom" style="padding:3px 8px;margin-top:4px;" onclick="copyAuxiliaryText(\'' + orderEscape(u.username || '') + '\')">Sao chép</button>' : '') + '</td><td>' + orderEscape(u.email || '') + '</td><td>' + badge + '</td><td>' + issueStatus + '</td><td>' + note + '</td><td>' +
+                return '<tr><td><b>' + (i + 1) + '</b></td><td style="color:var(--accent-color);font-weight:bold;">' + orderEscape(u.username || '') + (isManaged ? '<br><button class="btn-custom" style="padding:3px 8px;margin-top:4px;" onclick="copyAuxiliaryText(\'' + orderEscape(u.username || '') + '\')">Sao chép</button>' : '') + '</td><td>' + orderEscape(u.email || '') + '</td><td>' + accountStatus + '<br>' + accountToggle + '</td><td>' + badge + '</td><td>' + issueStatus + '</td><td>' + note + '</td><td>' +
                     (u.uid ? '<button class="btn btn-warning btn-sm" data-username="' + orderEscape(u.username || '').replace(/"/g, '&quot;') + '" onclick="openGrantKeyModal(this.dataset.username)">🔑 Cấp Key</button> <button class="btn btn-info btn-sm" data-uid="' + orderEscape(u.uid) + '" data-username="' + orderEscape(u.username || '').replace(/"/g, '&quot;') + '" onclick="adminResetCustomerPassword(this.dataset.uid,this.dataset.username)">🔐 Đổi mật khẩu</button>' : '<span>—</span>') +
                     '</td></tr>';
             }).join('');
@@ -1998,6 +2000,28 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 showToast('Đã lưu thông tin tài khoản.', 'success');
             } catch (e) { showToast('Không lưu được: ' + e.message, 'error'); }
         }
+        async function adminSetCustomerStatus(uid, username, currentlyDisabled) {
+            const enable = !!currentlyDisabled;
+            const action = enable ? 'mở khóa' : 'khóa';
+            if (!confirm('Xác nhận ' + action + ' tài khoản ' + username + '? ' + (enable ? 'Khách có thể đăng nhập lại.' : 'Khách sẽ không thể đăng nhập cho đến khi Admin bật lại.'))) return;
+            try {
+                const fbUser = firebaseAuth.currentUser;
+                if (!fbUser || fbUser.uid !== ADMIN_UID) throw new Error('Chỉ Admin mới được thao tác.');
+                const token = await fbUser.getIdToken();
+                const response = await fetch('/api/admin/set-customer-status', {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ uid, enabled: enable })
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || 'Không thể cập nhật trạng thái.');
+                const item = customerDirectoryCache.find(u => u.uid === uid);
+                if (item) item.disabled = !enable;
+                renderCustomerUsersTable();
+                showToast(enable ? 'Đã bật tài khoản ' + username + '.' : 'Đã khóa tài khoản ' + username + '.', 'success');
+            } catch (e) { showToast('Cập nhật trạng thái thất bại: ' + e.message, 'error'); }
+        }
+
         async function adminResetCustomerPassword(uid, username) {
             const password = prompt('Nhập mật khẩu mới cho tài khoản ' + username + ' (ít nhất 8 ký tự):');
             if (password === null) return;
