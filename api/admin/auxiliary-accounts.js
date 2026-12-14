@@ -2,7 +2,6 @@ const admin = require('firebase-admin');
 const crypto = require('crypto');
 
 const ADMIN_UID = 'm6KaCB6Ig6ciaRRKVz1h9WMTPPD3';
-const TARGET_TOTAL = 271;
 const EMAIL_DOMAIN = 'hygangz-tool.firebaseapp.com';
 
 function getApp() {
@@ -71,15 +70,17 @@ module.exports = async (req, res) => {
         });
       });
       accounts.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-      return res.status(200).json({ target: TARGET_TOTAL, total: accounts.length, accounts });
+      return res.status(200).json({ total: accounts.length, accounts });
     }
 
     if (req.method === 'POST') {
-      const requested = Math.max(1, Math.min(15, Number((req.body || {}).count) || 15));
+      const requested = Number((req.body || {}).count);
+      if (!Number.isInteger(requested) || requested < 1 || requested > 15) {
+        return res.status(400).json({ error: 'Mỗi lượt máy chủ chỉ nhận từ 1 đến 15 tài khoản.' });
+      }
       const snap = await ref.once('value');
       const existing = snap.val() || {};
-      const remaining = Math.max(0, TARGET_TOTAL - Object.keys(existing).length);
-      const amount = Math.min(requested, remaining);
+      const amount = requested;
       const credentials = [];
       const usedNames = new Set(Object.values(existing).map(x => String((x || {}).username || '').toLowerCase()));
 
@@ -104,7 +105,7 @@ module.exports = async (req, res) => {
         await ref.child(user.uid).set(record);
         credentials.push({ username, password, email, uid: user.uid });
       }
-      return res.status(200).json({ created: credentials.length, total: Object.keys(existing).length + credentials.length, target: TARGET_TOTAL, credentials });
+      return res.status(200).json({ created: credentials.length, total: Object.keys(existing).length + credentials.length, credentials });
     }
 
     if (req.method === 'PATCH') {
