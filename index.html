@@ -943,10 +943,17 @@ header .brand .brand-title{
 @media(max-width:650px){.game-mode-grid{grid-template-columns:1fr}.game-mode-card{min-height:unset;padding:14px}.game-hub-head{align-items:flex-start}}
 
 
-/* Performance: reduce continuous GPU-heavy effects on low/mid-range devices. */
+/* Performance: reduce heavy effects while keeping the announcement marquee active. */
 header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.brand-title,.ann-icon-box,.marquee-text,.marquee-text.led-glow{animation:none!important}
-.marquee-text,.marquee-text.led-glow{padding-left:0;transform:none;text-shadow:none}
+.brand-title,.ann-icon-box{animation:none!important}
+.marquee-text,.marquee-text.led-glow{
+  display:inline-block;
+  padding-left:100%;
+  animation:marquee var(--marquee-duration,22s) linear infinite,ledColors 3s linear infinite;
+  font-size:var(--marquee-font-size,15px);
+  font-family:var(--marquee-font-family,Arial),sans-serif;
+  text-shadow:0 0 8px rgba(255,255,255,.3);
+}
 .ann-icon-box{box-shadow:none!important}
 .panel,.prediction-card,.auth-card,.hg-key-card{box-shadow:0 5px 16px rgba(0,0,0,.22)}
 @media (prefers-reduced-motion:reduce){
