@@ -1279,7 +1279,39 @@ header .brand .brand-title{
 
         <!-- TAB 4: CẤU HÌNH ADMIN & KEY & YOUTUBE PLAYER -->
         <div id="tab-admin" class="panel">
-            <h2 class="panel-title">⚙️ Cấu Hình Hệ Thống & Quản Lý Key (HYGANGZ)</h2><div class="profile-section-box"><h4 style="color:var(--warning-color);">🧾 ĐƠN HÀNG CHỜ DUYỆT</h4><p style="font-size:.85rem;color:var(--text-muted);">Chỉ duyệt sau khi kiểm tra tiền thực tế vào MB Bank.</p><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Mã đơn</th><th>Khách</th><th>Gói</th><th>Số tiền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="admin-orders-tbody"><tr><td colspan="6">Đang tải...</td></tr></tbody></table></div></div>
+            <h2 class="panel-title">⚙️ Cấu Hình Hệ Thống & Quản Lý Key (HYGANGZ)</h2>
+
+            <div class="profile-section-box" style="border:1px solid var(--accent-color);">
+                <h4 style="color:var(--accent-color);margin-bottom:8px;">👤 QUẢN LÝ 271 TÀI KHOẢN PHỤ</h4>
+                <p style="color:var(--text-muted);font-size:.85rem;">Tạo tài khoản Firebase Authentication thật. Mật khẩu chỉ hiển thị một lần sau khi tạo; hãy tải CSV và lưu an toàn trước khi đóng trang.</p>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0;">
+                    <button id="aux-create-btn" class="btn-custom" onclick="adminCreateAuxiliaryAccounts()">⚡ TẠO ĐỦ 271 TÀI KHOẢN</button>
+                    <button class="btn-custom" style="background:#334155;" onclick="adminLoadAuxiliaryAccounts()">↻ TẢI LẠI</button>
+                    <span id="aux-progress" style="color:var(--text-muted);font-size:.85rem;">Chưa tải danh sách.</span>
+                </div>
+                <div class="stats-row" style="margin-bottom:14px;">
+                    <div class="stat-card"><div class="lbl">TỔNG TÀI KHOẢN</div><div class="num" id="aux-total">0/271</div></div>
+                    <div class="stat-card"><div class="lbl">CHƯA CẤP</div><div class="num" id="aux-not-issued">0</div></div>
+                    <div class="stat-card"><div class="lbl">ĐÃ CẤP</div><div class="num" id="aux-issued">0</div></div>
+                </div>
+                <input id="aux-search" type="text" oninput="renderAuxiliaryAccounts()" placeholder="Tìm tên đăng nhập hoặc ghi chú..." style="width:100%;max-width:360px;margin-bottom:12px;padding:9px 12px;background:#0b0e14;border:1px solid var(--border-color);border-radius:8px;color:#fff;">
+                <div style="max-height:420px;overflow:auto;">
+                    <table class="data-table" style="min-width:760px;">
+                        <thead><tr><th>STT</th><th>Tên đăng nhập</th><th>Email nội bộ</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead>
+                        <tbody id="aux-accounts-tbody"><tr><td colspan="5">Đang tải...</td></tr></tbody>
+                    </table>
+                </div>
+                <div id="aux-credentials-wrap" style="display:none;margin-top:16px;">
+                    <h5 style="color:#86efac;">🔐 THÔNG TIN ĐĂNG NHẬP VỪA TẠO — CHỈ HIỂN THỊ MỘT LẦN</h5>
+                    <p style="font-size:.82rem;color:var(--text-muted);">Tải file CSV và lưu lại. Hệ thống không lưu mật khẩu dạng văn bản để tránh lộ thông tin.</p>
+                    <textarea id="aux-credentials" rows="8" readonly style="width:100%;background:#080b11;color:#e2e8f0;border:1px solid var(--border-color);border-radius:8px;padding:10px;font-family:monospace;font-size:.8rem;"></textarea>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                        <button class="btn-custom" onclick="downloadAuxiliaryCredentials()">⬇ TẢI CSV</button>
+                        <button class="btn-custom" style="background:#334155;" onclick="copyAuxiliaryCredentials()">SAO CHÉP</button>
+                    </div>
+                </div>
+            </div>
+<div class="profile-section-box"><h4 style="color:var(--warning-color);">🧾 ĐƠN HÀNG CHỜ DUYỆT</h4><p style="font-size:.85rem;color:var(--text-muted);">Chỉ duyệt sau khi kiểm tra tiền thực tế vào MB Bank.</p><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Mã đơn</th><th>Khách</th><th>Gói</th><th>Số tiền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="admin-orders-tbody"><tr><td colspan="6">Đang tải...</td></tr></tbody></table></div></div>
             
             <!-- ADMIN CẤU HÌNH THÔNG BÁO DẠNG LOA LED CHỮ CHẠY -->
             <div class="profile-section-box" style="border: 1px solid var(--warning-color);">
@@ -1916,6 +1948,124 @@ header .brand .brand-title{
             });
         }
 
+
+        // QUẢN LÝ 271 TÀI KHOẢN PHỤ — API được bảo vệ bằng Firebase ID token.
+        let auxiliaryAccountsCache = [];
+        let auxiliaryCredentialsCsv = '';
+        async function auxiliaryApi(method, body) {
+            const fbUser = firebaseAuth.currentUser;
+            if (!fbUser || fbUser.uid !== ADMIN_UID) throw new Error('Chỉ Admin mới được thao tác.');
+            const token = await fbUser.getIdToken();
+            const response = await fetch('/api/admin/auxiliary-accounts', {
+                method,
+                headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                body: body ? JSON.stringify(body) : undefined
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || 'API không phản hồi thành công.');
+            return data;
+        }
+        async function adminLoadAuxiliaryAccounts() {
+            const tbody = document.getElementById('aux-accounts-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = '<tr><td colspan="5">Đang tải danh sách tài khoản...</td></tr>';
+            try {
+                const data = await auxiliaryApi('GET');
+                auxiliaryAccountsCache = data.accounts || [];
+                renderAuxiliaryAccounts();
+                document.getElementById('aux-progress').textContent = 'Đã tải ' + auxiliaryAccountsCache.length + '/271 tài khoản.';
+            } catch (e) {
+                tbody.innerHTML = '<tr><td colspan="5" style="color:#fca5a5;">' + orderEscape(e.message) + '</td></tr>';
+                showToast('Không tải được tài khoản phụ: ' + e.message, 'error');
+            }
+        }
+        function renderAuxiliaryAccounts() {
+            const tbody = document.getElementById('aux-accounts-tbody');
+            if (!tbody) return;
+            const q = (document.getElementById('aux-search')?.value || '').trim().toLowerCase();
+            const list = auxiliaryAccountsCache.filter(a => (a.username + ' ' + a.email + ' ' + a.note).toLowerCase().includes(q));
+            const issued = auxiliaryAccountsCache.filter(a => a.status === 'issued').length;
+            document.getElementById('aux-total').textContent = auxiliaryAccountsCache.length + '/271';
+            document.getElementById('aux-issued').textContent = issued;
+            document.getElementById('aux-not-issued').textContent = auxiliaryAccountsCache.length - issued;
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="5">Không có tài khoản phù hợp.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map((a, i) => '<tr>' +
+                '<td>' + (i + 1) + '</td>' +
+                '<td><b style="color:var(--accent-color)">' + orderEscape(a.username) + '</b><br><button class="btn-custom" style="padding:3px 8px;margin-top:4px;" onclick="copyAuxiliaryText(\'' + orderEscape(a.username) + '\')">Sao chép tên</button></td>' +
+                '<td style="font-size:.78rem;">' + orderEscape(a.email) + '</td>' +
+                '<td><select onchange="saveAuxiliaryAccount(\'' + a.uid + '\',this.value,null)" style="background:#0b0e14;color:#fff;border:1px solid var(--border-color);padding:6px;border-radius:6px;"><option value="not_issued" ' + (a.status !== 'issued' ? 'selected' : '') + '>Chưa cấp</option><option value="issued" ' + (a.status === 'issued' ? 'selected' : '') + '>Đã cấp</option></select></td>' +
+                '<td><input value="' + orderEscape(a.note || '').replace(/"/g, '&quot;') + '" maxlength="500" placeholder="Ghi chú..." onchange="saveAuxiliaryAccount(\'' + a.uid + '\',null,this.value)" style="width:150px;background:#0b0e14;color:#fff;border:1px solid var(--border-color);padding:6px;border-radius:6px;"></td>' +
+                '</tr>').join('');
+        }
+        async function saveAuxiliaryAccount(uid, status, note) {
+            try {
+                const body = { uid };
+                if (status !== null) body.status = status;
+                if (note !== null) body.note = note;
+                await auxiliaryApi('PATCH', body);
+                const item = auxiliaryAccountsCache.find(a => a.uid === uid);
+                if (item) {
+                    if (status !== null) item.status = status;
+                    if (note !== null) item.note = note;
+                }
+                renderAuxiliaryAccounts();
+                showToast('Đã lưu thông tin tài khoản.', 'success');
+            } catch (e) { showToast('Không lưu được: ' + e.message, 'error'); }
+        }
+        async function adminCreateAuxiliaryAccounts() {
+            const button = document.getElementById('aux-create-btn');
+            if (!confirm('Tạo các tài khoản còn thiếu để đủ 271 tài khoản Firebase thật? Mật khẩu sẽ chỉ xuất hiện một lần.')) return;
+            button.disabled = true;
+            let collected = [];
+            try {
+                let current = auxiliaryAccountsCache.length;
+                while (current < 271) {
+                    document.getElementById('aux-progress').textContent = 'Đang tạo tài khoản... ' + current + '/271';
+                    const result = await auxiliaryApi('POST', { count: Math.min(15, 271 - current) });
+                    if (!result.created) break;
+                    collected = collected.concat(result.credentials || []);
+                    current = result.total;
+                }
+                if (collected.length) {
+                    auxiliaryCredentialsCsv = 'username,password,email\n' + collected.map(x => [x.username,x.password,x.email].map(v => '"' + String(v).replace(/"/g,'""') + '"').join(',')).join('\n');
+                    document.getElementById('aux-credentials').value = auxiliaryCredentialsCsv;
+                    document.getElementById('aux-credentials-wrap').style.display = 'block';
+                    showToast('Đã tạo ' + collected.length + ' tài khoản mới. Hãy tải CSV ngay!', 'success');
+                } else {
+                    showToast('Đã đủ 271 tài khoản hoặc không còn tài khoản cần tạo.', 'info');
+                }
+                await adminLoadAuxiliaryAccounts();
+            } catch (e) {
+                if (collected.length) {
+                    auxiliaryCredentialsCsv = 'username,password,email\n' + collected.map(x => [x.username,x.password,x.email].map(v => '"' + String(v).replace(/"/g,'""') + '"').join(',')).join('\n');
+                    document.getElementById('aux-credentials').value = auxiliaryCredentialsCsv;
+                    document.getElementById('aux-credentials-wrap').style.display = 'block';
+                }
+                showToast('Quá trình tạo bị gián đoạn: ' + e.message + '. Tải CSV các tài khoản đã tạo trước khi thử lại.', 'error');
+                await adminLoadAuxiliaryAccounts();
+            } finally { button.disabled = false; }
+        }
+        function downloadAuxiliaryCredentials() {
+            if (!auxiliaryCredentialsCsv) return;
+            const blob = new Blob(['\uFEFF' + auxiliaryCredentialsCsv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'hygangz-271-tai-khoan-phu.csv';
+            document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        }
+        async function copyAuxiliaryCredentials() {
+            if (!auxiliaryCredentialsCsv) return;
+            try { await navigator.clipboard.writeText(auxiliaryCredentialsCsv); showToast('Đã sao chép danh sách.', 'success'); }
+            catch (e) { showToast('Trình duyệt không cho phép sao chép. Hãy tải CSV.', 'warning'); }
+        }
+        async function copyAuxiliaryText(value) {
+            try { await navigator.clipboard.writeText(value); showToast('Đã sao chép tên đăng nhập.', 'success'); }
+            catch (e) { showToast('Không thể sao chép.', 'warning'); }
+        }
+
         function openGrantKeyModal(username) {
             currentUsernameToGrant = username;
             document.getElementById('targetUsername').value = username;
@@ -2111,7 +2261,7 @@ header .brand .brand-title{
                 const stored = (JSON.parse(localStorage.getItem('toolnet_users')) || [])
                     .find(u => (u.username || '').toLowerCase() === loginId.toLowerCase());
                 if (stored && stored.email) loginId = stored.email;
-                else { showToast('Hãy đăng nhập bằng Gmail đã đăng ký Firebase.', 'warning'); return; }
+                else loginId = loginId.toLowerCase() + '@hygangz-tool.firebaseapp.com';
             }
             try {
                 await firebaseAuth.signInWithEmailAndPassword(loginId.toLowerCase(), password);
@@ -2393,7 +2543,7 @@ header .brand .brand-title{
             updateUI();
             listenForCustomerOrders(fbUser);
             if (fbUser) loadCurrentLicense(fbUser);
-            if (fbUser && fbUser.uid === ADMIN_UID) { listenForAdminOrders(); renderAdminCodes(); }
+            if (fbUser && fbUser.uid === ADMIN_UID) { listenForAdminOrders(); renderAdminCodes(); adminLoadAuxiliaryAccounts(); }
             else if (adminOrdersRef) { adminOrdersRef.off(); adminOrdersRef=null; }
         });
     </script>
