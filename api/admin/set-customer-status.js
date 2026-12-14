@@ -37,6 +37,7 @@ module.exports = async (req, res) => {
     const auth = admin.auth(app);
     const target = await auth.getUser(uid);
     await auth.updateUser(uid, { disabled: !enabled });
+    if (!enabled) await auth.revokeRefreshTokens(uid);
     await admin.database(app).ref('customerProfiles/' + uid).update({
       accountDisabled: !enabled,
       accountStatusUpdatedAt: Date.now(),
