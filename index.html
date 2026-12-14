@@ -1933,7 +1933,7 @@ header .brand .brand-title{
                 const issueStatus = isManaged ? '<select onchange="saveAuxiliaryAccount(\'' + u.uid + '\',this.value,null)" style="background:#0b0e14;color:#fff;border:1px solid var(--border-color);padding:6px;border-radius:6px;"><option value="not_issued" ' + (u.auxiliaryStatus !== 'issued' ? 'selected' : '') + '>Chưa cấp</option><option value="issued" ' + (u.auxiliaryStatus === 'issued' ? 'selected' : '') + '>Đã cấp</option></select>' : 'Đã đăng ký';
                 const note = isManaged ? '<input value="' + orderEscape(u.note || '').replace(/"/g, '&quot;') + '" maxlength="500" placeholder="Ghi chú..." onchange="saveAuxiliaryAccount(\'' + u.uid + '\',null,this.value)" style="width:130px;background:#0b0e14;color:#fff;border:1px solid var(--border-color);padding:6px;border-radius:6px;">' : '—';
                 return '<tr><td><b>' + (i + 1) + '</b></td><td style="color:var(--accent-color);font-weight:bold;">' + orderEscape(u.username || '') + (isManaged ? '<br><button class="btn-custom" style="padding:3px 8px;margin-top:4px;" onclick="copyAuxiliaryText(\'' + orderEscape(u.username || '') + '\')">Sao chép</button>' : '') + '</td><td>' + orderEscape(u.email || '') + '</td><td>' + badge + '</td><td>' + issueStatus + '</td><td>' + note + '</td><td>' +
-                    (u.uid ? '<button class="btn btn-warning btn-sm" data-username="' + orderEscape(u.username || '').replace(/"/g, '&quot;') + '" onclick="openGrantKeyModal(this.dataset.username)">🔑 Cấp Key</button>' : '<span>—</span>') +
+                    (u.uid ? '<button class="btn btn-warning btn-sm" data-username="' + orderEscape(u.username || '').replace(/"/g, '&quot;') + '" onclick="openGrantKeyModal(this.dataset.username)">🔑 Cấp Key</button> <button class="btn btn-info btn-sm" data-uid="' + orderEscape(u.uid) + '" data-username="' + orderEscape(u.username || '').replace(/"/g, '&quot;') + '" onclick="adminResetCustomerPassword(this.dataset.uid,this.dataset.username)">🔐 Đổi mật khẩu</button>' : '<span>—</span>') +
                     '</td></tr>';
             }).join('');
         }
@@ -1986,6 +1986,31 @@ header .brand .brand-title{
                 showToast('Đã lưu thông tin tài khoản.', 'success');
             } catch (e) { showToast('Không lưu được: ' + e.message, 'error'); }
         }
+        async function adminResetCustomerPassword(uid, username) {
+            const password = prompt('Nhập mật khẩu mới cho tài khoản ' + username + ' (ít nhất 8 ký tự):');
+            if (password === null) return;
+            if (password.length < 8 || password.length > 128) {
+                showToast('Mật khẩu phải có từ 8 đến 128 ký tự.', 'error');
+                return;
+            }
+            if (!confirm('Xác nhận đổi mật khẩu cho tài khoản ' + username + '? Mật khẩu cũ sẽ không còn sử dụng được.')) return;
+            try {
+                const fbUser = firebaseAuth.currentUser;
+                if (!fbUser || fbUser.uid !== ADMIN_UID) throw new Error('Chỉ Admin mới được đổi mật khẩu.');
+                const token = await fbUser.getIdToken();
+                const response = await fetch('/api/admin/reset-customer-password', {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ uid, password })
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || 'Không thể đổi mật khẩu.');
+                showToast('Đã đổi mật khẩu cho ' + (data.username || username) + '. Hãy gửi mật khẩu mới cho khách một cách an toàn.', 'success');
+            } catch (e) {
+                showToast('Đổi mật khẩu thất bại: ' + e.message, 'error');
+            }
+        }
+
         async function adminCreateAuxiliaryAccounts() {
             const button = document.getElementById('aux-create-btn');
             if (!confirm('Tạo các tài khoản còn thiếu để đủ 271 tài khoản Firebase thật? Mật khẩu sẽ chỉ xuất hiện một lần.')) return;
