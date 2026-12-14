@@ -2831,6 +2831,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 currentUser = null;
                 openAuthModal('login');
             }
+            if (fbUser) fbUser.getIdToken().then(token=>fetch('/api/auth-event',{method:'POST',headers:{Authorization:'Bearer '+token}})).catch(e=>console.warn('Session log failed:',e));
             updateUI();
             listenForCustomerOrders(fbUser);
             // Always refresh the license listener; passing null detaches the previous user's listener on logout.
