@@ -31,8 +31,8 @@ module.exports = async (req, res) => {
     }
     if (req.method === 'GET') {
       if (decoded.uid !== ADMIN_UID) { const e = new Error('Không có quyền quản trị.'); e.status = 403; throw e; }
-      const [profilesSnap, auxSnap] = await Promise.all([db.ref('customerProfiles').once('value'), db.ref('auxiliaryAccounts').once('value')]);
-      const profiles = profilesSnap.val() || {}, auxiliary = auxSnap.val() || {};
+      const [profilesSnap, auxSnap, licensesSnap] = await Promise.all([db.ref('customerProfiles').once('value'), db.ref('auxiliaryAccounts').once('value'), db.ref('licenses').once('value')]);
+      const profiles = profilesSnap.val() || {}, auxiliary = auxSnap.val() || {}, licenses = licensesSnap.val() || {};
       const users = [];
       let pageToken;
       do {
@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
           if (u.uid === ADMIN_UID) continue;
           const p = profiles[u.uid] || {};
           const ax = auxiliary[u.uid] || {};
-          users.push({ uid: u.uid, username: p.username || u.displayName || ax.username || (u.email || '').split('@')[0], email: u.email || p.email || '', source: ax.username ? 'auxiliary' : (p.source || 'registration'), auxiliaryStatus: ax.status || '', note: ax.note || '', createdAt: p.createdAt || u.metadata.creationTime || '' });
+          users.push({ uid: u.uid, username: p.username || u.displayName || ax.username || (u.email || '').split('@')[0], email: u.email || p.email || '', source: ax.username ? 'auxiliary' : (p.source || 'registration'), auxiliaryStatus: ax.status || '', keyStatus: licenses[u.uid] && licenses[u.uid].status === 'active' && Number(licenses[u.uid].expiresAt) > Date.now() ? 'active' : 'inactive', keyDuration: licenses[u.uid] && licenses[u.uid].planName || '', note: ax.note || '', createdAt: p.createdAt || u.metadata.creationTime || '' });
         }
         pageToken = page.pageToken;
       } while (pageToken);
