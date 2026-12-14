@@ -2343,7 +2343,7 @@ header .brand .brand-title{
                 openAuthModal('login');
             }
             updateUI();
-            if (fbUser && isAdmin) listenForAdminOrders();
+            if (fbUser && fbUser.uid === ADMIN_UID) listenForAdminOrders();
             else if (adminOrdersRef) { adminOrdersRef.off(); adminOrdersRef=null; }
         });
     </script>
