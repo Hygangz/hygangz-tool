@@ -1904,50 +1904,57 @@ header .brand .brand-title{
         }
 
         // --- HỆ THỐNG QUẢN LÝ TÀI KHOẢN & MODAL CẤP KEY LINH HOẠT ---
-        function renderCustomerUsersTable() {
-            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-            const customerUsers = freshUsers.filter(u => u.username.toLowerCase() !== ADMIN_USER.toLowerCase() && !u.isAdmin);
-
-            const keyword = document.getElementById('search-user-input') ? document.getElementById('search-user-input').value.trim().toLowerCase() : '';
-            const filtered = customerUsers.filter(u => u.username.toLowerCase().includes(keyword) || u.email.toLowerCase().includes(keyword));
-
-            document.getElementById('admin-stat-total-users').innerText = customerUsers.length;
-            document.getElementById('admin-stat-active-users').innerText = customerUsers.filter(u => u.isActivated).length;
-            document.getElementById('admin-stat-inactive-users').innerText = customerUsers.filter(u => !u.isActivated).length;
-
-            const tbody = document.getElementById('admin-customer-users-tbody');
-            if(!tbody) return;
-            tbody.innerHTML = '';
-
-            if(filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" style="color: var(--text-muted); padding: 20px;">Không tìm thấy tài khoản khách hàng nào!</td></tr>`;
-                return;
-            }
-
-            filtered.forEach((u, index) => {
-                const tr = document.createElement('tr');
-                const statusBadge = u.isActivated 
-                    ? `<span class="status-badge active">Đang dùng Key (${u.keyDuration || '30 Ngày'})</span>` 
-                    : `<span class="status-badge inactive">Chưa có Key</span>`;
-
-                tr.innerHTML = `
-                    <td><b>${index + 1}</b></td>
-                    <td style="color: var(--accent-color); font-weight: bold;">${u.username}</td>
-                    <td>${u.email}</td>
-                    <td>${statusBadge}</td>
-                    <td>
-                        <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
-                            <button class="btn btn-warning btn-sm font-weight-bold" onclick="openGrantKeyModal('${u.username}')">🔑 Cấp Key</button>
-                            <button class="btn-custom btn-danger-custom" style="padding: 4px 10px; font-size: 0.78rem;" onclick="adminToggleActivation('${u.username}')">${u.isActivated ? 'Thu Hồi' : 'Bật Nhanh'}</button>
-                            <button class="btn-custom" style="padding: 4px 10px; font-size: 0.78rem; background-color: var(--warning-color); color: #000;" onclick="adminResetPassword('${u.username}')">🔄 Đổi MK</button>
-                            <button class="btn-custom btn-danger-custom" style="padding: 4px 10px; font-size: 0.78rem;" onclick="adminDeleteUser('${u.username}')">🗑️ Xóa</button>
-                        </div>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
+        let customerDirectoryCache = [];
+        async function loadCustomerDirectory() {
+            try {
+                const fbUser = firebaseAuth.currentUser;
+                if (!fbUser || fbUser.uid !== ADMIN_UID) return;
+                const token = await fbUser.getIdToken();
+                const response = await fetch('/api/customer-profiles', { headers: { Authorization: 'Bearer ' + token } });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || 'Không tải được danh sách khách hàng.');
+                customerDirectoryCache = data.users || [];
+                renderCustomerUsersTable();
+            } catch (e) { showToast('Không đồng bộ được danh sách tài khoản thật: ' + e.message, 'error'); }
         }
-
+        async function syncCustomerProfile(user, username, source) {
+            if (!user) return;
+            try {
+                const token = await user.getIdToken();
+                await fetch('/api/customer-profiles', {
+                    method: 'POST',
+                    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: username || user.displayName || (user.email || '').split('@')[0], source: source || 'registration' })
+                });
+            } catch (e) { console.warn('Customer profile sync failed:', e); }
+        }
+        function renderCustomerUsersTable() {
+            const localUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+            const merged = new Map();
+            localUsers.forEach(u => {
+                if (u.uid) merged.set(u.uid, { ...u, source: u.source || 'legacy' });
+                else if (u.username) merged.set('legacy:' + u.username.toLowerCase(), { ...u, source: 'legacy' });
+            });
+            customerDirectoryCache.forEach(u => merged.set(u.uid, { ...(merged.get(u.uid) || {}), ...u }));
+            const customerUsers = Array.from(merged.values()).filter(u => (u.username || '').toLowerCase() !== ADMIN_USER.toLowerCase() && !u.isAdmin);
+            const keyword = document.getElementById('search-user-input') ? document.getElementById('search-user-input').value.trim().toLowerCase() : '';
+            const filtered = customerUsers.filter(u => (u.username || '').toLowerCase().includes(keyword) || (u.email || '').toLowerCase().includes(keyword));
+            const activeCount = customerUsers.filter(u => u.isActivated || u.keyStatus === 'active').length;
+            document.getElementById('admin-stat-total-users').innerText = customerUsers.length;
+            document.getElementById('admin-stat-active-users').innerText = activeCount;
+            document.getElementById('admin-stat-inactive-users').innerText = customerUsers.length - activeCount;
+            const tbody = document.getElementById('admin-customer-users-tbody');
+            if (!tbody) return;
+            if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="5">Không tìm thấy tài khoản khách hàng nào!</td></tr>'; return; }
+            tbody.innerHTML = filtered.map((u, i) => {
+                const activated = !!(u.isActivated || u.keyStatus === 'active');
+                const badge = activated ? '<span class="status-badge active">Đang dùng Key</span>' : '<span class="status-badge inactive">Chưa có Key</span>';
+                const source = u.source === 'auxiliary' ? '<br><small style="color:#fbbf24">Tài khoản phụ · ' + (u.auxiliaryStatus === 'issued' ? 'Đã cấp' : 'Chưa cấp') + '</small>' : '';
+                return '<tr><td><b>' + (i + 1) + '</b></td><td style="color:var(--accent-color);font-weight:bold;">' + orderEscape(u.username || '') + source + '</td><td>' + orderEscape(u.email || '') + '</td><td>' + badge + '</td><td>' +
+                    (u.uid ? '<button class="btn btn-warning btn-sm" onclick="openGrantKeyModalByUid(\'' + orderEscape(u.uid) + '\',\'' + orderEscape(u.username || '') + '\')">🔑 Cấp Key</button>' : '<span>—</span>') +
+                    '</td></tr>';
+            }).join('');
+        }
 
         // QUẢN LÝ 271 TÀI KHOẢN PHỤ — API được bảo vệ bằng Firebase ID token.
         let auxiliaryAccountsCache = [];
@@ -2166,6 +2173,7 @@ header .brand .brand-title{
                 const freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
                 freshUsers.push(newUser);
                 localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
+                await syncCustomerProfile(credential.user, username, 'registration');
                 currentUser = newUser;
                 closeAuthModal(); updateUI();
                 showToast('🎉 Tạo tài khoản Firebase thành công! Hãy nhập Key kích hoạt.', 'success');
@@ -2530,10 +2538,13 @@ header .brand .brand-title{
                     isActivated: isAdmin,
                     keyDuration: ''
                 };
-                if (!isAdmin && !cached.uid) {
-                    const list = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-                    list.push({ uid: fbUser.uid, username: currentUser.username, email: currentUser.email, isAdmin: false, isActivated: false });
-                    localStorage.setItem('toolnet_users', JSON.stringify(list));
+                if (!isAdmin) {
+                    if (!cached.uid) {
+                        const list = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+                        list.push({ uid: fbUser.uid, username: currentUser.username, email: currentUser.email, isAdmin: false, isActivated: false });
+                        localStorage.setItem('toolnet_users', JSON.stringify(list));
+                    }
+                    await syncCustomerProfile(fbUser, currentUser.username, 'registration');
                 }
                 document.getElementById('auth-modal').classList.remove('active');
             } else {
@@ -2543,7 +2554,7 @@ header .brand .brand-title{
             updateUI();
             listenForCustomerOrders(fbUser);
             if (fbUser) loadCurrentLicense(fbUser);
-            if (fbUser && fbUser.uid === ADMIN_UID) { listenForAdminOrders(); renderAdminCodes(); adminLoadAuxiliaryAccounts(); }
+            if (fbUser && fbUser.uid === ADMIN_UID) { listenForAdminOrders(); renderAdminCodes(); adminLoadAuxiliaryAccounts(); loadCustomerDirectory(); }
             else if (adminOrdersRef) { adminOrdersRef.off(); adminOrdersRef=null; }
         });
     </script>
