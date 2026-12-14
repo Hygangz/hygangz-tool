@@ -1,0 +1,2065 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOOL GAME - HYGANGZ V1.0</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Bootstrap CSS để hỗ trợ modal và các thành phần giao diện nâng cao -->
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <style>
+        :root {
+            --bg-color: #0b0e14;
+            --card-bg: #12151e;
+            --card-inner: #1a1e2d;
+            --accent-color: #6366f1;
+            --accent-hover: #4f46e5;
+            --telegram-color: #0088cc;
+            --telegram-hover: #0077b5;
+            --group-color: #10b981;
+            --group-hover: #059669;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #26293b;
+            --danger-color: #ef4444;
+            --success-color: #22c55e;
+            --warning-color: #f59e0b;
+            --tai-color: #ef4444;
+            --xiu-color: #38bdf8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* HEADER */
+        header {
+            background-color: rgba(18, 21, 30, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-title {
+            font-size: 1.6rem;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            background: linear-gradient(135deg, #a855f7, #6366f1, #38bdf8);
+            background-size: 200% 200%;
+            animation: rainbowGradient 4s ease infinite;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        @keyframes rainbowGradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .tagline {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            border-left: 2px solid var(--border-color);
+            padding-left: 10px;
+            font-weight: 600;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-header {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+            color: #ffffff;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-tele-admin {
+            background: linear-gradient(135deg, #0088cc, #005580);
+            box-shadow: 0 0 10px rgba(0, 136, 204, 0.3);
+        }
+
+        .btn-tele-admin:hover {
+            box-shadow: 0 0 18px rgba(0, 136, 204, 0.6);
+            transform: translateY(-2px);
+            color: #fff;
+        }
+
+        .btn-tele-group {
+            background: linear-gradient(135deg, #10b981, #047857);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-tele-group:hover {
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.6);
+            transform: translateY(-2px);
+            color: #fff;
+        }
+
+        .btn-auth {
+            background: linear-gradient(135deg, var(--accent-color), var(--accent-hover));
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-auth:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 18px rgba(99, 102, 241, 0.6);
+            color: #fff;
+        }
+
+        .user-profile-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background-color: var(--card-bg);
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .header-avatar {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid var(--accent-color);
+        }
+
+        .btn-logout {
+            background: none;
+            border: none;
+            color: var(--danger-color);
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.8rem;
+            margin-left: 5px;
+        }
+
+        /* BANNER LỜI CHÀO & PHẦN THÔNG BÁO LED CHỮ CHẠY */
+        .announcement-banner {
+            background: rgba(18, 21, 30, 0.8);
+            border-bottom: 1px solid var(--border-color);
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .ann-icon-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #ef4444, #f59e0b);
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-weight: 800;
+            font-size: 0.82rem;
+            color: #fff;
+            white-space: nowrap;
+            box-shadow: 0 0 12px rgba(239, 68, 68, 0.5);
+            animation: pulseSpeaker 1.5s infinite alternate;
+        }
+
+        @keyframes pulseSpeaker {
+            0% { transform: scale(1); box-shadow: 0 0 8px rgba(239, 68, 68, 0.4); }
+            100% { transform: scale(1.05); box-shadow: 0 0 18px rgba(245, 158, 11, 0.8); }
+        }
+
+        .marquee-container {
+            flex: 1;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .marquee-text {
+            display: inline-block;
+            padding-left: 100%;
+            animation: marquee 22s linear infinite;
+            font-weight: 700;
+            font-size: 0.92rem;
+            letter-spacing: 0.5px;
+            text-shadow: 0 0 8px rgba(255,255,255,0.3);
+        }
+
+        .marquee-text.led-glow {
+            animation: marquee 22s linear infinite, ledColors 3s linear infinite;
+        }
+
+        @keyframes marquee {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(-100%, 0); }
+        }
+
+        @keyframes ledColors {
+            0% { color: #f8fafc; text-shadow: 0 0 10px #38bdf8; }
+            25% { color: #f59e0b; text-shadow: 0 0 10px #f59e0b; }
+            50% { color: #22c55e; text-shadow: 0 0 10px #22c55e; }
+            75% { color: #c084fc; text-shadow: 0 0 10px #c084fc; }
+            100% { color: #f8fafc; text-shadow: 0 0 10px #38bdf8; }
+        }
+
+        /* WELCOME BANNER */
+        .welcome-card {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(168, 85, 247, 0.15));
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .welcome-text h3 {
+            font-size: 1.15rem;
+            color: #fff;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .welcome-text p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* MODAL POPUP AUTH */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(11, 14, 20, 0.9);
+            backdrop-filter: blur(8px);
+            z-index: 1050;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .auth-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 420px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+            position: relative;
+        }
+
+        .auth-tabs {
+            display: flex; gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .auth-tab-btn {
+            background: none; border: none;
+            color: var(--text-muted);
+            font-size: 1rem; font-weight: 700;
+            cursor: pointer; padding-bottom: 5px;
+        }
+
+        .auth-tab-btn.active {
+            color: var(--accent-color);
+            border-bottom: 2px solid var(--accent-color);
+        }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block; font-size: 0.85rem;
+            color: #cbd5e1; margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            background-color: #0b0e14;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 12px; border-radius: 8px;
+            font-size: 0.92rem; outline: none;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            border-color: var(--accent-color);
+        }
+
+        .forgot-link {
+            display: block;
+            text-align: right;
+            font-size: 0.8rem;
+            color: var(--accent-color);
+            text-decoration: none;
+            margin-top: -8px;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+        .forgot-link:hover { text-decoration: underline; }
+
+        .field-note {
+            font-size: 0.78rem;
+            color: #94a3b8;
+            margin-top: 6px;
+            line-height: 1.4;
+            background-color: rgba(99, 102, 241, 0.08);
+            padding: 8px 10px;
+            border-radius: 6px;
+            border-left: 3px solid var(--accent-color);
+        }
+
+        /* MAIN CONTAINER */
+        .container-custom {
+            max-width: 1200px;
+            margin: 25px auto;
+            padding: 0 20px;
+            flex: 1; width: 100%;
+        }
+
+        /* TABS NAV */
+        .nav-tabs-custom {
+            display: flex; gap: 10px;
+            margin-bottom: 25px; flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background-color: var(--card-bg);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            padding: 12px 22px; border-radius: 10px;
+            cursor: pointer; font-weight: 700;
+            transition: all 0.2s ease;
+            font-size: 0.9rem;
+        }
+
+        .tab-btn:hover { color: var(--text-main); border-color: var(--accent-color); }
+        .tab-btn.active {
+            background-color: var(--accent-color);
+            color: #fff; border-color: var(--accent-color);
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+        }
+
+        .tab-btn.admin-tab {
+            display: none;
+            background-color: rgba(245, 158, 11, 0.15);
+            border-color: var(--warning-color);
+            color: var(--warning-color);
+        }
+
+        .tab-btn.admin-tab.active {
+            background-color: var(--warning-color); color: #000;
+        }
+
+        /* PANEL CONTENT */
+        .panel {
+            display: none;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px; padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .panel.active { display: block; }
+
+        .panel-title {
+            font-size: 1.25rem; margin-bottom: 20px;
+            color: var(--accent-color);
+            display: flex; align-items: center; gap: 8px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+            font-weight: 800;
+        }
+
+        /* DASHBOARD LAYOUT */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 25px;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+
+        /* KHỐI DỰ ĐOÁN */
+        .prediction-card {
+            background: linear-gradient(180deg, #1e1b4b 0%, #0f1322 100%);
+            border: 1px solid #4338ca;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.2);
+        }
+
+        .game-badge {
+            display: inline-block;
+            background-color: #6366f1;
+            color: #ffffff;
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 12px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .session-highlight {
+            color: #a855f7;
+            font-size: 1.25rem;
+            font-weight: 800;
+            margin-top: 4px;
+        }
+
+        .prediction-value {
+            font-size: 2.2rem;
+            font-weight: 900;
+            margin: 10px 0;
+        }
+
+        .progress-bar-bg {
+            background-color: #1e293b;
+            border-radius: 6px;
+            height: 12px;
+            width: 100%;
+            overflow: hidden;
+            display: flex;
+            margin-top: 10px;
+        }
+
+        .bar-tai {
+            background-color: var(--tai-color);
+            height: 100%;
+            transition: width 0.4s ease;
+        }
+
+        .bar-xiu {
+            background-color: var(--xiu-color);
+            height: 100%;
+            transition: width 0.4s ease;
+        }
+
+        .ratio-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-top: 6px;
+        }
+
+        /* STATS CARDS */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 15px; margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background-color: var(--card-inner);
+            border: 1px solid var(--border-color);
+            border-radius: 10px; padding: 15px;
+            text-align: center;
+        }
+
+        .stat-card .num {
+            font-size: 1.6rem; font-weight: 800;
+            margin-top: 5px; color: var(--text-main);
+        }
+
+        .stat-card .lbl {
+            font-size: 0.78rem; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.5px;
+            font-weight: 700;
+        }
+
+        .dice-inputs {
+            display: flex; gap: 10px; margin-bottom: 10px;
+        }
+
+        .dice-inputs select {
+            text-align: center; font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        /* TABLES */
+        .data-table {
+            width: 100%; border-collapse: collapse; margin-top: 15px;
+        }
+
+        .data-table th, .data-table td {
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            text-align: center; font-size: 0.88rem;
+        }
+
+        .data-table th {
+            background-color: #0b0e14; color: var(--text-muted);
+        }
+
+        .tag-tai { color: var(--tai-color); font-weight: bold; }
+        .tag-xiu { color: var(--xiu-color); font-weight: bold; }
+
+        /* BUTTONS */
+        .btn-custom {
+            background-color: var(--accent-color);
+            color: #ffffff; font-weight: 700;
+            border: none; padding: 10px 16px;
+            border-radius: 8px; cursor: pointer;
+            transition: background-color 0.2s;
+            font-size: 0.85rem;
+        }
+
+        .btn-custom:hover { background-color: var(--accent-hover); color: #fff; }
+        .btn-full { width: 100%; padding: 12px 20px; }
+
+        .btn-buy-key {
+            background: linear-gradient(135deg, #0088cc, #005580);
+            color: #ffffff;
+            font-weight: bold;
+            padding: 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 12px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(0, 136, 204, 0.3);
+        }
+
+        .btn-buy-key:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 136, 204, 0.5);
+            color: #fff;
+        }
+
+        .btn-danger-custom {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+        }
+
+        .btn-danger-custom:hover { background-color: var(--danger-color); color: #fff; }
+
+        /* PROFILE GRID */
+        .profile-grid {
+            display: grid; grid-template-columns: 240px 1fr; gap: 25px;
+        }
+
+        @media (max-width: 768px) {
+            .profile-grid { grid-template-columns: 1fr; }
+        }
+
+        .avatar-card {
+            background-color: #0b0e14;
+            border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 20px;
+            display: flex; flex-direction: column;
+            align-items: center; text-align: center;
+        }
+
+        .avatar-wrapper {
+            position: relative; width: 110px; height: 110px;
+            margin-bottom: 15px;
+        }
+
+        .avatar-img {
+            width: 100%; height: 100%;
+            border-radius: 50%; object-fit: cover;
+            border: 3px solid var(--accent-color);
+        }
+
+        .profile-section-box {
+            background-color: #0b0e14;
+            border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .status-badge {
+            display: inline-block; padding: 4px 10px;
+            border-radius: 12px; font-size: 0.8rem; font-weight: bold;
+        }
+
+        .status-badge.active {
+            background-color: rgba(34, 197, 94, 0.2);
+            color: var(--success-color); border: 1px solid var(--success-color);
+        }
+
+        .status-badge.inactive {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: var(--danger-color); border: 1px solid var(--danger-color);
+        }
+
+        /* TOAST NOTIFICATIONS */
+        #toast-container {
+            position: fixed;
+            top: 20px; right: 20px;
+            z-index: 9999;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+
+        .toast-msg {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            border-left: 4px solid var(--accent-color);
+            padding: 12px 20px; border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            font-size: 0.9rem; font-weight: 600;
+            display: flex; align-items: center; gap: 10px;
+            animation: slideIn 0.3s ease-out forwards;
+        }
+
+        .toast-msg.success { border-left-color: var(--success-color); }
+        .toast-msg.error { border-left-color: var(--danger-color); }
+        .toast-msg.warning { border-left-color: var(--warning-color); }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* FOOTER */
+        footer {
+            text-align: center; padding: 20px;
+            color: var(--text-muted); font-size: 0.85rem;
+            border-top: 1px solid var(--border-color);
+            background-color: #07090e; margin-top: auto;
+        }
+
+        footer a { color: var(--accent-color); text-decoration: none; }
+    </style>
+</head>
+<body>
+
+    <!-- TOAST NOTIFICATIONS CONTAINER -->
+    <div id="toast-container"></div>
+
+    <!-- HEADER -->
+    <header>
+        <div class="brand">
+            <span class="brand-title">TOOL GAME</span>
+            <span class="tagline">HYGANGZ V1.0</span>
+        </div>
+
+        <div class="header-actions">
+            <a href="https://t.me/HYGANGZ1001" target="_blank" class="btn-header btn-tele-admin">
+                ✈️ Admin Telegram
+            </a>
+            <a href="https://t.me/hygangzadmin" target="_blank" class="btn-header btn-tele-group">
+                💬 Vào Nhóm Telegram
+            </a>
+
+            <div id="auth-header-container">
+                <button class="btn-header btn-auth" onclick="openAuthModal('login')">Đăng ký / Đăng nhập</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- THANH THÔNG BÁO DẠNG LOA LED CHỮ CHẠY -->
+    <div class="announcement-banner">
+        <div class="ann-icon-box">
+            📢 THÔNG BÁO HỆ THỐNG
+        </div>
+        <div class="marquee-container">
+            <div class="marquee-text led-glow" id="system-announcement-text">
+                Chào mừng bạn đến với TOOL GAME HYGANGZ V1.0 - Hệ thống dự đoán thuật toán cao cấp!
+            </div>
+        </div>
+    </div>
+
+    <!-- AUTH MODAL POPUP -->
+    <div class="modal-overlay" id="auth-modal">
+        <div class="auth-card">
+            <div class="auth-tabs">
+                <button class="auth-tab-btn active" id="tab-btn-login" onclick="switchAuthTab('login')">Đăng Nhập</button>
+                <button class="auth-tab-btn" id="tab-btn-register" onclick="switchAuthTab('register')">Đăng Ký Khách</button>
+            </div>
+
+            <!-- FORM ĐĂNG NHẬP -->
+            <form id="form-login" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>Tên đăng nhập</label>
+                    <input type="text" id="login-username" placeholder="Nhập tên đăng nhập" required>
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu</label>
+                    <input type="password" id="login-password" placeholder="Nhập mật khẩu" required>
+                </div>
+                <a class="forgot-link" onclick="switchAuthTab('forgot')">Quên mật khẩu?</a>
+                <button type="submit" class="btn-custom btn-full">ĐĂNG NHẬP NGAY</button>
+            </form>
+
+            <!-- FORM ĐĂNG KÝ KHÁCH -->
+            <form id="form-register" style="display: none;" onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label>Tên đăng nhập</label>
+                    <input type="text" id="reg-username" placeholder="Tạo tên đăng nhập" required>
+                </div>
+                <div class="form-group">
+                    <label>Gmail</label>
+                    <input type="email" id="reg-email" placeholder="Nhập Gmail của bạn" required>
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu</label>
+                    <input type="password" id="reg-password" placeholder="Nhập mật khẩu" required>
+                </div>
+                <button type="submit" class="btn-custom btn-full">TẠO TÀI KHOẢN KHÁCH</button>
+            </form>
+
+            <!-- FORM QUÊN MẬT KHẨU -->
+            <form id="form-forgot" style="display: none;" onsubmit="handleForgotPassword(event)">
+                <div class="form-group">
+                    <label>Tên đăng nhập đã đăng ký</label>
+                    <input type="text" id="forgot-username" placeholder="Nhập tên đăng nhập" required>
+                </div>
+                <div class="form-group">
+                    <label>Gmail chính chủ</label>
+                    <input type="email" id="forgot-email" placeholder="Nhập Gmail đã đăng ký" required>
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu mới</label>
+                    <input type="password" id="forgot-newpass" placeholder="Nhập mật khẩu mới" required>
+                </div>
+                <div class="form-group">
+                    <label>Xác nhận mật khẩu mới</label>
+                    <input type="password" id="forgot-confirmpass" placeholder="Nhập lại mật khẩu mới" required>
+                </div>
+                <button type="submit" class="btn-custom btn-full">ĐỔI MẬT KHẨU NGAY</button>
+                <div style="text-align: center; margin-top: 15px;">
+                    <a class="forgot-link" style="display: inline;" onclick="switchAuthTab('login')"> Quay lại Đăng nhập</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <div class="container-custom">
+        <!-- WELCOME BANNER KHÁCH HÀNG / ADMIN -->
+        <div class="welcome-card" id="welcome-banner">
+            <div class="welcome-text">
+                <h3 id="welcome-title">👋 CHÀO MỪNG BẠN ĐẾN VỚI HỆ THỐNG TOOL GAME HYGANGZ V1.0!</h3>
+                <p id="welcome-subtext">Chúc bạn trải nghiệm soi cầu hiệu quả và đạt tỷ lệ thắng lớn nhất hôm nay!</p>
+            </div>
+        </div>
+
+        <!-- TABS NAV -->
+        <div class="nav-tabs-custom">
+            <button class="tab-btn" id="btn-tab-tool" onclick="switchTab(event, 'tab-tool')">🎯 TOOL GAME - HYGANGZ Analytics & Dự Đoán Tự Động</button>
+            <button class="tab-btn active" id="btn-tab-profile" onclick="switchTab(event, 'tab-profile')">🔑 Kích Hoạt Key & Tài Khoản</button>
+            <button class="tab-btn admin-tab" id="btn-tab-user-manager" onclick="switchTab(event, 'tab-user-manager')">👥 Quản Lý Tài Khoản (Admin)</button>
+            <button class="tab-btn admin-tab" id="btn-tab-admin" onclick="switchTab(event, 'tab-admin')">⚙️ Cấu Hình Hệ Thống & Key</button>
+        </div>
+
+        <!-- TAB 1: TOOL GAME ANALYTICS -->
+        <div id="tab-tool" class="panel">
+            <div class="dashboard-grid">
+                
+                <!-- CỘT BÊN TRÁI -->
+                <div>
+                    <!-- DỰ ĐOÁN PHIÊN MỚI -->
+                    <div class="prediction-card">
+                        <span class="game-badge" id="displayGameBadge">SUNWIN</span>
+                        <div style="font-size: 0.85rem; color: #a5b4fc; font-weight: 700;">🔮 DỰ ĐOÁN PHIÊN KẾ TIẾP</div>
+                        <div class="session-highlight" id="nextSessionLabel">#668224</div>
+                        <div class="prediction-value tag-tai" id="predictedResult">TÀI (68%)</div>
+                        
+                        <div class="progress-bar-bg">
+                            <div class="bar-tai" id="barTai" style="width: 68%;"></div>
+                            <div class="bar-xiu" id="barXiu" style="width: 32%;"></div>
+                        </div>
+                        <div class="ratio-labels">
+                            <span style="color: var(--tai-color);" id="labelTai">Tài: 68%</span>
+                            <span style="color: var(--xiu-color);" id="labelXiu">Xỉu: 32%</span>
+                        </div>
+                    </div>
+
+                    <!-- FORM NHẬP KẾT QUẢ -->
+                    <div class="profile-section-box">
+                        <h3 style="color: var(--accent-color); margin-bottom: 15px; font-size: 1.1rem;">📥 Ghi Nhận Kết Quả Phiên Vừa Ra</h3>
+                        
+                        <div class="form-group">
+                            <label>Chọn Cổng Game</label>
+                            <select id="portal-select" onchange="onPortalChange()">
+                                <option value="Sunwin">Sunwin</option>
+                                <option value="Go88">Go88</option>
+                                <option value="Hitclub">Hitclub</option>
+                                <option value="B52">B52</option>
+                                <option value="Rikvip">Rikvip</option>
+                                <option value="LC79">LC79</option>
+                            </select>
+                        </div>
+
+                        <form onsubmit="submitAndAutoAdvance(event)">
+                            <div class="form-group">
+                                <label>Mã Phiên Vừa Kết Thúc (Đã Có Kết Quả)</label>
+                                <input type="text" id="input-session-id" value="668223" required>
+                                <div class="field-note">
+                                    💡 <b>Hướng dẫn:</b> Nhập mã phiên vừa ra trên màn hình game. Bấm Xác nhận thì Web sẽ tự tính toán dự đoán cho <b>Phiên Kế Tiếp (#<span id="noteNextSession">668224</span>)</b>.
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>3 Xúc Ngầu Ra Phiên Đó (1 - 6)</label>
+                                <div class="dice-inputs">
+                                    <select id="dice1">
+                                        <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option>
+                                        <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+                                    </select>
+                                    <select id="dice2">
+                                        <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option>
+                                        <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+                                    </select>
+                                    <select id="dice3">
+                                        <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+                                        <option value="4">4</option><option value="5" selected>5</option><option value="6">6</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn-custom btn-full">🚀 XÁC NHẬN KẾT QUẢ & DỰ ĐOÁN PHIÊN MỚI</button>
+                        </form>
+                    </div>
+
+                    <div class="profile-section-box">
+                        <h4 style="color: var(--text-muted); margin-bottom: 10px;">Thao tác dữ liệu</h4>
+                        <button class="btn-custom btn-danger-custom btn-full" onclick="clearSessionHistory()">🗑️ Xóa Lịch Sử Cổng Này</button>
+                    </div>
+                </div>
+
+                <!-- CỘT BÊN PHẢI -->
+                <div>
+                    <div class="stats-row">
+                        <div class="stat-card">
+                            <div class="lbl">TỔNG PHIÊN</div>
+                            <div class="num" id="stat-total">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="lbl">SỐ PHIÊN TÀI</div>
+                            <div class="num tag-tai" id="stat-tai">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="lbl">SỐ PHIÊN XỈU</div>
+                            <div class="num tag-xiu" id="stat-xiu">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="lbl">TỶ LỆ TÀI / XỈU</div>
+                            <div class="num" id="stat-ratio" style="font-size: 1.1rem; margin-top: 10px;">0% / 0%</div>
+                        </div>
+                    </div>
+
+                    <div class="profile-section-box">
+                        <h4 style="color: var(--accent-color); margin-bottom: 15px;">📊 Biểu Đồ Diễn Biến Điểm Số Phiên</h4>
+                        <div style="position: relative; height: 220px; width: 100%;">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="profile-section-box">
+                        <h4 style="color: var(--text-main); margin-bottom: 12px;">📋 Lịch Sử Các Phiên Đã Nhập (<span id="portal-title-display">Sunwin</span>)</h4>
+                        <div style="max-height: 280px; overflow-y: auto;">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Cổng Game</th>
+                                        <th>Mã Phiên Đã Ra</th>
+                                        <th>Xúc Ngầu</th>
+                                        <th>Tổng Điểm</th>
+                                        <th>Kết Quả</th>
+                                        <th>Thời Gian</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="session-history-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- TAB 2: PROFILE & KÍCH HOẠT KEY -->
+        <div id="tab-profile" class="panel active">
+            <h2 class="panel-title">🔑 Kích Hoạt Key Tool & Quản Lý Tài Khoản</h2>
+
+            <div id="profile-unauth-msg" style="display: none; text-align: center; padding: 40px 20px;">
+                <p style="font-size: 1.1rem; color: var(--text-muted); margin-bottom: 20px;">⚠️ Bạn chưa đăng nhập. Vui lòng đăng nhập hoặc tạo tài khoản để kích hoạt Key!</p>
+                <button class="btn-custom" onclick="openAuthModal('login')">Đăng Nhập / Đăng Ký Ngay</button>
+            </div>
+
+            <div id="profile-content" class="profile-grid" style="display: none;">
+                <div class="avatar-card">
+                    <div class="avatar-wrapper">
+                        <img id="profile-avatar-img" src="https://api.dicebear.com/7.x/bottts/svg?seed=hygangz" alt="Avatar" class="avatar-img">
+                    </div>
+                    <div style="margin-top: 15px; width: 100%;">
+                        <div style="font-size: 0.85rem; color: var(--text-muted);">Trạng thái Tool Game:</div>
+                        <div id="tool-status-badge" class="status-badge inactive">Chưa kích hoạt Key</div>
+                    </div>
+                </div>
+
+                <div>
+                    <!-- THÔNG TIN & CHỈNH SỬA MẬT KHẨU TÀI KHOẢN -->
+                    <div class="profile-section-box">
+                        <h4 style="color: var(--accent-color); margin-bottom: 12px;">📌 Chỉnh Sửa Thông Tin Tài Khoản</h4>
+                        <form onsubmit="handleUpdateProfile(event)">
+                            <div class="form-group">
+                                <label>Tên đăng nhập</label>
+                                <input type="text" id="profile-username" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Gmail</label>
+                                <input type="email" id="profile-email" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Mật khẩu mới (Để trống nếu không đổi)</label>
+                                <input type="password" id="profile-new-password" placeholder="Nhập mật khẩu mới tại đây...">
+                            </div>
+                            <button type="submit" class="btn-custom">💾 CẬP NHẬT THÔNG TIN</button>
+                        </form>
+                    </div>
+
+                    <!-- KÍCH HOẠT KEY & MUA KEY -->
+                    <div class="profile-section-box">
+                        <h4 style="color: var(--accent-color); margin-bottom: 12px;">🔑 Nhập Key Sử Dụng Tool Game</h4>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px;">
+                            Nhập Mã Key để mở khóa toàn bộ tính năng soi cầu và dự đoán Tool Game.
+                        </p>
+                        <form onsubmit="handleActivateCode(event)">
+                            <div class="form-group">
+                                <label>Mã Key Kích Hoạt</label>
+                                <input type="text" id="tool-code-input" placeholder="Nhập mã Key của bạn vào đây..." required>
+                            </div>
+                            <button type="submit" class="btn-custom btn-full">🚀 XÁC NHẬN KÍCH HOẠT KEY</button>
+                        </form>
+
+                        <div style="margin-top: 20px; border-top: 1px dashed var(--border-color); padding-top: 15px; text-align: center;">
+                            <span style="font-size: 0.9rem; color: var(--text-muted);">Bạn chưa có Key hoặc Key đã hết hạn?</span>
+                            <a href="https://t.me/HYGANGZ1001" target="_blank" class="btn-buy-key">
+                                🛒 Liên hệ Tele Admin HYGANGZ để mua Key
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: QUẢN LÝ TÀI KHOẢN KHÁCH HÀNG (DÀNH RIÊNG CHO ADMIN) -->
+        <div id="tab-user-manager" class="panel">
+            <h2 class="panel-title">👥 Quản Lý Tài Khoản Khách Hàng Trên Hệ Thống</h2>
+
+            <div class="stats-row" style="margin-bottom: 20px;">
+                <div class="stat-card">
+                    <div class="lbl">TỔNG TÀI KHOẢN</div>
+                    <div class="num" id="admin-stat-total-users">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="lbl">ĐÃ KÍCH HOẠT KEY</div>
+                    <div class="num tag-tai" id="admin-stat-active-users">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="lbl">CHƯA KÍCH HOẠT</div>
+                    <div class="num tag-xiu" id="admin-stat-inactive-users">0</div>
+                </div>
+            </div>
+
+            <div class="profile-section-box">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                    <h4 style="color: var(--warning-color);">📋 Danh Sách Khách Hàng Đã Đăng Ký</h4>
+                    <input type="text" id="search-user-input" placeholder="🔍 Tìm kiếm tên đăng nhập / gmail..." onkeyup="renderCustomerUsersTable()" style="max-width: 300px; padding: 8px 12px; background: #0b0e14; border: 1px solid var(--border-color); border-radius: 8px; color: #fff; font-size: 0.85rem;">
+                </div>
+
+                <div style="max-height: 400px; overflow-y: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Tên Đăng Nhập</th>
+                                <th>Gmail Đăng Ký</th>
+                                <th>Trạng Thái Key</th>
+                                <th>Thao Tác Quản Trị</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-customer-users-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: CẤU HÌNH ADMIN & KEY & YOUTUBE PLAYER -->
+        <div id="tab-admin" class="panel">
+            <h2 class="panel-title">⚙️ Cấu Hình Hệ Thống & Quản Lý Key (HYGANGZ)</h2>
+            
+            <!-- ADMIN CẤU HÌNH THÔNG BÁO DẠNG LOA LED CHỮ CHẠY -->
+            <div class="profile-section-box" style="border: 1px solid var(--warning-color);">
+                <h4 style="color: var(--warning-color); margin-bottom: 12px;">📢 Cấu Hình Thông Báo Hệ Thống (Loa LED Chữ Chạy)</h4>
+                <form onsubmit="handleUpdateAnnouncement(event)">
+                    <div class="form-group">
+                        <label>Nội dung thông báo mới cho toàn bộ khách hàng:</label>
+                        <textarea id="admin-announcement-input" rows="3" placeholder="Nhập nội dung thông báo hiển thị cho khách hàng..."></textarea>
+                    </div>
+                    <button type="submit" class="btn-custom" style="background-color: var(--warning-color); color: #000;">📢 LƯU & PHÁT THÔNG BÁO KHÁCH HÀNG</button>
+                </form>
+            </div>
+
+            <!-- TÍCH HỢP PLAYER YOUTUBE TRỰC TUYẾN TRONG ADMIN PANEL -->
+            <div class="profile-section-box">
+                <h4 style="color: var(--accent-color); margin-bottom: 12px;">🎵 Trình Phát Nhạc YouTube Trực Tuyến</h4>
+                <div class="input-group mb-3">
+                    <input type="text" id="youtubeLinkInput" class="form-control bg-dark text-white border-secondary" placeholder="Dán link YouTube vào đây (Ví dụ: https://www.youtube.com/watch?v=...)">
+                    <div class="input-group-append">
+                        <button class="btn btn-warning font-weight-bold" type="button" onclick="playYouTubeMusic()">Phát Nhạc</button>
+                        <button class="btn btn-danger font-weight-bold" type="button" onclick="stopYouTubeMusic()">Tắt</button>
+                    </div>
+                </div>
+                <!-- Khung chứa video/nhạc YouTube -->
+                <div id="youtubePlayerContainer" style="text-align: center; margin-top: 15px;">
+                    <div id="player"></div>
+                </div>
+            </div>
+
+            <!-- ADMIN TẠO KEY -->
+            <div class="profile-section-box">
+                <h4 style="color: var(--accent-color); margin-bottom: 12px;">🎲 Tạo & Quản Lý Key Kích Hoạt Nhanh</h4>
+                <div class="form-group">
+                    <label>Chọn thời hạn Key cấp cho khách:</label>
+                    <select id="admin-code-duration" class="form-control bg-dark text-white border-secondary">
+                        <option value="1">📅 1 Giờ</option>
+                        <option value="24">📅 24 Giờ (1 Ngày)</option>
+                        <option value="168">📅 1 Tuần (7 Ngày)</option>
+                        <option value="720">📅 30 Ngày (1 Tháng)</option>
+                    </select>
+                </div>
+                <button class="btn-custom" onclick="generateNewRandomCode()">🎲 Tạo Key Mới Cho Khách Hàng</button>
+            </div>
+
+            <div class="profile-section-box">
+                <h4 style="color: var(--text-main); margin-bottom: 12px;">📋 Danh Sách Key Đã Tạo</h4>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Mã Key</th>
+                            <th>Thời Hạn</th>
+                            <th>Trạng Thái</th>
+                            <th>Tài Khoản Sử Dụng</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-code-list"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CẤP KEY LINH HOẠT (Phút, Giờ, Ngày, Tùy chỉnh) -->
+    <div class="modal fade" id="modalCapKey" tabindex="-1" role="dialog" aria-labelledby="modalCapKeyLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content" style="background-color: #1a1a2e; color: #fff; border: 1px solid #333;">
+                <div class="modal-header" style="border-bottom: 1px solid #333;">
+                    <h5 class="modal-title" id="modalCapKeyLabel">🔑 Cấp Key Cho Thành Viên</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group mb-3">
+                        <label>Tài khoản nhận key:</label>
+                        <input type="text" id="targetUsername" class="form-control bg-black text-info border-secondary" readonly>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label>Chọn Gói Thời Gian:</label>
+                        <select id="keyDurationType" class="form-control bg-dark text-white border-secondary" onchange="toggleCustomDuration(this.value)">
+                            <option value="m_30">30 Phút</option>
+                            <option value="m_60">60 Phút (1 Giờ)</option>
+                            <option value="h_24">24 Giờ (1 Ngày)</option>
+                            <option value="d_7">7 Ngày (1 Tuần)</option>
+                            <option value="d_30">30 Ngày (1 Tháng)</option>
+                            <option value="custom">⚙️ Tùy chỉnh (Nhập số phút/giờ/ngày cụ thể)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group mb-3" id="customDurationBox" style="display: none;">
+                        <label>Nhập tùy chỉnh thời gian:</label>
+                        <div class="row">
+                            <div class="col-7">
+                                <input type="number" id="customAmount" class="form-control bg-dark text-white border-secondary" placeholder="Nhập số..." min="1">
+                            </div>
+                            <div class="col-5">
+                                <select id="customUnit" class="form-control bg-dark text-white border-secondary">
+                                    <option value="minutes">Phút</option>
+                                    <option value="hours">Giờ</option>
+                                    <option value="days">Ngày</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid #333;">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-warning font-weight-bold" onclick="confirmGrantKey()">Xác Nhận Cấp Key</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>&copy; 2026 TOOL GAME - Phát triển bởi <b>HYGANGZ V1.0</b></p>
+        <p>Liên hệ Telegram Admin mua Key: <a href="https://t.me/HYGANGZ1001" target="_blank">@HYGANGZ1001</a> | Nhóm Tele: <a href="https://t.me/hygangzadmin" target="_blank">@hygangzadmin</a></p>
+    </footer>
+
+    <!-- Thư viện JS cần thiết: jQuery, Popper, Bootstrap JS và YouTube IFrame API -->
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script src="https://www.youtube.com/iframe_api"></script>
+
+    <!-- JAVASCRIPT LOGIC TỔNG HỢP -->
+    <script>
+        const ADMIN_USER = "HYGANGZ";
+        const ADMIN_PASS = "labaohy1001";
+
+        // Danh sách 126 khách hàng đa dạng kiểu viết hoa/thường, ký tự đặc biệt, số và gmail Việt Nam
+        const defaultCustomers = [
+            { username: "nguyen_van.an95", email: "nguyenvanan1995@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "Tran.ThiBinh_88", email: "tranthibinh88@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "lehoang.cuong2k1", email: "lehoangcuong2001@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "pham.thi.dung", email: "phamtihongdung@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "hoang_van_em99", email: "hoangvanem99@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "VuThi.Phuong.IT", email: "vuthiphuongcntt@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "dangquocgiang_9x", email: "dangquocgiangit@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "bui_thi_ha_1996", email: "buithiha1996@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "ngo.van.hung68", email: "ngovanhung68@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "duongthikieu.92", email: "duongthikieu92@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "ly_van_long2002", email: "lyvanlong2002@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "MaiThi.Mai.PTIT", email: "maithimaiptit@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "dao_van_nam_90", email: "daovannam1990@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "dinh.thi.oanh", email: "dinhthioanhuet@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "cao_van_phuc86", email: "caovanphuc86@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "TrinhThi.Quynh97", email: "trinhthiquynh97@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "hoang.van.sang12", email: "hoangvansang12@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "phan_thi_thao89", email: "phanthithao89@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "VuVanThang.Pro", email: "vuvanthangpro@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "bui.thi.thuy99", email: "buithithuy99@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "nguyen_van_tuan_hn", email: "nguyenvantuanhn@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "tran.thi.tuyet2k", email: "tranthituyet2k@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "le_van_vinh_94", email: "levanvinh94@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "PhamThi.Yen98", email: "phamthiyen1998@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "hoang_quoc_viet_dn", email: "hoangquocvietdn@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "ngo.thi.lan.bk", email: "ngothilanbk@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "dang_van_kha91", email: "dangvankha91@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "DuongThi.HuongFTU", email: "duongthihuongftu@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "ly_van_khoa_99", email: "lyvankhoa1999@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "mai.thi.nhung.neu", email: "maithinhungneu@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "dao_van_huy_it", email: "daovanhuyit@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "dinh.thi.luyen93", email: "dinhthiluyen93@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "cao_van_dat2k", email: "caovandat2000@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "TrinhThi.Huyen96", email: "trinhthihuyen96@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "hoang_van_hai_hn", email: "hoangvanhaihn@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "phan.thi.my.95", email: "phanthimy95@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "vu_van_nam_1997", email: "vuvannam1997@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "bui.thi.nga.vcu", email: "buithingavcu@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "nguyen_van_phu88", email: "nguyenvanphu88@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "TranThi.Phuong94", email: "tranthiphuong94@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "le_van_quan_2k1", email: "levanquan2k1@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "pham.thi.quyen90", email: "phamthiquyen90@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "hoang_van_son_99", email: "hoangvanson1999@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "ngo.thi.tam.92", email: "ngothitam92@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "DangVan.TuanBK", email: "dangvantuanbk@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "duong_thi_tuyet98", email: "duongthituyet98@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "ly.van.thinh_91", email: "lyvanthinh91@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "mai_thi_xuan_95", email: "maithixuan1995@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "dao_van_dung_2k2", email: "daovandung2002@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "DinhThi.Van89", email: "dinhthivan89@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "cao_van_hieu_96", email: "caovanhieu96@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "trinh.thi.linh.it", email: "trinthilinhcntt@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "hoang_van_khai93", email: "hoangvankhai93@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "PhanThi.Trang97", email: "phanthitrang97@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "vu_van_trung_90", email: "vuvantrung1990@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "bui.thi.dieu.95", email: "buithidieu95@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "nguyen_van_thien2k", email: "nguyenvanthien2k@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "TranThi.Thanh91", email: "tranthithanh91@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "le_van_thanh_98", email: "levanthanh1998@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "pham.thi.thuc94", email: "phamthithuc94@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "hoang_van_toan_92", email: "hoangvantoan92@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "NgoThi.Trinh99", email: "ngothitrinh99@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "dang_van_truong88", email: "dangvantruong88@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "duong.thi.tu.96", email: "duongthitu96@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "ly_van_tung_97", email: "lyvantung1997@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "MaiThi.Vinh2k1", email: "maithivinh2001@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "dao_van_vu_93", email: "daovanvu93@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "dinh.thi.xuyen90", email: "dinhthixuyen90@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "cao_van_an_1995", email: "caovanan1995@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "TrinhThi.Anh94", email: "trinthianh94@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "hoang_van_binh98", email: "hoangvanbinh98@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "phan.thi.chinh92", email: "phanthichinh92@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "vu_van_cuong_91", email: "vuvancuong1991@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "BuiThi.Dung97", email: "buithidung97@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "nguyen_van_giang96", email: "nguyenvangiang96@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "tran.thi.ha.99", email: "tranthiha1999@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "le_van_hung_2k", email: "levanhung2k@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "PhamThi.Huong93", email: "phamthihuong93@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "hoang_van_khoa95", email: "hoangvankhoa95@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "ngo.thi.kieu_90", email: "ngothikieu90@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "dang_van_long94", email: "dangvanlong94@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "DuongThi.Mai99", email: "duongthimai99@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "ly_van_nam_92", email: "lyvannam1992@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "mai.thi.nhan97", email: "maithinhan97@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "dao_van_phuc91", email: "daovanphuc91@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "DinhThi.Phuong96", email: "dinhthiphuong96@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "cao_van_quan_98", email: "caovanquan1998@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "trinh.thi.quyen93", email: "trinhthiquyen93@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "hoang_van_sang90", email: "hoangvansang90@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "PhanThi.Tam95", email: "phanthitam95@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "vu_van_thao_94", email: "vuvanthao1994@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "bui.thi.thang99", email: "buithithang99@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "nguyen_van_thuy91", email: "nguyenvanthuy91@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "TranThi.Tuan96", email: "tranthituan96@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "le_van_tuyet_97", email: "levantuyet1997@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "pham.thi.vinh92", email: "phamthivinh92@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "HoangVan.Yen2k", email: "hoangvanyen2000@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "ngo_thi_lan_anh93", email: "ngothilananh93@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "DangVan.KhaNguyen", email: "dangvankhanguyen@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "duong_thi_huong_giang", email: "duongthihuonggiang@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "NgoBa.Khai95", email: "ngobakhai1995@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "bui_bao_chau_88", email: "buibaochau88@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "DoanMinh.Quan2k", email: "doanminhquan2k@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "luong_gia_huy99", email: "luonggiahuy99@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "phung_thanh_dat96", email: "phungthanhdat96@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "TruongGia.Bao94", email: "truonggiabao94@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "vu_gia_minh_97", email: "vugiaminh97@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "ho_ngoc_ha_92", email: "hongocha92@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "VoHoang.Yen91", email: "vohoangyen91@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "bui_quang_anh90", email: "buiquanganh90@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "NguyenDuc.Thinh95", email: "nguyenducthinh95@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "tran_quang_minh", email: "tranchauquangminh@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "le_hoang_long98", email: "lehoanglong98@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "PhamGia.Huy93", email: "phamgiahuy93@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "hoang_minh_tuan96", email: "hoangminhtuan96@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "NgoThanh.Tung99", email: "ngothanhtung99@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "dang_hoang_nam92", email: "danghoangnam92@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "duong_quang_huy97", email: "duongquanghuy97@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "LyTuan.Kiet91", email: "lytuankiet91@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "mai_the_anh94", email: "maitheanh94@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "dao_quang_vinh99", email: "daoquangvinh99@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "DinhHoang.Long96", email: "dinhhoanglong96@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "cao_minh_triet95", email: "caominhtriet95@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "trinh_hoang_son90", email: "trinhhoangson90@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "VuDuc.Manh98", email: "vuducmanh98@gmail.com", password: "123", isAdmin: false, isActivated: false },
+            { username: "bui_tuan_khang92", email: "buituankhang92@gmail.com", password: "123", isAdmin: false, isActivated: false }
+        ];
+
+        let users = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+        
+        if (users.length <= 1) {
+            users = [...defaultCustomers];
+        }
+
+        let adminIndex = users.findIndex(u => u.username.toLowerCase() === ADMIN_USER.toLowerCase());
+        const adminAccount = { 
+            username: ADMIN_USER, 
+            email: "hygangz1001@gmail.com", 
+            password: ADMIN_PASS, 
+            isAdmin: true, 
+            isActivated: true 
+        };
+
+        if (adminIndex !== -1) {
+            users[adminIndex] = adminAccount;
+        } else {
+            users.push(adminAccount);
+        }
+        localStorage.setItem('toolnet_users', JSON.stringify(users));
+
+        let currentUser = null;
+        localStorage.removeItem('toolnet_current_user');
+
+        let generatedCodes = JSON.parse(localStorage.getItem('toolnet_codes')) || [
+            { code: "HYGANGZ-VIP30NGAY", durationDays: "30 Ngày", used: false, usedBy: "" }
+        ];
+
+        let systemAnnouncement = localStorage.getItem('toolnet_announcement') || "";
+        let trendChart = null;
+        let currentUsernameToGrant = "";
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast-msg ${type}`;
+            
+            let icon = 'ℹ️';
+            if (type === 'success') icon = '✅';
+            if (type === 'error') icon = '⚠️';
+            if (type === 'warning') icon = '📢';
+
+            toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s ease-out reverse forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function loadAnnouncement() {
+            const annElem = document.getElementById('system-announcement-text');
+            const adminInput = document.getElementById('admin-announcement-input');
+
+            if (systemAnnouncement && systemAnnouncement.trim() !== "") {
+                annElem.innerText = systemAnnouncement;
+                if (adminInput) adminInput.value = systemAnnouncement;
+            } else {
+                annElem.innerText = "Chào mừng bạn đến với TOOL GAME HYGANGZ V1.0 - Hệ thống dự đoán thuật toán cao cấp! Nhập Key kích hoạt để sử dụng trọn bộ tính năng.";
+                if (adminInput) adminInput.value = "";
+            }
+        }
+
+        function handleUpdateAnnouncement(e) {
+            e.preventDefault();
+            const inputVal = document.getElementById('admin-announcement-input').value.trim();
+            systemAnnouncement = inputVal;
+            localStorage.setItem('toolnet_announcement', systemAnnouncement);
+            loadAnnouncement();
+            showToast('📢 Đã cập nhật thông báo hệ thống toàn mạng thành công!', 'success');
+        }
+
+        function getPortalData(portal) {
+            return JSON.parse(localStorage.getItem('toolnet_sessions_' + portal)) || [];
+        }
+
+        function savePortalData(portal, data) {
+            localStorage.setItem('toolnet_sessions_' + portal, JSON.stringify(data));
+        }
+
+        function onPortalChange() {
+            const portal = document.getElementById('portal-select').value;
+            document.getElementById('portal-title-display').innerText = portal;
+            document.getElementById('displayGameBadge').innerText = portal.toUpperCase();
+
+            const sessions = getPortalData(portal);
+            let lastCompletedId = 668223;
+            let lastSum = 10;
+
+            if (sessions.length > 0) {
+                const latest = sessions[0];
+                let num = parseInt(latest.id.replace(/\D/g, ''));
+                if (!isNaN(num)) lastCompletedId = num;
+                lastSum = latest.sum;
+            }
+
+            document.getElementById('input-session-id').value = lastCompletedId;
+            document.getElementById('noteNextSession').innerText = lastCompletedId + 1;
+            generateNextPrediction(lastCompletedId + 1, lastSum);
+            renderSessionData();
+        }
+
+        function submitAndAutoAdvance(e) {
+            e.preventDefault();
+            const portal = document.getElementById('portal-select').value;
+            const sessionIdInput = document.getElementById('input-session-id').value.trim();
+            const d1 = parseInt(document.getElementById('dice1').value);
+            const d2 = parseInt(document.getElementById('dice2').value);
+            const d3 = parseInt(document.getElementById('dice3').value);
+            const sum = d1 + d2 + d3;
+            const result = sum >= 11 ? 'TÀI' : 'XỈU';
+            const time = new Date().toLocaleTimeString('vi-VN');
+
+            let sessions = getPortalData(portal);
+            sessions.unshift({
+                portal: portal,
+                id: sessionIdInput,
+                dices: `${d1}-${d2}-${d3}`,
+                sum: sum,
+                result: result,
+                time: time
+            });
+
+            savePortalData(portal, sessions);
+
+            let numericId = parseInt(sessionIdInput.replace(/\D/g, ''));
+            let nextCompletedId = !isNaN(numericId) ? numericId + 1 : 668224;
+            document.getElementById('input-session-id').value = nextCompletedId;
+            document.getElementById('noteNextSession').innerText = nextCompletedId + 1;
+
+            generateNextPrediction(nextCompletedId + 1, sum);
+            renderSessionData();
+            showToast('🚀 Đã ghi nhận phiên thành công & cập nhật dự đoán mới!', 'success');
+        }
+
+        function generateNextPrediction(targetSession, lastSum) {
+            document.getElementById('nextSessionLabel').innerText = '#' + targetSession;
+
+            let taiPercent = Math.floor(Math.random() * 30) + 35;
+            if (lastSum <= 10) {
+                taiPercent += 15;
+            } else {
+                taiPercent -= 15;
+            }
+
+            taiPercent = Math.max(20, Math.min(80, taiPercent));
+            let xiuPercent = 100 - taiPercent;
+
+            const predElem = document.getElementById('predictedResult');
+            if (taiPercent >= 50) {
+                predElem.className = 'prediction-value tag-tai';
+                predElem.innerText = `TÀI (${taiPercent}%)`;
+            } else {
+                predElem.className = 'prediction-value tag-xiu';
+                predElem.innerText = `XỈU (${xiuPercent}%)`;
+            }
+
+            document.getElementById('barTai').style.width = taiPercent + '%';
+            document.getElementById('barXiu').style.width = xiuPercent + '%';
+            document.getElementById('labelTai').innerText = `Tài: ${taiPercent}%`;
+            document.getElementById('labelXiu').innerText = `Xỉu: ${xiuPercent}%`;
+        }
+
+        function clearSessionHistory() {
+            const portal = document.getElementById('portal-select').value;
+            if (confirm(`Bạn có chắc muốn xóa tất cả lịch sử phiên của ${portal}?`)) {
+                localStorage.removeItem('toolnet_sessions_' + portal);
+                onPortalChange();
+                showToast(`Đã xóa lịch sử ${portal}!`, 'success');
+            }
+        }
+
+        function renderSessionData() {
+            const portal = document.getElementById('portal-select').value;
+            const sessions = getPortalData(portal);
+
+            const total = sessions.length;
+            const taiCount = sessions.filter(s => s.result === 'TÀI').length;
+            const xiuCount = sessions.filter(s => s.result === 'XỈU').length;
+
+            document.getElementById('stat-total').innerText = total;
+            document.getElementById('stat-tai').innerText = taiCount;
+            document.getElementById('stat-xiu').innerText = xiuCount;
+
+            if (total > 0) {
+                const taiPct = ((taiCount / total) * 100).toFixed(1);
+                const xiuPct = ((xiuCount / total) * 100).toFixed(1);
+                document.getElementById('stat-ratio').innerText = `${taiPct}% / ${xiuPct}%`;
+            } else {
+                document.getElementById('stat-ratio').innerText = '0% / 0%';
+            }
+
+            const tbody = document.getElementById('session-history-tbody');
+            tbody.innerHTML = '';
+
+            sessions.forEach((item) => {
+                const tr = document.createElement('tr');
+                const tagClass = item.result === 'TÀI' ? 'tag-tai' : 'tag-xiu';
+                tr.innerHTML = `
+                    <td style="color: var(--accent-color); font-weight: bold;">${item.portal || portal}</td>
+                    <td><b>#${item.id}</b></td>
+                    <td>${item.dices}</td>
+                    <td><b>${item.sum}</b></td>
+                    <td class="${tagClass}">${item.result}</td>
+                    <td>${item.time}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            updateChart(sessions);
+        }
+
+        function updateChart(sessions) {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            const recent = [...sessions].slice(0, 15).reverse();
+            const labels = recent.map(s => s.id);
+            const sums = recent.map(s => s.sum);
+
+            if (trendChart) trendChart.destroy();
+
+            trendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Điểm Số Phiên',
+                        data: sums,
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.3,
+                        pointBackgroundColor: sums.map(v => v >= 11 ? '#ef4444' : '#38bdf8'),
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { min: 3, max: 18, grid: { color: '#26293b' }, ticks: { color: '#94a3b8' } },
+                        x: { grid: { color: '#26293b' }, ticks: { color: '#94a3b8' } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function updateUI() {
+            const container = document.getElementById('auth-header-container');
+            const unauthMsg = document.getElementById('profile-unauth-msg');
+            const profileContent = document.getElementById('profile-content');
+            const adminTabUserBtn = document.getElementById('btn-tab-user-manager');
+            const adminTabConfigBtn = document.getElementById('btn-tab-admin');
+
+            const isAdminUser = currentUser && (
+                currentUser.username.toLowerCase() === ADMIN_USER.toLowerCase() ||
+                currentUser.isAdmin === true
+            );
+
+            if (isAdminUser) {
+                adminTabUserBtn.style.display = 'inline-block';
+                adminTabConfigBtn.style.display = 'inline-block';
+            } else {
+                adminTabUserBtn.style.display = 'none';
+                adminTabConfigBtn.style.display = 'none';
+            }
+
+            const welcomeTitle = document.getElementById('welcome-title');
+            const welcomeSubtext = document.getElementById('welcome-subtext');
+
+            if (currentUser) {
+                container.innerHTML = `
+                    <div class="user-profile-header" onclick="activateTab('tab-profile')">
+                        <img src="https://api.dicebear.com/7.x/bottts/svg?seed=${currentUser.username}" class="header-avatar">
+                        <span><b>${currentUser.username}</b> ${isAdminUser ? '<small style="color:var(--warning-color); font-weight:bold;">(ADMIN)</small>' : ''}</span>
+                        <button class="btn-logout" onclick="event.stopPropagation(); logout();">[Đăng Xuất]</button>
+                    </div>
+                `;
+                unauthMsg.style.display = 'none';
+                profileContent.style.display = 'grid';
+
+                document.getElementById('profile-username').value = currentUser.username;
+                document.getElementById('profile-email').value = currentUser.email;
+
+                if (isAdminUser) {
+                    welcomeTitle.innerHTML = `👑 XIN CHÀO ADMIN <span style="color:var(--warning-color); font-weight:bold;">${currentUser.username.toUpperCase()}</span> ĐẾN VỚI HỆ THỐNG QUẢN TRỊ!`;
+                    welcomeSubtext.innerText = "Chúc bạn quản lý khách hàng, phát Key và kiểm soát dữ liệu mượt mà!";
+                } else {
+                    welcomeTitle.innerHTML = `👋 CHÀO MỪNG KHÁCH HÀNG <span style="color:var(--accent-color); font-weight:bold;">${currentUser.username.toUpperCase()}</span> ĐẾN VỚI HYGANGZ V1.0!`;
+                    welcomeSubtext.innerText = "Chúc bạn soi cầu may mắn, phân tích chính xác và gặt hái nhiều thành công!";
+                }
+
+                const badge = document.getElementById('tool-status-badge');
+                if (currentUser.isActivated || isAdminUser) {
+                    badge.className = 'status-badge active';
+                    badge.innerText = currentUser.keyDuration ? `✅ Đã kích hoạt (${currentUser.keyDuration})` : '✅ Đã kích hoạt Key';
+                } else {
+                    badge.className = 'status-badge inactive';
+                    badge.innerText = '⚠️ Chưa kích hoạt Key';
+                }
+            } else {
+                container.innerHTML = `<button class="btn-header btn-auth" onclick="openAuthModal('login')">Đăng ký / Đăng nhập</button>`;
+                unauthMsg.style.display = 'block';
+                profileContent.style.display = 'none';
+
+                welcomeTitle.innerHTML = `👋 CHÀO MỪNG BẠN ĐẾN VỚI HỆ THỐNG TOOL GAME HYGANGZ V1.0!`;
+                welcomeSubtext.innerText = "Vui lòng Đăng ký / Đăng nhập để kích hoạt Key và sử dụng Tool Game.";
+
+                activateTab('tab-profile');
+                openAuthModal('login');
+            }
+
+            if (isAdminUser) {
+                renderAdminCodes();
+                renderCustomerUsersTable();
+            }
+        }
+
+        // --- HỆ THỐNG QUẢN LÝ TÀI KHOẢN & MODAL CẤP KEY LINH HOẠT ---
+        function renderCustomerUsersTable() {
+            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+            const customerUsers = freshUsers.filter(u => u.username.toLowerCase() !== ADMIN_USER.toLowerCase() && !u.isAdmin);
+
+            const keyword = document.getElementById('search-user-input') ? document.getElementById('search-user-input').value.trim().toLowerCase() : '';
+            const filtered = customerUsers.filter(u => u.username.toLowerCase().includes(keyword) || u.email.toLowerCase().includes(keyword));
+
+            document.getElementById('admin-stat-total-users').innerText = customerUsers.length;
+            document.getElementById('admin-stat-active-users').innerText = customerUsers.filter(u => u.isActivated).length;
+            document.getElementById('admin-stat-inactive-users').innerText = customerUsers.filter(u => !u.isActivated).length;
+
+            const tbody = document.getElementById('admin-customer-users-tbody');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+
+            if(filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="color: var(--text-muted); padding: 20px;">Không tìm thấy tài khoản khách hàng nào!</td></tr>`;
+                return;
+            }
+
+            filtered.forEach((u, index) => {
+                const tr = document.createElement('tr');
+                const statusBadge = u.isActivated 
+                    ? `<span class="status-badge active">Đang dùng Key (${u.keyDuration || '30 Ngày'})</span>` 
+                    : `<span class="status-badge inactive">Chưa có Key</span>`;
+
+                tr.innerHTML = `
+                    <td><b>${index + 1}</b></td>
+                    <td style="color: var(--accent-color); font-weight: bold;">${u.username}</td>
+                    <td>${u.email}</td>
+                    <td>${statusBadge}</td>
+                    <td>
+                        <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+                            <button class="btn btn-warning btn-sm font-weight-bold" onclick="openGrantKeyModal('${u.username}')">🔑 Cấp Key</button>
+                            <button class="btn-custom btn-danger-custom" style="padding: 4px 10px; font-size: 0.78rem;" onclick="adminToggleActivation('${u.username}')">${u.isActivated ? 'Thu Hồi' : 'Bật Nhanh'}</button>
+                            <button class="btn-custom" style="padding: 4px 10px; font-size: 0.78rem; background-color: var(--warning-color); color: #000;" onclick="adminResetPassword('${u.username}')">🔄 Đổi MK</button>
+                            <button class="btn-custom btn-danger-custom" style="padding: 4px 10px; font-size: 0.78rem;" onclick="adminDeleteUser('${u.username}')">🗑️ Xóa</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openGrantKeyModal(username) {
+            currentUsernameToGrant = username;
+            document.getElementById('targetUsername').value = username;
+            document.getElementById('keyDurationType').value = "m_60";
+            document.getElementById('customDurationBox').style.display = "none";
+            document.getElementById('customAmount').value = "";
+            $('#modalCapKey').modal('show');
+        }
+
+        function toggleCustomDuration(value) {
+            const customBox = document.getElementById('customDurationBox');
+            customBox.style.display = (value === 'custom') ? 'block' : 'none';
+        }
+
+        function confirmGrantKey() {
+            const type = document.getElementById('keyDurationType').value;
+            let displayText = "";
+
+            if (type === 'custom') {
+                const amount = parseInt(document.getElementById('customAmount').value);
+                const unit = document.getElementById('customUnit').value;
+
+                if (!amount || amount <= 0) {
+                    showToast("Vui lòng nhập số lượng thời gian hợp lệ!", "error");
+                    return;
+                }
+
+                if (unit === 'minutes') {
+                    displayText = `${amount} phút`;
+                } else if (unit === 'hours') {
+                    displayText = `${amount} giờ`;
+                } else {
+                    displayText = `${amount} ngày`;
+                }
+            } else {
+                if (type === 'm_30') {
+                    displayText = "30 Phút";
+                } else if (type === 'm_60') {
+                    displayText = "1 Giờ";
+                } else if (type === 'h_24') {
+                    displayText = "24 Giờ (1 Ngày)";
+                } else if (type === 'd_7') {
+                    displayText = "7 Ngày";
+                } else if (type === 'd_30') {
+                    displayText = "30 Ngày";
+                }
+            }
+
+            let customKey = "HYGANGZ-" + Math.random().toString(36).substring(2, 7).toUpperCase();
+
+            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+            let user = freshUsers.find(u => u.username.toLowerCase() === currentUsernameToGrant.toLowerCase());
+            if(!user) return;
+
+            user.isActivated = true;
+            user.keyDuration = displayText;
+            user.activeKey = customKey;
+            localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
+
+            generatedCodes.push({ 
+                code: customKey, 
+                durationDays: displayText, 
+                used: true, 
+                usedBy: currentUsernameToGrant 
+            });
+            localStorage.setItem('toolnet_codes', JSON.stringify(generatedCodes));
+
+            renderCustomerUsersTable();
+            renderAdminCodes();
+            $('#modalCapKey').modal('hide');
+            showToast(`🎉 Cấp key thành công cho tài khoản: ${currentUsernameToGrant} (${displayText})!`, 'success');
+        }
+
+        function adminToggleActivation(username) {
+            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+            let user = freshUsers.find(u => u.username.toLowerCase() === username.toLowerCase());
+            if(!user) return;
+
+            user.isActivated = !user.isActivated;
+            if(user.isActivated && !user.keyDuration) user.keyDuration = "30 Ngày";
+            localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
+            renderCustomerUsersTable();
+            showToast(`Đã thay đổi trạng thái Key của tài khoản [${username}] thành công!`, 'success');
+        }
+
+        function adminResetPassword(username) {
+            const newPass = prompt(`Nhập mật khẩu mới cho tài khoản "${username}":`);
+            if (!newPass || newPass.trim() === '') return;
+
+            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+            let user = freshUsers.find(u => u.username.toLowerCase() === username.toLowerCase());
+            if(!user) {
+                showToast('Không tìm thấy tài khoản!', 'error');
+                return;
+            }
+
+            user.password = newPass.trim();
+            localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
+            showToast(`🎉 Đã đặt lại mật khẩu mới cho tài khoản [${username}] thành công!`, 'success');
+        }
+
+        function adminDeleteUser(username) {
+            if(confirm(`⚠️ Bạn có chắc chắn muốn XÓA VĨNH VIỄN tài khoản "${username}" khỏi hệ thống không?`)) {
+                let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+                freshUsers = freshUsers.filter(u => u.username.toLowerCase() !== username.toLowerCase());
+                localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
+                renderCustomerUsersTable();
+                showToast(`Đã xóa tài khoản [${username}] khỏi hệ thống!`, 'success');
+            }
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const username = document.getElementById('reg-username').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+
+            if (username.toLowerCase() === ADMIN_USER.toLowerCase()) {
+                showToast('Tên tài khoản này dành riêng cho Admin!', 'error');
+                return;
+            }
+
+            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+            const existing = freshUsers.find(u => u.username.toLowerCase() === username.toLowerCase());
+            if (existing) {
+                showToast('Tên đăng nhập đã tồn tại!', 'error');
+                return;
+            }
+
+            const newUser = { username, email, password, isAdmin: false, isActivated: false };
+            freshUsers.push(newUser);
+            localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
+
+            currentUser = newUser;
+            closeAuthModal();
+            updateUI();
+            showToast('🎉 Đăng ký tài khoản thành công! Hãy nhập Key kích hoạt.', 'success');
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+            
+            const user = freshUsers.find(u => 
+                u.username.toLowerCase() === username.toLowerCase() && 
+                u.password === password
+            );
+
+            if (!user) {
+                showToast('Sai tên đăng nhập hoặc mật khẩu!', 'error');
+                return;
+            }
+
+            currentUser = user;
+            closeAuthModal();
+            updateUI();
+            showToast(`Chào mừng ${currentUser.username} trở lại!`, 'success');
+            activateTab('tab-tool');
+        }
+
+        function handleForgotPassword(e) {
+            e.preventDefault();
+            const username = document.getElementById('forgot-username').value.trim();
+            const email = document.getElementById('forgot-email').value.trim();
+            const newPass = document.getElementById('forgot-newpass').value;
+            const confirmPass = document.getElementById('forgot-confirmpass').value;
+
+            if (newPass !== confirmPass) {
+                showToast('Mật khẩu xác nhận không trùng khớp!', 'error');
+                return;
+            }
+
+            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+            let user = freshUsers.find(u => u.username.toLowerCase() === username.toLowerCase() && u.email.toLowerCase() === email.toLowerCase());
+
+            if (!user) {
+                showToast('Tên đăng nhập hoặc Gmail không hợp lệ!', 'error');
+                return;
+            }
+
+            user.password = newPass;
+            localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
+
+            showToast('🎉 Đổi mật khẩu thành công! Hãy đăng nhập lại.', 'success');
+            switchAuthTab('login');
+        }
+
+        function handleUpdateProfile(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const newUsername = document.getElementById('profile-username').value.trim();
+            const newEmail = document.getElementById('profile-email').value.trim();
+            const newPassword = document.getElementById('profile-new-password').value;
+
+            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+            const userIdx = freshUsers.findIndex(u => u.username.toLowerCase() === currentUser.username.toLowerCase());
+            
+            if (newUsername.toLowerCase() !== currentUser.username.toLowerCase()) {
+                const exist = freshUsers.find(u => u.username.toLowerCase() === newUsername.toLowerCase());
+                if (exist) {
+                    showToast('Tên đăng nhập này đã có người sử dụng!', 'error');
+                    return;
+                }
+            }
+
+            currentUser.username = newUsername;
+            currentUser.email = newEmail;
+            if (newPassword && newPassword.trim() !== '') {
+                currentUser.password = newPassword;
+            }
+
+            if (userIdx !== -1) {
+                freshUsers[userIdx] = { ...freshUsers[userIdx], username: newUsername, email: newEmail };
+                if (newPassword && newPassword.trim() !== '') {
+                    freshUsers[userIdx].password = newPassword;
+                }
+            }
+
+            localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
+
+            document.getElementById('profile-new-password').value = '';
+            updateUI();
+            showToast('🎉 Cập nhật thông tin thành công!', 'success');
+        }
+
+        function logout() {
+            currentUser = null;
+            updateUI();
+            showToast('Đã đăng xuất tài khoản.', 'info');
+            openAuthModal('login');
+        }
+
+        function handleActivateCode(e) {
+            e.preventDefault();
+            const codeInput = document.getElementById('tool-code-input').value.trim().toUpperCase();
+            const codeObj = generatedCodes.find(c => c.code === codeInput);
+
+            if (!codeObj || codeObj.used) {
+                showToast('Mã Key không hợp lệ hoặc đã được sử dụng!', 'error');
+                return;
+            }
+
+            codeObj.used = true;
+            codeObj.usedBy = currentUser.username;
+            localStorage.setItem('toolnet_codes', JSON.stringify(generatedCodes));
+
+            currentUser.isActivated = true;
+            currentUser.keyDuration = codeObj.durationDays;
+            
+            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+            let uIdx = freshUsers.findIndex(u => u.username.toLowerCase() === currentUser.username.toLowerCase());
+            if (uIdx !== -1) {
+                freshUsers[uIdx].isActivated = true;
+                freshUsers[uIdx].keyDuration = codeObj.durationDays;
+                localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
+            }
+            
+            updateUI();
+            showToast('🎉 Kích hoạt Key thành công! Đang vào Tool Game...', 'success');
+            activateTab('tab-tool');
+        }
+
+        function renderAdminCodes() {
+            const tbody = document.getElementById('admin-code-list');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            generatedCodes.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="color: var(--accent-color); font-weight: bold;">${item.code}</td>
+                    <td>${item.durationDays}</td>
+                    <td>${item.used ? '<span class="tag-tai">Đã dùng</span>' : '<span class="tag-xiu">Chưa dùng</span>'}</td>
+                    <td>${item.usedBy || '---'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function generateNewRandomCode() {
+            const durationVal = document.getElementById('admin-code-duration').value;
+            let durationText = durationVal === "1" ? "1 Giờ" : (durationVal === "24" ? "24 Giờ (1 Ngày)" : (durationVal === "168" ? "7 Ngày" : "30 Ngày"));
+            
+            const newCode = "HYGANGZ-" + Math.random().toString(36).substring(2, 7).toUpperCase();
+            generatedCodes.push({ code: newCode, durationDays: durationText, used: false, usedBy: "" });
+            localStorage.setItem('toolnet_codes', JSON.stringify(generatedCodes));
+            renderAdminCodes();
+            showToast(`🎉 Tạo Key mới thành công: ${newCode} (${durationText})`, 'success');
+        }
+
+        function openAuthModal(type) {
+            document.getElementById('auth-modal').classList.add('active');
+            switchAuthTab(type);
+        }
+
+        function closeAuthModal() {
+            if (!currentUser) {
+                showToast('Bạn phải đăng nhập hoặc đăng ký trước!', 'warning');
+                return;
+            }
+            document.getElementById('auth-modal').classList.remove('active');
+        }
+
+        function switchAuthTab(type) {
+            document.getElementById('form-register').style.display = type === 'register' ? 'block' : 'none';
+            document.getElementById('form-login').style.display = type === 'login' ? 'block' : 'none';
+            document.getElementById('form-forgot').style.display = type === 'forgot' ? 'block' : 'none';
+
+            document.getElementById('tab-btn-register').className = type === 'register' ? 'auth-tab-btn active' : 'auth-tab-btn';
+            document.getElementById('tab-btn-login').className = (type === 'login' || type === 'forgot') ? 'auth-tab-btn active' : 'auth-tab-btn';
+        }
+
+        function switchTab(evt, tabId) {
+            const isAdminUser = currentUser && (currentUser.username.toLowerCase() === ADMIN_USER.toLowerCase() || currentUser.isAdmin === true);
+
+            if (tabId === 'tab-tool') {
+                if (!currentUser) {
+                    showToast('Bạn phải Đăng ký / Đăng nhập tài khoản trước!', 'warning');
+                    openAuthModal('login');
+                    return;
+                }
+                if (!currentUser.isActivated && !isAdminUser) {
+                    showToast('Tài khoản chưa kích hoạt Key! Hãy nhập Key bên dưới.', 'warning');
+                    activateTab('tab-profile');
+                    return;
+                }
+            }
+
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            const targetBtn = document.getElementById('btn-' + tabId);
+            if (targetBtn) targetBtn.classList.add('active');
+        }
+
+        function activateTab(tabId) {
+            switchTab(null, tabId);
+        }
+
+        // --- TÍCH HỢP PLAYER YOUTUBE TRỰC TUYẾN ---
+        let player;
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('player', {
+                height: '180',
+                width: '100%',
+                videoId: '',
+                events: {}
+            });
+        }
+
+        function extractYouTubeID(url) {
+            let regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+            let match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+
+        function playYouTubeMusic() {
+            const linkInput = document.getElementById('youtubeLinkInput').value.trim();
+            if (!linkInput) {
+                showToast("Vui lòng dán link YouTube hợp lệ!", "error");
+                return;
+            }
+
+            const videoId = extractYouTubeID(linkInput);
+            if (!videoId) {
+                showToast("Không nhận diện được link YouTube. Vui lòng kiểm tra lại!", "error");
+                return;
+            }
+
+            if (player && typeof player.loadVideoById === 'function') {
+                player.loadVideoById(videoId);
+                player.playVideo();
+                showToast("🎵 Đang phát nhạc trực tuyến từ YouTube!", "success");
+            } else {
+                showToast("Trình phát đang tải, vui lòng thử lại sau vài giây!", "warning");
+            }
+        }
+
+        function stopYouTubeMusic() {
+            if (player && typeof player.stopVideo === 'function') {
+                player.stopVideo();
+            }
+            document.getElementById('youtubeLinkInput').value = "";
+            showToast("⏹️ Đã tắt trình phát nhạc.", "info");
+        }
+
+        // KHỞI TẠO TẤT CẢ GIAO DIỆN & DỮ LIỆU
+        loadAnnouncement();
+        updateUI();
+        onPortalChange();
+        
+        // Mặc định hiển thị bảng đăng nhập khi vào trang
+        openAuthModal('login');
+    </script>
+</body>
+</html>
