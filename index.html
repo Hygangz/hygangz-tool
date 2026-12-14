@@ -2707,6 +2707,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const d = hgReadTracker(), total = d.sessions.reduce((s,x)=>s+Number(x.result||0),0), remaining = Number(d.initial||0)+total;
             const net = document.getElementById('hg-total-net');
             if (!net) return;
+            const fields = [['hg-bankroll-start','initial'],['hg-bankroll-sessions','plannedSessions'],['hg-bankroll-session-limit','sessionLimit'],['hg-bankroll-stop-loss','stopLoss'],['hg-bankroll-stop-win','stopWin']];
+            fields.forEach(([id,key])=>{ const el=document.getElementById(id); if(el && d[key] !== undefined && el.value === '') el.value=d[key]; });
             net.textContent = (total > 0 ? '+' : '') + hgMoney(total);
             net.style.color = total > 0 ? 'var(--tai-color)' : total < 0 ? 'var(--xiu-color)' : 'var(--text-main)';
             document.getElementById('hg-remaining').textContent = hgMoney(remaining);
@@ -2725,9 +2727,10 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             if (input.value.trim() === '' || !Number.isFinite(Number(input.value))) { showToast('Nhập kết quả lời/lỗ thực tế của phiên.', 'warning'); return; }
             const result = Number(input.value), running = d.sessions.reduce((s,x)=>s+Number(x.result||0),0)+result;
             d.sessions.push({ result, running, at: Date.now() });
+            const sessionLossReached = d.sessionLimit > 0 && result <= -Math.abs(d.sessionLimit);
             const lossReached = d.stopLoss > 0 && running <= -Math.abs(d.stopLoss);
             const winReached = d.stopWin > 0 && running >= Math.abs(d.stopWin);
-            if (lossReached || winReached || d.sessions.length >= Number(d.plannedSessions||0)) d.stopped = true;
+            if (sessionLossReached || lossReached || winReached || d.sessions.length >= Number(d.plannedSessions||0)) d.stopped = true;
             hgSaveTracker(d); input.value = ''; hgRenderTracker();
             showToast(d.stopped ? 'Đã kết thúc theo dõi theo giới hạn đã đặt.' : 'Đã lưu kết quả phiên.', 'success');
         }
