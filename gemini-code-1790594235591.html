@@ -1954,16 +1954,24 @@ header .brand .brand-title{
             } catch (e) { showToast('Không tạo được KEY: ' + e.message, 'error'); }
         }
 
-        function adminToggleActivation(username) {
-            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-            let user = freshUsers.find(u => u.username.toLowerCase() === username.toLowerCase());
-            if(!user) return;
-
-            user.isActivated = !user.isActivated;
-            if(user.isActivated && !user.keyDuration) user.keyDuration = "30 Ngày";
-            localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
-            renderCustomerUsersTable();
-            showToast(`Đã thay đổi trạng thái Key của tài khoản [${username}] thành công!`, 'success');
+        async function adminToggleActivation(username) {
+            if (!firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID) return;
+            const users = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+            const user = users.find(u => (u.username || '').toLowerCase() === username.toLowerCase());
+            if (!user || !user.uid) { showToast('Không tìm thấy UID Firebase của khách. Yêu cầu khách đăng nhập website ít nhất một lần.', 'warning'); return; }
+            const ref = firebaseDb.ref('licenses/' + user.uid);
+            try {
+                const snap = await ref.once('value');
+                const lic = snap.val();
+                if (lic && lic.status === 'active' && Number(lic.expiresAt) > Date.now()) {
+                    if (!confirm('Thu hồi quyền sử dụng Tool của ' + username + '?')) return;
+                    await ref.update({status:'revoked', revokedAt:Date.now(), revokedBy:ADMIN_UID});
+                    showToast('Đã thu hồi quyền sử dụng của ' + username + '.', 'success');
+                } else {
+                    showToast('Để cấp quyền, hãy tạo KEY mới trong mục Quản lý KEY rồi gửi khách nhập vào website.', 'info');
+                }
+                renderCustomerUsersTable();
+            } catch(e) { showToast('Không cập nhật được trạng thái: ' + e.message, 'error'); }
         }
 
         function adminResetPassword(username) {
