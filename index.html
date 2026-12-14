@@ -111,6 +111,16 @@
             cursor: pointer;
         }
 
+        .btn-mini-window {
+            background: linear-gradient(135deg, #7c3aed, #4f46e5);
+            box-shadow: 0 0 12px rgba(99, 102, 241, 0.28);
+        }
+        .btn-mini-window:hover {
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 0 18px rgba(99, 102, 241, 0.55);
+        }
+
         .btn-tele-admin {
             background: linear-gradient(135deg, #0088cc, #005580);
             box-shadow: 0 0 10px rgba(0, 136, 204, 0.3);
@@ -968,6 +978,9 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         </div>
 
         <div class="header-actions">
+            <button type="button" class="btn-header btn-mini-window" onclick="openHygangzMiniWindow()" title="Mở HYGANGZ trong cửa sổ riêng">
+                ▣ HYGANGZ MINI
+            </button>
             <a href="https://t.me/HYGANGZ10012010" target="_blank" class="btn-header btn-tele-admin">
                 ✈️ Admin Telegram
             </a>
@@ -1679,6 +1692,23 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         let systemAnnouncement = { text: '', fontSize: 15, speed: 22, fontFamily: 'Arial' };
         let trendChart = null;
         let currentUsernameToGrant = "";
+
+        // Mở HYGANGZ trong cửa sổ Chrome riêng, dùng chung phiên đăng nhập cùng domain.
+        function openHygangzMiniWindow() {
+            const features = [
+                'popup=yes',
+                'width=440',
+                'height=760',
+                'resizable=yes',
+                'scrollbars=yes'
+            ].join(',');
+            const mini = window.open(window.location.href, 'HYGANGZ_MINI_WINDOW', features);
+            if (mini) {
+                mini.focus();
+            } else {
+                alert('Chrome đã chặn cửa sổ bật lên. Hãy cho phép pop-up cho website HYGANGZ rồi thử lại.');
+            }
+        }
 
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
