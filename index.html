@@ -1938,7 +1938,7 @@ header .brand .brand-title{
             }).join('');
         }
 
-        // QUẢN LÝ 271 TÀI KHOẢN PHỤ — API được bảo vệ bằng Firebase ID token.
+        // Đồng bộ danh sách tài khoản bằng API được bảo vệ bằng Firebase ID token.
         let auxiliaryAccountsCache = [];
         let auxiliaryCredentialsCsv = '';
         async function auxiliaryApi(method, body) {
@@ -1964,29 +1964,7 @@ header .brand .brand-title{
             } catch (e) {
                 document.getElementById('aux-progress').textContent = 'Lỗi tải danh sách: ' + e.message;
                 showToast('Không tải được danh sách tài khoản: ' + e.message, 'error');
-                showToast('Không tải được tài khoản phụ: ' + e.message, 'error');
             }
-        }
-        function renderAuxiliaryAccounts() {
-            const tbody = document.getElementById('aux-accounts-tbody');
-            if (!tbody) return;
-            const q = (document.getElementById('aux-search')?.value || '').trim().toLowerCase();
-            const list = auxiliaryAccountsCache.filter(a => (a.username + ' ' + a.email + ' ' + a.note).toLowerCase().includes(q));
-            const issued = auxiliaryAccountsCache.filter(a => a.status === 'issued').length;
-            document.getElementById('aux-total').textContent = auxiliaryAccountsCache.length + '/271';
-            document.getElementById('aux-issued').textContent = issued;
-            document.getElementById('aux-not-issued').textContent = auxiliaryAccountsCache.length - issued;
-            if (!list.length) {
-                tbody.innerHTML = '<tr><td colspan="5">Không có tài khoản phù hợp.</td></tr>';
-                return;
-            }
-            tbody.innerHTML = list.map((a, i) => '<tr>' +
-                '<td>' + (i + 1) + '</td>' +
-                '<td><b style="color:var(--accent-color)">' + orderEscape(a.username) + '</b><br><button class="btn-custom" style="padding:3px 8px;margin-top:4px;" onclick="copyAuxiliaryText(\'' + orderEscape(a.username) + '\')">Sao chép tên</button></td>' +
-                '<td style="font-size:.78rem;">' + orderEscape(a.email) + '</td>' +
-                '<td><select onchange="saveAuxiliaryAccount(\'' + a.uid + '\',this.value,null)" style="background:#0b0e14;color:#fff;border:1px solid var(--border-color);padding:6px;border-radius:6px;"><option value="not_issued" ' + (a.status !== 'issued' ? 'selected' : '') + '>Chưa cấp</option><option value="issued" ' + (a.status === 'issued' ? 'selected' : '') + '>Đã cấp</option></select></td>' +
-                '<td><input value="' + orderEscape(a.note || '').replace(/"/g, '&quot;') + '" maxlength="500" placeholder="Ghi chú..." onchange="saveAuxiliaryAccount(\'' + a.uid + '\',null,this.value)" style="width:150px;background:#0b0e14;color:#fff;border:1px solid var(--border-color);padding:6px;border-radius:6px;"></td>' +
-                '</tr>').join('');
         }
         async function saveAuxiliaryAccount(uid, status, note) {
             try {
