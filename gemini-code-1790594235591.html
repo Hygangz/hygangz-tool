@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TOOL GAME - HYGANGZ V1.0</title>
+    <title>HYGANGZ TOOL | Premium Game Analytics</title>
     <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Bootstrap CSS để hỗ trợ modal và các thành phần giao diện nâng cao -->
@@ -706,6 +706,204 @@
 @media(max-width:900px){.hg-key-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.hg-key-grid{grid-template-columns:1fr;gap:13px}.hg-key-card{padding:20px}.hg-key-price{font-size:1.85rem}.hg-key-intro{margin-bottom:21px}}
 
+
+/* =========================================================
+   HYGANGZ UI REFRESH — PREMIUM DARK / RESPONSIVE
+   ========================================================= */
+:root{
+  --bg-color:#080b14;
+  --card-bg:rgba(17,23,39,.92);
+  --card-inner:#151d31;
+  --accent-color:#8b7cff;
+  --accent-hover:#7565f4;
+  --text-main:#f4f6ff;
+  --text-muted:#9aa7c2;
+  --border-color:rgba(148,163,184,.16);
+  --success-color:#34d399;
+  --warning-color:#fbbf24;
+}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(99,102,241,.17),transparent 34%),
+    radial-gradient(ellipse at 92% 14%,rgba(14,165,233,.10),transparent 30%),
+    linear-gradient(180deg,#080b14 0%,#0b1020 48%,#080b14 100%);
+  color:var(--text-main);
+  letter-spacing:.01em;
+}
+body:before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;
+  background-image:linear-gradient(rgba(148,163,184,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.045) 1px,transparent 1px);
+  background-size:42px 42px;
+}
+header{
+  position:sticky;top:0;z-index:100;
+  padding:14px clamp(16px,4vw,54px);
+  background:rgba(8,11,20,.82);
+  border-bottom:1px solid rgba(148,163,184,.14);
+  box-shadow:0 10px 35px rgba(0,0,0,.18);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+.brand{gap:13px}
+.brand-title{
+  font-size:1.42rem;letter-spacing:1.8px;
+  background:linear-gradient(110deg,#fff 5%,#b8aaff 48%,#6dd5fa 100%);
+  background-size:100% 100%;animation:none;
+}
+.tagline{font-size:.72rem;letter-spacing:1.3px;text-transform:uppercase;color:#aab5cd;border-left-color:rgba(148,163,184,.3)}
+.header-actions{gap:9px}
+.btn-header{
+  min-height:39px;padding:9px 14px;border:1px solid rgba(148,163,184,.15);
+  border-radius:10px;font-size:.78rem;letter-spacing:.01em;
+  box-shadow:none!important;
+}
+.btn-tele-admin{background:rgba(14,165,233,.13);border-color:rgba(56,189,248,.28);color:#9be4ff}
+.btn-tele-group{background:rgba(16,185,129,.12);border-color:rgba(52,211,153,.25);color:#9bf2cf}
+.btn-auth{background:linear-gradient(110deg,#6d5df5,#8b5cf6);border-color:transparent}
+.user-profile-header{border-radius:11px;background:rgba(21,29,49,.9);border-color:var(--border-color)}
+.announcement-banner{
+  min-height:42px;padding:8px clamp(14px,4vw,50px);
+  background:rgba(14,20,35,.78);border-bottom:1px solid rgba(148,163,184,.12);gap:12px;
+}
+.ann-icon-box{padding:5px 10px;border-radius:7px;background:rgba(245,158,11,.13);color:#fbd38d;box-shadow:none;animation:none;font-size:.7rem;letter-spacing:.04em}
+.marquee-text,.marquee-text.led-glow{animation:marquee 34s linear infinite;color:#b8c4dc;text-shadow:none;font-size:.8rem;font-weight:600}
+.container-custom{max-width:1440px;margin:30px auto 46px;padding:0 clamp(14px,3vw,36px)}
+.welcome-card{
+  position:relative;isolation:isolate;overflow:hidden;
+  padding:25px 28px;margin-bottom:22px;border-radius:18px;
+  border:1px solid rgba(139,124,255,.24);
+  background:linear-gradient(115deg,rgba(42,42,91,.72),rgba(17,29,53,.88) 58%,rgba(13,42,59,.65));
+  box-shadow:0 18px 48px rgba(0,0,0,.18);
+}
+.welcome-card:after{
+  content:"";position:absolute;z-index:-1;right:-45px;top:-110px;width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle,rgba(139,124,255,.22),transparent 68%);
+}
+.welcome-text h3{font-size:clamp(1.05rem,2.3vw,1.35rem);font-weight:850;letter-spacing:-.02em;margin-bottom:7px}
+.welcome-text p{font-size:.88rem;line-height:1.6;color:#b1bdd4;margin:0}
+.nav-tabs-custom{
+  display:flex;gap:9px;flex-wrap:nowrap;overflow-x:auto;
+  padding:5px 2px 12px;margin-bottom:15px;scrollbar-width:thin;
+  scrollbar-color:#55518a transparent;
+}
+.tab-btn{
+  flex:0 0 auto;padding:11px 16px;border-radius:10px;
+  background:rgba(17,23,39,.78);border:1px solid rgba(148,163,184,.15);
+  color:#aab6ce;font-size:.81rem;font-weight:750;white-space:nowrap;
+}
+.tab-btn:hover{background:rgba(99,102,241,.12);border-color:rgba(139,124,255,.45);color:#fff}
+.tab-btn.active{
+  background:linear-gradient(110deg,#6557e8,#8067ef);
+  border-color:rgba(178,164,255,.65);color:#fff;
+  box-shadow:0 7px 22px rgba(99,86,232,.25);
+}
+.tab-btn.admin-tab{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.3);color:#f6c96b}
+.tab-btn.admin-tab.active{background:#d99a2b;color:#17120a}
+.panel{
+  padding:clamp(16px,2.5vw,30px);border-radius:18px;
+  background:linear-gradient(145deg,rgba(17,23,39,.96),rgba(12,17,30,.97));
+  border:1px solid rgba(148,163,184,.16);
+  box-shadow:0 18px 55px rgba(0,0,0,.25);
+}
+.panel-title{
+  color:#d2cbff;font-size:1.12rem;letter-spacing:-.015em;
+  border-bottom-color:rgba(148,163,184,.15);padding-bottom:15px;margin-bottom:23px;
+}
+.dashboard-grid{grid-template-columns:minmax(280px,390px) minmax(0,1fr);gap:22px}
+.prediction-card{
+  padding:25px 22px;border-radius:16px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(99,102,241,.25),transparent 70%),linear-gradient(155deg,#171d3b,#101626);
+  border:1px solid rgba(129,140,248,.28);box-shadow:0 14px 35px rgba(0,0,0,.22);
+}
+.game-badge{border-radius:7px;background:rgba(129,140,248,.2);color:#c8c4ff;padding:6px 11px;letter-spacing:.08em}
+.session-highlight{font-size:1.45rem;color:#b8aaff}
+.prediction-value{font-size:clamp(2rem,4vw,2.6rem);letter-spacing:-.04em}
+.stats-row{gap:12px}
+.stat-card,.profile-section-box,.avatar-card{
+  background:linear-gradient(145deg,rgba(24,33,54,.92),rgba(16,23,39,.96));
+  border:1px solid rgba(148,163,184,.15);border-radius:14px;
+  box-shadow:0 8px 22px rgba(0,0,0,.12);
+}
+.stat-card{padding:17px 14px}
+.stat-card .num{font-size:1.7rem;letter-spacing:-.03em}
+.stat-card .lbl{font-size:.7rem;letter-spacing:.8px}
+.profile-section-box{padding:20px;margin-bottom:17px}
+.avatar-card{background:linear-gradient(160deg,#18213a,#101726);padding:23px}
+.avatar-img{border-color:#8b7cff;box-shadow:0 0 0 6px rgba(139,124,255,.09)}
+.form-group{margin-bottom:17px}
+.form-group label{font-size:.79rem;color:#bdc8dd;letter-spacing:.02em}
+.form-group input,.form-group select,.form-group textarea{
+  min-height:44px;padding:11px 13px;border-radius:10px;
+  background:#0b1221;border:1px solid rgba(148,163,184,.2);color:#f4f6ff;
+  transition:border-color .2s,box-shadow .2s;
+}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{
+  border-color:#8b7cff;box-shadow:0 0 0 3px rgba(139,124,255,.13);
+}
+.btn-custom{
+  min-height:42px;padding:11px 17px;border-radius:10px;
+  background:linear-gradient(110deg,#6758e8,#8970f4);
+  box-shadow:0 7px 18px rgba(99,86,232,.18);font-weight:800;letter-spacing:.01em;
+}
+.btn-custom:hover{background:linear-gradient(110deg,#7668f1,#9a83ff);transform:translateY(-1px)}
+.btn-buy-key{border-radius:10px;background:linear-gradient(110deg,#087eb8,#0c9bd0);box-shadow:none}
+.data-table{border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:10px}
+.data-table th,.data-table td{border:1px solid rgba(148,163,184,.12);padding:11px 12px}
+.data-table th{background:#121b2e;color:#b9c6df;font-size:.76rem;letter-spacing:.04em}
+.data-table td{background:rgba(12,18,31,.52);color:#d9e1f1}
+.modal-overlay{background:rgba(3,6,14,.78);backdrop-filter:blur(12px)}
+.auth-card{
+  max-width:440px;padding:30px;border-radius:18px;
+  background:linear-gradient(150deg,#19223a,#101726);
+  border:1px solid rgba(148,163,184,.2);box-shadow:0 28px 90px rgba(0,0,0,.55);
+}
+.auth-tabs{gap:16px}
+.auth-tab-btn{font-size:.9rem}
+.auth-tab-btn.active{color:#bdb2ff;border-bottom-color:#8b7cff}
+.status-badge{padding:6px 11px;border-radius:8px}
+#toast-container{top:18px;right:18px;max-width:min(390px,calc(100vw - 36px))}
+.toast-msg{border:1px solid rgba(148,163,184,.17);border-left:4px solid var(--accent-color);border-radius:11px;background:#151e32;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+footer{
+  margin-top:35px;padding:25px 16px;background:rgba(7,10,18,.82);
+  border-top:1px solid rgba(148,163,184,.14);line-height:1.8;
+}
+footer p{margin:3px 0}
+footer a{color:#a99bff;font-weight:700}
+.hg-key-card{border-radius:16px}
+.hg-key-buy{border-radius:10px}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid #a99bff;outline-offset:3px
+}
+@media(max-width:900px){
+  header{align-items:flex-start}
+  .dashboard-grid{grid-template-columns:1fr}
+}
+@media(max-width:680px){
+  header{position:relative;display:flex;flex-direction:column;gap:13px;padding:14px 16px}
+  .brand-title{font-size:1.25rem}
+  .tagline{font-size:.65rem}
+  .header-actions{width:100%;display:flex;gap:7px}
+  .btn-header{font-size:.72rem;padding:8px 10px;min-height:36px}
+  #auth-header-container{margin-left:auto}
+  .announcement-banner{padding:8px 12px;gap:8px}
+  .ann-icon-box{font-size:.62rem;padding:5px 7px}
+  .marquee-text,.marquee-text.led-glow{font-size:.72rem}
+  .container-custom{margin:18px auto 30px;padding:0 12px}
+  .welcome-card{padding:19px 17px;border-radius:14px}
+  .nav-tabs-custom{margin-right:-2px;padding-bottom:10px}
+  .tab-btn{padding:10px 12px;font-size:.75rem}
+  .panel{padding:15px;border-radius:14px}
+  .profile-grid{grid-template-columns:1fr}
+  .data-table{min-width:620px}
+  .panel .table-responsive{overflow-x:auto}
+  .auth-card{padding:22px 18px}
+  footer{font-size:.76rem}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
     </style>
 </head>
 <body>
@@ -716,7 +914,7 @@
     <!-- HEADER -->
     <header>
         <div class="brand">
-            <span class="brand-title">TOOL GAME</span>
+            <span class="brand-title">HYGANGZ</span>
             <span class="tagline">HYGANGZ V1.0</span>
         </div>
 
