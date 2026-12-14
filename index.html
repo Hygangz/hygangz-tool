@@ -916,7 +916,26 @@ header .brand .brand-title{
   text-shadow:0 0 10px rgba(139,124,255,.38),0 0 22px rgba(109,213,250,.18);
 }
 
-    </style>
+    
+.game-hub-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.game-hub-kicker{color:#9da8c7;font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.game-hub-title{font-size:clamp(1.35rem,3vw,2rem);font-weight:900;letter-spacing:-.04em;margin:5px 0;color:#f7f8ff}
+.game-hub-subtitle{color:#9eabc3;font-size:.88rem;max-width:650px;line-height:1.6}
+.game-mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:18px 0 22px}
+.game-mode-card{text-align:left;border:1px solid rgba(148,163,184,.2);border-radius:15px;padding:17px;background:linear-gradient(145deg,#17223a,#101827);color:#e9edfa;cursor:pointer;transition:.2s;min-height:112px}
+.game-mode-card:hover{transform:translateY(-2px);border-color:#8b7cff}
+.game-mode-card.active{border-color:#9887ff;box-shadow:0 0 0 2px rgba(139,124,255,.16),0 12px 30px rgba(72,58,160,.18);background:linear-gradient(145deg,#24244b,#151d32)}
+.game-mode-icon{font-size:1.45rem;display:block;margin-bottom:10px}
+.game-mode-name{font-size:.94rem;font-weight:850;display:block}
+.game-mode-desc{display:block;color:#9eabc3;font-size:.74rem;margin-top:5px;line-height:1.4}
+.game-mode-panel{border:1px solid rgba(148,163,184,.16);border-radius:14px;padding:17px;background:rgba(8,14,27,.42);margin-top:12px}
+.game-mode-panel[hidden]{display:none!important}
+.game-hub-note{font-size:.76rem;color:#9eabc3;line-height:1.55;margin-top:12px;padding:10px 12px;border-radius:9px;background:rgba(148,163,184,.07);border:1px solid rgba(148,163,184,.12)}
+.game-hub-status{display:inline-flex;align-items:center;gap:7px;color:#9ee6c0;font-size:.75rem;font-weight:800}
+.game-hub-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399}
+@media(max-width:650px){.game-mode-grid{grid-template-columns:1fr}.game-mode-card{min-height:unset;padding:14px}.game-hub-head{align-items:flex-start}}
+
+</style>
 </head>
 <body>
 
@@ -948,7 +967,7 @@ header .brand .brand-title{
         </div>
         <div class="marquee-container">
             <div class="marquee-text led-glow" id="system-announcement-text">
-                Chào mừng bạn đến với TOOL GAME HYGANGZ V1.0 - Hệ thống dự đoán thuật toán cao cấp!
+                Chào mừng bạn đến với TOOL GAME HYGANGZ V1.0 - Không gian theo dõi và thống kê dữ liệu trò chơi!
             </div>
         </div>
     </div>
@@ -1044,6 +1063,12 @@ header .brand .brand-title{
 
         <!-- TAB 1: TOOL GAME ANALYTICS -->
         <div id="tab-tool" class="panel">
+            <div class="game-hub-head"><div><div class="game-hub-kicker">HYGANGZ ANALYTICS · GAME WORKSPACE</div><h2 class="game-hub-title">Trung tâm phân tích trò chơi</h2><p class="game-hub-subtitle">Chọn trò chơi để ghi nhận phiên và theo dõi lịch sử dữ liệu: Tài Xỉu thường, Tài Xỉu MD5 và Baccarat.</p></div><span class="game-hub-status">Khu vực nhập dữ liệu</span></div>
+            <div class="game-mode-grid" role="group" aria-label="Chọn trò chơi">
+                <button type="button" class="game-mode-card active" id="mode-taixiu" onclick="setGameMode('taixiu')"><span class="game-mode-icon">🎲</span><span class="game-mode-name">Tài Xỉu thường</span><span class="game-mode-desc">Ghi nhận 3 viên xúc xắc và tổng điểm</span></button>
+                <button type="button" class="game-mode-card" id="mode-md5" onclick="setGameMode('md5')"><span class="game-mode-icon">🔐</span><span class="game-mode-name">Tài Xỉu MD5</span><span class="game-mode-desc">Lưu mã MD5 và kết quả phiên đã công bố</span></button>
+                <button type="button" class="game-mode-card" id="mode-baccarat" onclick="setGameMode('baccarat')"><span class="game-mode-icon">🂡</span><span class="game-mode-name">Baccarat</span><span class="game-mode-desc">Theo dõi Player, Banker hoặc Tie</span></button>
+            </div>
             <div class="dashboard-grid">
                 
                 <!-- CỘT BÊN TRÁI -->
@@ -1067,7 +1092,7 @@ header .brand .brand-title{
 
                     <!-- FORM NHẬP KẾT QUẢ -->
                     <div class="profile-section-box">
-                        <h3 style="color: var(--accent-color); margin-bottom: 15px; font-size: 1.1rem;">📥 Ghi Nhận Kết Quả Phiên Vừa Ra</h3>
+                        <h3 id="game-entry-title" style="color: var(--accent-color); margin-bottom: 15px; font-size: 1.1rem;">📥 Ghi nhận kết quả · Tài Xỉu thường</h3>
                         
                         <div class="form-group">
                             <label>Chọn Cổng Game</label>
@@ -1082,34 +1107,25 @@ header .brand .brand-title{
                         </div>
 
                         <form onsubmit="submitAndAutoAdvance(event)">
-                            <div class="form-group">
-                                <label>Mã Phiên Vừa Kết Thúc (Đã Có Kết Quả)</label>
-                                <input type="text" id="input-session-id" value="668223" required>
-                                <div class="field-note">
-                                    💡 <b>Hướng dẫn:</b> Nhập mã phiên vừa ra trên màn hình game. Bấm Xác nhận thì Web sẽ tự tính toán dự đoán cho <b>Phiên Kế Tiếp (#<span id="noteNextSession">668224</span>)</b>.
-                                </div>
+                            <div class="form-group"><label>Mã phiên đã kết thúc</label><input type="text" id="input-session-id" value="668223" required><div class="field-note">Nhập mã phiên đã có kết quả. Lịch sử được lưu riêng theo cổng game và loại trò chơi.</div></div>
+                            <div id="entry-taixiu" class="game-mode-panel">
+                                <div class="form-group"><label>Kết quả 3 viên xúc xắc (1–6)</label><div class="dice-inputs">
+                                    <select id="dice1"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+                                    <select id="dice2"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
+                                    <select id="dice3"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option></select>
+                                </div></div>
                             </div>
-
-                            <div class="form-group">
-                                <label>3 Xúc Ngầu Ra Phiên Đó (1 - 6)</label>
-                                <div class="dice-inputs">
-                                    <select id="dice1">
-                                        <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option>
-                                        <option value="4">4</option><option value="5">5</option><option value="6">6</option>
-                                    </select>
-                                    <select id="dice2">
-                                        <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option>
-                                        <option value="4">4</option><option value="5">5</option><option value="6">6</option>
-                                    </select>
-                                    <select id="dice3">
-                                        <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-                                        <option value="4">4</option><option value="5" selected>5</option><option value="6">6</option>
-                                    </select>
-                                </div>
+                            <div id="entry-md5" class="game-mode-panel" hidden>
+                                <div class="form-group"><label>Mã MD5 được công bố (tùy chọn)</label><input id="md5-hash" type="text" maxlength="128" placeholder="Dán mã MD5"></div>
+                                <div class="form-group"><label>Kết quả phiên đã công bố</label><select id="md5-result"><option value="TÀI">TÀI</option><option value="XỈU">XỈU</option></select></div>
                             </div>
-
-                            <button type="submit" class="btn-custom btn-full">🚀 XÁC NHẬN KẾT QUẢ & DỰ ĐOÁN PHIÊN MỚI</button>
+                            <div id="entry-baccarat" class="game-mode-panel" hidden>
+                                <div class="form-group"><label>Kết quả ván Baccarat</label><select id="baccarat-result"><option value="PLAYER">PLAYER</option><option value="BANKER">BANKER</option><option value="TIE">TIE</option></select></div>
+                                <div class="form-group"><label>Ghi chú (không bắt buộc)</label><input id="baccarat-note" type="text" maxlength="80" placeholder="Mã bàn hoặc ghi chú"></div>
+                            </div>
+                            <button type="submit" class="btn-custom btn-full">✓ LƯU KẾT QUẢ PHIÊN</button>
                         </form>
+                        <div class="game-hub-note">Dữ liệu được nhập thủ công để thống kê và xem lại. Chức năng này chưa kết nối trực tiếp với máy chủ nhà cái, không xác minh dữ liệu tự động và không dự báo chắc chắn kết quả tương lai.</div>
                     </div>
 
                     <div class="profile-section-box">
@@ -1147,7 +1163,7 @@ header .brand .brand-title{
                     </div>
 
                     <div class="profile-section-box">
-                        <h4 style="color: var(--text-main); margin-bottom: 12px;">📋 Lịch Sử Các Phiên Đã Nhập (<span id="portal-title-display">Sunwin</span>)</h4>
+                        <h4 style="color: var(--text-main); margin-bottom: 12px;">📋 Lịch Sử Các Phiên Đã Nhập (<span id="portal-title-display">Sunwin</span> · <span id="history-mode-label">Tài Xỉu thường</span>)</h4>
                         <div style="max-height: 280px; overflow-y: auto;">
                             <table class="data-table">
                                 <thead>
@@ -1636,143 +1652,100 @@ header .brand .brand-title{
             showToast('📢 Đã cập nhật thông báo hệ thống toàn mạng thành công!', 'success');
         }
 
-        function getPortalData(portal) {
-            return JSON.parse(localStorage.getItem('toolnet_sessions_' + portal)) || [];
+        let currentGameMode = 'taixiu';
+        function gameModeLabel(mode) { return mode === 'md5' ? 'Tài Xỉu MD5' : mode === 'baccarat' ? 'Baccarat' : 'Tài Xỉu thường'; }
+        function getPortalData(portal, mode = currentGameMode) {
+            const current = JSON.parse(localStorage.getItem('toolnet_sessions_' + portal + '_' + mode)) || [];
+            if (current.length) return current;
+            return mode === 'taixiu' ? (JSON.parse(localStorage.getItem('toolnet_sessions_' + portal)) || []) : [];
         }
-
-        function savePortalData(portal, data) {
-            localStorage.setItem('toolnet_sessions_' + portal, JSON.stringify(data));
+        function savePortalData(portal, data, mode = currentGameMode) { localStorage.setItem('toolnet_sessions_' + portal + '_' + mode, JSON.stringify(data)); }
+        function setGameMode(mode) {
+            currentGameMode = mode;
+            document.querySelectorAll('.game-mode-card').forEach(el => el.classList.remove('active'));
+            const active = document.getElementById('mode-' + mode); if (active) active.classList.add('active');
+            document.getElementById('entry-taixiu').hidden = mode !== 'taixiu';
+            document.getElementById('entry-md5').hidden = mode !== 'md5';
+            document.getElementById('entry-baccarat').hidden = mode !== 'baccarat';
+            document.getElementById('game-entry-title').textContent = '📥 Ghi nhận kết quả · ' + gameModeLabel(mode);
+            document.getElementById('history-mode-label').textContent = gameModeLabel(mode);
+            onPortalChange();
         }
-
         function onPortalChange() {
             const portal = document.getElementById('portal-select').value;
-            document.getElementById('portal-title-display').innerText = portal;
-            document.getElementById('displayGameBadge').innerText = portal.toUpperCase();
-
+            document.getElementById('portal-title-display').innerText = portal + ' · ' + gameModeLabel(currentGameMode);
+            document.getElementById('displayGameBadge').innerText = portal.toUpperCase() + ' · ' + gameModeLabel(currentGameMode).toUpperCase();
             const sessions = getPortalData(portal);
-            let lastCompletedId = 668223;
-            let lastSum = 10;
-
-            if (sessions.length > 0) {
-                const latest = sessions[0];
-                let num = parseInt(latest.id.replace(/currentUser.isAdmin === trueD/g, ''));
-                if (!isNaN(num)) lastCompletedId = num;
-                lastSum = latest.sum;
+            let lastId = 668223;
+            if (sessions.length) { const n = parseInt(String(sessions[0].id).replace(/[^0-9]/g, ''), 10); if (!isNaN(n)) lastId = n; }
+            document.getElementById('input-session-id').value = lastId;
+            document.getElementById('noteNextSession').innerText = lastId + 1;
+            document.getElementById('nextSessionLabel').innerText = '#' + (lastId + 1);
+            if (currentGameMode === 'taixiu') generateNextPrediction(lastId + 1);
+            else {
+                document.getElementById('predictedResult').className = 'prediction-value';
+                document.getElementById('predictedResult').innerText = 'CHƯA CÓ DỰ BÁO';
+                document.getElementById('barTai').style.width = '50%'; document.getElementById('barXiu').style.width = '50%';
+                document.getElementById('labelTai').innerText = 'Dữ liệu đã lưu'; document.getElementById('labelXiu').innerText = 'Không dự báo';
             }
-
-            document.getElementById('input-session-id').value = lastCompletedId;
-            document.getElementById('noteNextSession').innerText = lastCompletedId + 1;
-            generateNextPrediction(lastCompletedId + 1, lastSum);
             renderSessionData();
         }
-
         function submitAndAutoAdvance(e) {
             e.preventDefault();
             const portal = document.getElementById('portal-select').value;
-            const sessionIdInput = document.getElementById('input-session-id').value.trim();
-            const d1 = parseInt(document.getElementById('dice1').value);
-            const d2 = parseInt(document.getElementById('dice2').value);
-            const d3 = parseInt(document.getElementById('dice3').value);
-            const sum = d1 + d2 + d3;
-            const result = sum >= 11 ? 'TÀI' : 'XỈU';
-            const time = new Date().toLocaleTimeString('vi-VN');
-
-            let sessions = getPortalData(portal);
-            sessions.unshift({
-                portal: portal,
-                id: sessionIdInput,
-                dices: `${d1}-${d2}-${d3}`,
-                sum: sum,
-                result: result,
-                time: time
-            });
-
-            savePortalData(portal, sessions);
-
-            let numericId = parseInt(sessionIdInput.replace(/currentUser.isAdmin === trueD/g, ''));
-            let nextCompletedId = !isNaN(numericId) ? numericId + 1 : 668224;
-            document.getElementById('input-session-id').value = nextCompletedId;
-            document.getElementById('noteNextSession').innerText = nextCompletedId + 1;
-
-            generateNextPrediction(nextCompletedId + 1, sum);
-            renderSessionData();
-            showToast('🚀 Đã ghi nhận phiên thành công & cập nhật dự đoán mới!', 'success');
+            const sessionId = document.getElementById('input-session-id').value.trim();
+            if (!sessionId) return showToast('Vui lòng nhập mã phiên.', 'warning');
+            const item = { portal, id: sessionId, time: new Date().toLocaleString('vi-VN'), mode: currentGameMode, sum: null };
+            if (currentGameMode === 'taixiu') {
+                const d1 = Number(document.getElementById('dice1').value), d2 = Number(document.getElementById('dice2').value), d3 = Number(document.getElementById('dice3').value);
+                item.dices = d1 + '-' + d2 + '-' + d3; item.sum = d1 + d2 + d3; item.result = item.sum >= 11 ? 'TÀI' : 'XỈU';
+            } else if (currentGameMode === 'md5') {
+                item.hash = document.getElementById('md5-hash').value.trim(); item.dices = 'MD5'; item.result = document.getElementById('md5-result').value;
+            } else {
+                item.note = document.getElementById('baccarat-note').value.trim(); item.dices = '—'; item.result = document.getElementById('baccarat-result').value;
+            }
+            const sessions = getPortalData(portal);
+            if (sessions.some(s => String(s.id) === sessionId)) return showToast('Mã phiên này đã tồn tại trong lịch sử.', 'warning');
+            sessions.unshift(item); savePortalData(portal, sessions);
+            const num = parseInt(sessionId.replace(/[^0-9]/g, ''), 10), next = isNaN(num) ? sessionId + '-next' : num + 1;
+            document.getElementById('input-session-id').value = next; document.getElementById('noteNextSession').innerText = next;
+            document.getElementById('nextSessionLabel').innerText = '#' + next;
+            renderSessionData(); showToast('Đã lưu kết quả ' + gameModeLabel(currentGameMode) + '.', 'success');
         }
-
-        function generateNextPrediction(targetSession, lastSum) {
+        function generateNextPrediction(targetSession) {
             document.getElementById('nextSessionLabel').innerText = '#' + targetSession;
-
-            let taiPercent = Math.floor(Math.random() * 30) + 35;
-            if (lastSum <= 10) {
-                taiPercent += 15;
-            } else {
-                taiPercent -= 15;
-            }
-
-            taiPercent = Math.max(20, Math.min(80, taiPercent));
-            let xiuPercent = 100 - taiPercent;
-
-            const predElem = document.getElementById('predictedResult');
-            if (taiPercent >= 50) {
-                predElem.className = 'prediction-value tag-tai';
-                predElem.innerText = `TÀI (${taiPercent}%)`;
-            } else {
-                predElem.className = 'prediction-value tag-xiu';
-                predElem.innerText = `XỈU (${xiuPercent}%)`;
-            }
-
-            document.getElementById('barTai').style.width = taiPercent + '%';
-            document.getElementById('barXiu').style.width = xiuPercent + '%';
-            document.getElementById('labelTai').innerText = `Tài: ${taiPercent}%`;
-            document.getElementById('labelXiu').innerText = `Xỉu: ${xiuPercent}%`;
+            const sessions = getPortalData(document.getElementById('portal-select').value, 'taixiu');
+            const total = sessions.length, tai = sessions.filter(s => s.result === 'TÀI').length, xiu = sessions.filter(s => s.result === 'XỈU').length;
+            const taiPct = total ? Math.round(tai / total * 100) : 0, xiuPct = total ? Math.round(xiu / total * 100) : 0;
+            document.getElementById('predictedResult').className = 'prediction-value';
+            document.getElementById('predictedResult').innerText = 'THỐNG KÊ LỊCH SỬ · KHÔNG DỰ ĐOÁN';
+            document.getElementById('barTai').style.width = (total ? taiPct : 50) + '%'; document.getElementById('barXiu').style.width = (total ? xiuPct : 50) + '%';
+            document.getElementById('labelTai').innerText = 'Tài: ' + taiPct + '%'; document.getElementById('labelXiu').innerText = 'Xỉu: ' + xiuPct + '%';
         }
-
         function clearSessionHistory() {
             const portal = document.getElementById('portal-select').value;
-            if (confirm(`Bạn có chắc muốn xóa tất cả lịch sử phiên của ${portal}?`)) {
-                localStorage.removeItem('toolnet_sessions_' + portal);
-                onPortalChange();
-                showToast(`Đã xóa lịch sử ${portal}!`, 'success');
+            if (confirm('Bạn có chắc muốn xóa lịch sử ' + gameModeLabel(currentGameMode) + ' của ' + portal + '?')) {
+                localStorage.removeItem('toolnet_sessions_' + portal + '_' + currentGameMode);
+                if (currentGameMode === 'taixiu') localStorage.removeItem('toolnet_sessions_' + portal);
+                onPortalChange(); showToast('Đã xóa lịch sử trò chơi này.', 'success');
             }
         }
-
         function renderSessionData() {
-            const portal = document.getElementById('portal-select').value;
-            const sessions = getPortalData(portal);
-
-            const total = sessions.length;
-            const taiCount = sessions.filter(s => s.result === 'TÀI').length;
-            const xiuCount = sessions.filter(s => s.result === 'XỈU').length;
-
+            const portal = document.getElementById('portal-select').value, sessions = getPortalData(portal), total = sessions.length;
+            const counts = { tai: sessions.filter(s => s.result === 'TÀI').length, xiu: sessions.filter(s => s.result === 'XỈU').length, player: sessions.filter(s => s.result === 'PLAYER').length, banker: sessions.filter(s => s.result === 'BANKER').length, tie: sessions.filter(s => s.result === 'TIE').length };
             document.getElementById('stat-total').innerText = total;
-            document.getElementById('stat-tai').innerText = taiCount;
-            document.getElementById('stat-xiu').innerText = xiuCount;
-
-            if (total > 0) {
-                const taiPct = ((taiCount / total) * 100).toFixed(1);
-                const xiuPct = ((xiuCount / total) * 100).toFixed(1);
-                document.getElementById('stat-ratio').innerText = `${taiPct}% / ${xiuPct}%`;
-            } else {
-                document.getElementById('stat-ratio').innerText = '0% / 0%';
-            }
-
-            const tbody = document.getElementById('session-history-tbody');
-            tbody.innerHTML = '';
-
-            sessions.forEach((item) => {
-                const tr = document.createElement('tr');
-                const tagClass = item.result === 'TÀI' ? 'tag-tai' : 'tag-xiu';
-                tr.innerHTML = `
-                    <td style="color: var(--accent-color); font-weight: bold;">${item.portal || portal}</td>
-                    <td><b>#${item.id}</b></td>
-                    <td>${item.dices}</td>
-                    <td><b>${item.sum}</b></td>
-                    <td class="${tagClass}">${item.result}</td>
-                    <td>${item.time}</td>
-                `;
+            document.getElementById('stat-tai').innerText = currentGameMode === 'baccarat' ? counts.player : counts.tai;
+            document.getElementById('stat-xiu').innerText = currentGameMode === 'baccarat' ? counts.banker : counts.xiu;
+            document.getElementById('stat-ratio').innerText = currentGameMode === 'baccarat' ? 'Hòa: ' + counts.tie : (total ? (counts.tai / total * 100).toFixed(1) + '% / ' + (counts.xiu / total * 100).toFixed(1) + '%' : '0% / 0%');
+            const labels = document.querySelectorAll('.stats-row .stat-card .lbl');
+            if (labels.length >= 4) { labels[1].innerText = currentGameMode === 'baccarat' ? 'PLAYER' : 'SỐ PHIÊN TÀI'; labels[2].innerText = currentGameMode === 'baccarat' ? 'BANKER' : 'SỐ PHIÊN XỈU'; labels[3].innerText = currentGameMode === 'baccarat' ? 'SỐ VÁN HÒA' : 'TỶ LỆ TÀI / XỈU'; }
+            const tbody = document.getElementById('session-history-tbody'); tbody.innerHTML = '';
+            sessions.forEach(item => {
+                const tr = document.createElement('tr'), cls = ['TÀI','PLAYER'].includes(item.result) ? 'tag-tai' : ['XỈU','BANKER'].includes(item.result) ? 'tag-xiu' : '';
+                const detail = currentGameMode === 'taixiu' ? (item.dices || '—') : currentGameMode === 'md5' ? (item.hash || 'MD5') : (item.note || '—');
+                tr.innerHTML = '<td>' + (item.portal || portal) + '</td><td><b>#' + item.id + '</b></td><td>' + detail + '</td><td><b>' + (item.sum == null ? '—' : item.sum) + '</b></td><td class="' + cls + '">' + item.result + '</td><td>' + item.time + '</td>';
                 tbody.appendChild(tr);
             });
-
             updateChart(sessions);
         }
 
@@ -1780,7 +1753,7 @@ header .brand .brand-title{
             const ctx = document.getElementById('trendChart').getContext('2d');
             const recent = [...sessions].slice(0, 15).reverse();
             const labels = recent.map(s => s.id);
-            const sums = recent.map(s => s.sum);
+            const sums = recent.map(s => s.sum == null ? null : Number(s.sum));
 
             if (trendChart) trendChart.destroy();
 
