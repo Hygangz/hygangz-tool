@@ -215,15 +215,12 @@
         .marquee-text {
             display: inline-block;
             padding-left: 100%;
-            animation: marquee 22s linear infinite;
+            animation: marquee var(--marquee-duration, 22s) linear infinite, ledColors 3s linear infinite;
             font-weight: 700;
-            font-size: 0.92rem;
+            font-size: var(--marquee-font-size, 15px);
+            font-family: var(--marquee-font-family, Arial), sans-serif;
             letter-spacing: 0.5px;
             text-shadow: 0 0 8px rgba(255,255,255,0.3);
-        }
-
-        .marquee-text.led-glow {
-            animation: marquee 22s linear infinite, ledColors 3s linear infinite;
         }
 
         @keyframes marquee {
@@ -1380,9 +1377,15 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 <h4 style="color: var(--warning-color); margin-bottom: 12px;">📢 Cấu Hình Thông Báo Hệ Thống (Loa LED Chữ Chạy)</h4>
                 <form onsubmit="handleUpdateAnnouncement(event)">
                     <div class="form-group">
-                        <label>Nội dung thông báo mới cho toàn bộ khách hàng:</label>
-                        <textarea id="admin-announcement-input" rows="3" placeholder="Nhập nội dung thông báo hiển thị cho khách hàng..."></textarea>
+                        <label>Nội dung thông báo chạy chữ:</label>
+                        <textarea id="admin-announcement-input" rows="3" maxlength="1000" placeholder="Nhập nội dung thông báo cho tất cả khách hàng..."></textarea>
                     </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+                        <div class="form-group"><label>Cỡ chữ: <span id="admin-ann-font-size-label">15 px</span></label><input type="range" id="admin-ann-font-size" min="12" max="32" value="15" oninput="document.getElementById('admin-ann-font-size-label').textContent=this.value+' px';updateAnnouncementPreview()"></div>
+                        <div class="form-group"><label>Tốc độ chạy (giây/vòng): <span id="admin-ann-speed-label">22 giây</span></label><input type="range" id="admin-ann-speed" min="5" max="60" value="22" oninput="document.getElementById('admin-ann-speed-label').textContent=this.value+' giây'"></div>
+                        <div class="form-group"><label>Phông chữ</label><select id="admin-ann-font-family" class="form-control bg-dark text-white border-secondary" onchange="updateAnnouncementPreview()"><option value="Arial">Arial</option><option value="Roboto">Roboto</option><option value="Georgia">Georgia</option><option value="Tahoma">Tahoma</option><option value="Verdana">Verdana</option><option value="Courier New">Courier New</option></select></div>
+                    </div>
+                    <div style="margin:10px 0;padding:12px;border:1px dashed var(--border-color);border-radius:10px;"><small style="color:var(--text-muted);">Xem trước:</small><div id="admin-ann-preview" style="font-weight:700;white-space:nowrap;overflow:hidden;margin-top:8px;">HYGANGZ – THÔNG BÁO HỆ THỐNG</div></div>
                     <button type="submit" class="btn-custom" style="background-color: var(--warning-color); color: #000;">📢 LƯU & PHÁT THÔNG BÁO KHÁCH HÀNG</button>
                 </form>
             </div>
@@ -1673,7 +1676,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         let licenseRef = null;
         let licenseData = null;
 
-        let systemAnnouncement = localStorage.getItem('toolnet_announcement') || "";
+        let systemAnnouncement = { text: '', fontSize: 15, speed: 22, fontFamily: 'Arial' };
         let trendChart = null;
         let currentUsernameToGrant = "";
 
@@ -1696,26 +1699,80 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             }, 3000);
         }
 
-        function loadAnnouncement() {
+        function applyAnnouncementSettings(settings) {
+            const banner = document.querySelector('.announcement-banner');
             const annElem = document.getElementById('system-announcement-text');
-            const adminInput = document.getElementById('admin-announcement-input');
-
-            if (systemAnnouncement && systemAnnouncement.trim() !== "") {
-                annElem.innerText = systemAnnouncement;
-                if (adminInput) adminInput.value = systemAnnouncement;
-            } else {
-                annElem.innerText = "Chào mừng bạn đến với TOOL GAME HYGANGZ V1.0 - Hệ thống dự đoán thuật toán cao cấp! Nhập Key kích hoạt để sử dụng trọn bộ tính năng.";
-                if (adminInput) adminInput.value = "";
-            }
+            if (!banner || !annElem) return;
+            const safe = settings || {};
+            const text = String(safe.text || 'Chào mừng bạn đến với HYGANGZ TOOL V1.0!');
+            const fontSize = Math.min(32, Math.max(12, Number(safe.fontSize) || 15));
+            const speed = Math.min(60, Math.max(5, Number(safe.speed) || 22));
+            const fonts = ['Arial', 'Roboto', 'Georgia', 'Tahoma', 'Verdana', 'Courier New'];
+            const fontFamily = fonts.includes(safe.fontFamily) ? safe.fontFamily : 'Arial';
+            annElem.textContent = text;
+            banner.style.setProperty('--marquee-font-size', fontSize + 'px');
+            banner.style.setProperty('--marquee-duration', speed + 's');
+            banner.style.setProperty('--marquee-font-family', '"' + fontFamily + '"');
         }
 
-        function handleUpdateAnnouncement(e) {
+        function fillAnnouncementAdmin(settings) {
+            if (!document.getElementById('admin-announcement-input')) return;
+            const safe = settings || systemAnnouncement;
+            document.getElementById('admin-announcement-input').value = safe.text || '';
+            document.getElementById('admin-ann-font-size').value = safe.fontSize || 15;
+            document.getElementById('admin-ann-speed').value = safe.speed || 22;
+            document.getElementById('admin-ann-font-family').value = safe.fontFamily || 'Arial';
+            document.getElementById('admin-ann-font-size-label').textContent = (safe.fontSize || 15) + ' px';
+            document.getElementById('admin-ann-speed-label').textContent = (safe.speed || 22) + ' giây';
+            updateAnnouncementPreview();
+        }
+
+        function updateAnnouncementPreview() {
+            const preview = document.getElementById('admin-ann-preview');
+            if (!preview) return;
+            preview.textContent = document.getElementById('admin-announcement-input').value || 'HYGANGZ – THÔNG BÁO HỆ THỐNG';
+            preview.style.fontSize = document.getElementById('admin-ann-font-size').value + 'px';
+            preview.style.fontFamily = '"' + document.getElementById('admin-ann-font-family').value + '", sans-serif';
+        }
+
+        async function loadAnnouncement() {
+            try {
+                const response = await fetch('/api/announcement', { cache: 'no-store' });
+                if (!response.ok) throw new Error('Không tải được thông báo.');
+                systemAnnouncement = await response.json();
+            } catch (error) {
+                systemAnnouncement = { text: 'Chào mừng bạn đến với HYGANGZ TOOL V1.0!', fontSize: 15, speed: 22, fontFamily: 'Arial' };
+            }
+            applyAnnouncementSettings(systemAnnouncement);
+            fillAnnouncementAdmin(systemAnnouncement);
+        }
+
+        async function handleUpdateAnnouncement(e) {
             e.preventDefault();
-            const inputVal = document.getElementById('admin-announcement-input').value.trim();
-            systemAnnouncement = inputVal;
-            localStorage.setItem('toolnet_announcement', systemAnnouncement);
-            loadAnnouncement();
-            showToast('📢 Đã cập nhật thông báo hệ thống toàn mạng thành công!', 'success');
+            try {
+                const fbUser = firebaseAuth.currentUser;
+                if (!fbUser || fbUser.uid !== ADMIN_UID) throw new Error('Chỉ Admin mới được chỉnh sửa thông báo.');
+                const token = await fbUser.getIdToken();
+                const payload = {
+                    text: document.getElementById('admin-announcement-input').value.trim(),
+                    fontSize: Number(document.getElementById('admin-ann-font-size').value),
+                    speed: Number(document.getElementById('admin-ann-speed').value),
+                    fontFamily: document.getElementById('admin-ann-font-family').value
+                };
+                const response = await fetch('/api/announcement', {
+                    method: 'POST',
+                    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || 'Không lưu được thông báo.');
+                systemAnnouncement = data.announcement;
+                applyAnnouncementSettings(systemAnnouncement);
+                fillAnnouncementAdmin(systemAnnouncement);
+                showToast('Đã lưu và phát thông báo LED cho toàn bộ khách hàng.', 'success');
+            } catch (error) {
+                showToast(error.message || 'Không thể cập nhật thông báo.', 'error');
+            }
         }
 
         let currentGameMode = 'taixiu';
