@@ -2237,7 +2237,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         }
 
         function extractYouTubeID(url) {
-            let regExp = /^.*(youtu.becurrentUser.isAdmin === true/|vcurrentUser.isAdmin === true/|ucurrentUser.isAdmin === true/currentUser.isAdmin === truewcurrentUser.isAdmin === true/|embedcurrentUser.isAdmin === true/|watchcurrentUser.isAdmin === true?v=|currentUser.isAdmin === true&v=)([^#currentUser.isAdmin === true&currentUser.isAdmin === true?]*).*/;
+                        let regExp = /^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
             let match = url.match(regExp);
             return (match && match[2].length === 11) ? match[2] : null;
         }
