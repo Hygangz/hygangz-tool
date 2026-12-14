@@ -1575,9 +1575,9 @@ header .brand .brand-title{
         let currentUser = null;
         let authReady = false;
 
-        let generatedCodes = JSON.parse(localStorage.getItem('toolnet_codes')) || [
-            { code: "HYGANGZ-VIP30NGAY", durationDays: "30 Ngày", used: false, usedBy: "" }
-        ];
+        let generatedCodes = [];
+        let licenseRef = null;
+        let licenseData = null;
 
         let systemAnnouncement = localStorage.getItem('toolnet_announcement') || "";
         let trendChart = null;
@@ -1930,63 +1930,28 @@ header .brand .brand-title{
             customBox.style.display = (value === 'custom') ? 'block' : 'none';
         }
 
-        function confirmGrantKey() {
+        async function confirmGrantKey() {
             const type = document.getElementById('keyDurationType').value;
-            let displayText = "";
-
+            const customAmount = parseInt(document.getElementById('customAmount').value, 10);
+            const customUnit = document.getElementById('customUnit').value;
+            let ms = 0, label = '';
             if (type === 'custom') {
-                const amount = parseInt(document.getElementById('customAmount').value);
-                const unit = document.getElementById('customUnit').value;
-
-                if (!amount || amount <= 0) {
-                    showToast("Vui lòng nhập số lượng thời gian hợp lệ!", "error");
-                    return;
-                }
-
-                if (unit === 'minutes') {
-                    displayText = `${amount} phút`;
-                } else if (unit === 'hours') {
-                    displayText = `${amount} giờ`;
-                } else {
-                    displayText = `${amount} ngày`;
-                }
+                if (!customAmount || customAmount <= 0) { showToast('Nhập thời hạn hợp lệ.', 'error'); return; }
+                ms = customAmount * (customUnit === 'minutes' ? 60000 : customUnit === 'hours' ? 3600000 : 86400000);
+                label = customAmount + (customUnit === 'minutes' ? ' phút' : customUnit === 'hours' ? ' giờ' : ' ngày');
             } else {
-                if (type === 'm_30') {
-                    displayText = "30 Phút";
-                } else if (type === 'm_60') {
-                    displayText = "1 Giờ";
-                } else if (type === 'h_24') {
-                    displayText = "24 Giờ (1 Ngày)";
-                } else if (type === 'd_7') {
-                    displayText = "7 Ngày";
-                } else if (type === 'd_30') {
-                    displayText = "30 Ngày";
-                }
+                const map = {m_30:[1800000,'30 Phút'],m_60:[3600000,'1 Giờ'],h_24:[86400000,'1 Ngày'],d_7:[604800000,'7 Ngày'],d_30:[2592000000,'30 Ngày']};
+                [ms,label] = map[type] || map.m_60;
             }
-
-            let customKey = "HYGANGZ-" + Math.random().toString(36).substring(2, 7).toUpperCase();
-
-            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-            let user = freshUsers.find(u => u.username.toLowerCase() === currentUsernameToGrant.toLowerCase());
-            if(!user) return;
-
-            user.isActivated = true;
-            user.keyDuration = displayText;
-            user.activeKey = customKey;
-            localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
-
-            generatedCodes.push({ 
-                code: customKey, 
-                durationDays: displayText, 
-                used: true, 
-                usedBy: currentUsernameToGrant 
-            });
-            localStorage.setItem('toolnet_codes', JSON.stringify(generatedCodes));
-
-            renderCustomerUsersTable();
-            renderAdminCodes();
-            $('#modalCapKey').modal('hide');
-            showToast(`🎉 Cấp key thành công cho tài khoản: ${currentUsernameToGrant} (${displayText})!`, 'success');
+            if (!firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID) { showToast('Chỉ Admin được tạo KEY.', 'error'); return; }
+            const code = 'HYGANGZ-' + Math.random().toString(36).substring(2,7).toUpperCase();
+            try {
+                await firebaseDb.ref('keys/' + code).set({durationMs:ms,durationLabel:label,used:false,createdAt:firebase.database.ServerValue.TIMESTAMP});
+                $('#modalCapKey').modal('hide');
+                await renderAdminCodes();
+                showToast('Đã tạo KEY ' + code + ' (' + label + '). Gửi mã cho khách.', 'success');
+                prompt('Sao chép KEY gửi cho khách:', code);
+            } catch (e) { showToast('Không tạo được KEY: ' + e.message, 'error'); }
         }
 
         function adminToggleActivation(username) {
@@ -2104,7 +2069,7 @@ header .brand .brand-title{
         }
         async function reportKeyTransfer(){if(!activeOrderRef||!firebaseAuth.currentUser)return;try{const snap=await activeOrderRef.once('value'),o=snap.val();if(!o||o.uid!==firebaseAuth.currentUser.uid)return;if(Date.now()>Number(o.expiresAt||0)){showToast('Đơn đã hết hạn 5 phút.','warning');return;}await activeOrderRef.update({status:'transfer_reported'});showToast('Đã báo chuyển khoản. Admin sẽ kiểm tra giao dịch thực tế.','success');}catch(e){showToast('Không gửi được thông báo: '+e.message,'error');}}
         function listenForAdminOrders(){if(!currentUser||currentUser.uid!==ADMIN_UID)return;if(adminOrdersRef)adminOrdersRef.off();adminOrdersRef=firebaseDb.ref('orders');adminOrdersRef.on('value',snap=>{const body=document.getElementById('admin-orders-tbody');if(!body)return;const list=[];snap.forEach(c=>{const o=c.val()||{};if(['pending','transfer_reported'].includes(o.status))list.push({id:c.key,...o});});list.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));body.innerHTML=list.length?list.map(o=>'<tr><td>'+orderEscape(o.orderCode)+'</td><td>'+orderEscape(o.username||o.email)+'</td><td>'+orderEscape(o.planName)+'</td><td>'+orderMoney(o.amount)+'</td><td>'+(o.status==='transfer_reported'?'Đã báo chuyển khoản':Date.now()>o.expiresAt?'Hết hạn':'Chờ chuyển khoản')+'</td><td><button class="btn-custom" onclick="adminSetOrderStatus(\''+o.id+'\',\'approved\')">Duyệt</button> <button class="btn-custom" onclick="adminSetOrderStatus(\''+o.id+'\',\'cancelled\')">Hủy</button></td></tr>').join(''):'<tr><td colspan="6">Chưa có đơn hàng chờ xử lý.</td></tr>';},e=>showToast('Không tải được đơn: '+e.message,'error'));}
-        async function adminSetOrderStatus(id,status){if(!firebaseAuth.currentUser||firebaseAuth.currentUser.uid!==ADMIN_UID||!['approved','cancelled'].includes(status))return;if(status==='approved'&&!confirm('Bạn đã kiểm tra tiền thực tế vào MB Bank chưa?'))return;try{const ref=firebaseDb.ref('orders/'+id),snap=await ref.once('value');if(!snap.exists())return;const o=snap.val();if(status==='approved'&&Date.now()>Number(o.expiresAt||0)){showToast('Đơn đã hết hạn, không thể duyệt.','warning');return;}await ref.update({status,reviewedAt:Date.now(),reviewedBy:ADMIN_UID});showToast(status==='approved'?'Đã duyệt đơn. Cần cấp Key cho khách ở bước tiếp theo.':'Đã hủy đơn.','success');}catch(e){showToast('Không thể cập nhật đơn: '+e.message,'error');}}
+        async function adminSetOrderStatus(id,status){if(!firebaseAuth.currentUser||firebaseAuth.currentUser.uid!==ADMIN_UID||!['approved','cancelled'].includes(status))return;if(status==='approved'&&!confirm('Bạn đã kiểm tra tiền thực tế vào MB Bank chưa? Xác nhận đã nhận đủ tiền?'))return;try{const ref=firebaseDb.ref('orders/'+id),snap=await ref.once('value');if(!snap.exists())return;const o=snap.val();if(status==='approved'&&Date.now()>Number(o.expiresAt||0)){showToast('Đơn đã hết hạn, không thể duyệt.','warning');return;}if(status==='approved'){const now=Date.now();const license={uid:o.uid,username:o.username||o.email,keyCode:'ORDER-'+o.orderCode,planName:o.planName,activatedAt:now,expiresAt:now+Number(o.days)*86400000,status:'active',source:'web_order',orderId:id};await firebaseDb.ref('licenses/'+o.uid).set(license);}await ref.update({status,reviewedAt:Date.now(),reviewedBy:ADMIN_UID});showToast(status==='approved'?'Đã duyệt và tự động kích hoạt KEY cho khách!':'Đã hủy đơn.','success');}catch(e){showToast('Không thể cập nhật đơn/kích hoạt KEY: '+e.message,'error');}}
 
         function firebaseAuthErrorMessage(error) {
             const messages = {
@@ -2196,61 +2161,89 @@ header .brand .brand-title{
             openAuthModal('login');
         }
 
-        function handleActivateCode(e) {
+        async function handleActivateCode(e) {
             e.preventDefault();
+            if (!currentUser || !firebaseAuth.currentUser) { showToast('Vui lòng đăng nhập trước.', 'warning'); return; }
             const codeInput = document.getElementById('tool-code-input').value.trim().toUpperCase();
-            const codeObj = generatedCodes.find(c => c.code === codeInput);
-
-            if (!codeObj || codeObj.used) {
-                showToast('Mã Key không hợp lệ hoặc đã được sử dụng!', 'error');
-                return;
-            }
-
-            codeObj.used = true;
-            codeObj.usedBy = currentUser.username;
-            localStorage.setItem('toolnet_codes', JSON.stringify(generatedCodes));
-
-            currentUser.isActivated = true;
-            currentUser.keyDuration = codeObj.durationDays;
-            
-            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-            let uIdx = freshUsers.findIndex(u => u.username.toLowerCase() === currentUser.username.toLowerCase());
-            if (uIdx !== -1) {
-                freshUsers[uIdx].isActivated = true;
-                freshUsers[uIdx].keyDuration = codeObj.durationDays;
-                localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
-            }
-            
-            updateUI();
-            showToast('🎉 Kích hoạt Key thành công! Đang vào Tool Game...', 'success');
-            activateTab('tab-tool');
+            if (!/^HYGANGZ-[A-Z0-9]{5}$/.test(codeInput)) { showToast('Mã KEY không đúng định dạng.', 'error'); return; }
+            try {
+                const ref = firebaseDb.ref('keys/' + codeInput);
+                const result = await ref.transaction(key => {
+                    if (!key || key.used === true) return;
+                    key.used = true;
+                    key.usedBy = firebaseAuth.currentUser.uid;
+                    key.usedByName = currentUser.username;
+                    key.usedAt = firebase.database.ServerValue.TIMESTAMP;
+                    return key;
+                });
+                if (!result.committed) { showToast('KEY không hợp lệ hoặc đã được sử dụng.', 'error'); return; }
+                const key = result.snapshot.val();
+                const activatedAt = Number(key.usedAt) || Date.now();
+                const expiresAt = activatedAt + Number(key.durationMs || 0);
+                await firebaseDb.ref('licenses/' + firebaseAuth.currentUser.uid).set({
+                    uid: firebaseAuth.currentUser.uid, username: currentUser.username,
+                    keyCode: codeInput, planName: key.durationLabel || key.durationDays || 'KEY',
+                    activatedAt, expiresAt, status: 'active', source: 'manual_key'
+                });
+                document.getElementById('tool-code-input').value = '';
+                await loadCurrentLicense(firebaseAuth.currentUser);
+                showToast('🎉 Kích hoạt KEY thành công!', 'success');
+                activateTab('tab-tool');
+            } catch (error) { showToast('Không kích hoạt được KEY: ' + error.message, 'error'); }
         }
 
-        function renderAdminCodes() {
+        async function renderAdminCodes() {
             const tbody = document.getElementById('admin-code-list');
-            if(!tbody) return;
-            tbody.innerHTML = '';
-            generatedCodes.forEach(item => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td style="color: var(--accent-color); font-weight: bold;">${item.code}</td>
-                    <td>${item.durationDays}</td>
+            if (!tbody || !firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID) return;
+            try {
+                const snap = await firebaseDb.ref('keys').once('value');
+                const rows = [];
+                snap.forEach(child => rows.push({ code: child.key, ...child.val() }));
+                rows.sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+                tbody.innerHTML = rows.length ? rows.map(item => `
+                    <tr><td style="color:var(--accent-color);font-weight:bold;">${item.code}</td>
+                    <td>${item.durationLabel || '---'}</td>
                     <td>${item.used ? '<span class="tag-tai">Đã dùng</span>' : '<span class="tag-xiu">Chưa dùng</span>'}</td>
-                    <td>${item.usedBy || '---'}</td>
-                `;
-                tbody.appendChild(tr);
-            });
+                    <td>${item.usedByName || '---'}</td></tr>`).join('') : '<tr><td colspan="4">Chưa có KEY nào.</td></tr>';
+            } catch (e) { showToast('Không tải được danh sách KEY: ' + e.message, 'error'); }
         }
 
-        function generateNewRandomCode() {
+        async function generateNewRandomCode() {
+            if (!firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID) { showToast('Chỉ Admin được tạo KEY.', 'error'); return; }
             const durationVal = document.getElementById('admin-code-duration').value;
-            let durationText = durationVal === "1" ? "1 Giờ" : (durationVal === "24" ? "24 Giờ (1 Ngày)" : (durationVal === "168" ? "7 Ngày" : "30 Ngày"));
-            
+            const options = {
+                "1": { ms: 3600000, label: "1 Giờ" },
+                "24": { ms: 86400000, label: "1 Ngày" },
+                "168": { ms: 604800000, label: "7 Ngày" },
+                "720": { ms: 2592000000, label: "30 Ngày" }
+            };
+            const duration = options[durationVal] || options["720"];
             const newCode = "HYGANGZ-" + Math.random().toString(36).substring(2, 7).toUpperCase();
-            generatedCodes.push({ code: newCode, durationDays: durationText, used: false, usedBy: "" });
-            localStorage.setItem('toolnet_codes', JSON.stringify(generatedCodes));
-            renderAdminCodes();
-            showToast(`🎉 Tạo Key mới thành công: ${newCode} (${durationText})`, 'success');
+            try {
+                await firebaseDb.ref('keys/' + newCode).set({
+                    durationMs: duration.ms, durationLabel: duration.label,
+                    used: false, createdAt: firebase.database.ServerValue.TIMESTAMP
+                });
+                await renderAdminCodes();
+                showToast('Đã tạo KEY: ' + newCode + ' (' + duration.label + '). Hãy gửi mã này cho khách.', 'success');
+                prompt('Sao chép KEY gửi cho khách:', newCode);
+            } catch (e) { showToast('Không tạo được KEY: ' + e.message, 'error'); }
+        }
+
+        async function loadCurrentLicense(fbUser) {
+            if (licenseRef) { licenseRef.off(); licenseRef = null; }
+            if (!fbUser) { licenseData = null; return; }
+            licenseRef = firebaseDb.ref('licenses/' + fbUser.uid);
+            licenseRef.on('value', snap => {
+                licenseData = snap.val() || null;
+                const valid = !!(licenseData && licenseData.status === 'active' && Number(licenseData.expiresAt) > Date.now());
+                if (currentUser) {
+                    currentUser.isActivated = fbUser.uid === ADMIN_UID || valid;
+                    currentUser.keyDuration = valid ? (licenseData.planName || '') : '';
+                }
+                updateUI();
+                if (currentUser && !valid && fbUser.uid !== ADMIN_UID && document.getElementById('tab-tool').classList.contains('active')) activateTab('tab-profile');
+            }, error => showToast('Không đọc được trạng thái KEY: ' + error.message, 'error'));
         }
 
         function openAuthModal(type) {
@@ -2367,8 +2360,8 @@ header .brand .brand-title{
                     username: isAdmin ? ADMIN_USER : (fbUser.displayName || cached.username || (fbUser.email || '').split('@')[0]),
                     email: fbUser.email || '',
                     isAdmin,
-                    isActivated: isAdmin || cached.isActivated === true,
-                    keyDuration: cached.keyDuration || ''
+                    isActivated: isAdmin,
+                    keyDuration: ''
                 };
                 if (!isAdmin && !cached.uid) {
                     const list = JSON.parse(localStorage.getItem('toolnet_users')) || [];
@@ -2382,7 +2375,8 @@ header .brand .brand-title{
             }
             updateUI();
             listenForCustomerOrders(fbUser);
-            if (fbUser && fbUser.uid === ADMIN_UID) listenForAdminOrders();
+            if (fbUser) loadCurrentLicense(fbUser);
+            if (fbUser && fbUser.uid === ADMIN_UID) { listenForAdminOrders(); renderAdminCodes(); }
             else if (adminOrdersRef) { adminOrdersRef.off(); adminOrdersRef=null; }
         });
     </script>
