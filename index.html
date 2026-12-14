@@ -1951,7 +1951,7 @@ header .brand .brand-title{
                 const badge = activated ? '<span class="status-badge active">Đang dùng Key</span>' : '<span class="status-badge inactive">Chưa có Key</span>';
                 const source = u.source === 'auxiliary' ? '<br><small style="color:#fbbf24">Tài khoản phụ · ' + (u.auxiliaryStatus === 'issued' ? 'Đã cấp' : 'Chưa cấp') + '</small>' : '';
                 return '<tr><td><b>' + (i + 1) + '</b></td><td style="color:var(--accent-color);font-weight:bold;">' + orderEscape(u.username || '') + source + '</td><td>' + orderEscape(u.email || '') + '</td><td>' + badge + '</td><td>' +
-                    (u.uid ? '<button class="btn btn-warning btn-sm" onclick="openGrantKeyModal(\'' + orderEscape(u.username || '') + '\')>🔑 Cấp Key</button>' : '<span>—</span>') +
+                    (u.uid ? '<button class="btn btn-warning btn-sm" data-username="' + orderEscape(u.username || '').replace(/"/g, '&quot;') + '" onclick="openGrantKeyModal(this.dataset.username)">🔑 Cấp Key</button>' : '<span>—</span>') +
                     '</td></tr>';
             }).join('');
         }
