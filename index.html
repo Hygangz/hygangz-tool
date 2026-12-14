@@ -2407,7 +2407,12 @@ header .brand .brand-title{
                 }
                 updateUI();
                 if (currentUser && !valid && fbUser.uid !== ADMIN_UID && document.getElementById('tab-tool').classList.contains('active')) activateTab('tab-profile');
-            }, error => showToast('Không đọc được trạng thái KEY: ' + error.message, 'error'));
+            }, error => {
+                // Ignore errors from a stale license listener after the user has signed out or switched accounts.
+                if (firebaseAuth.currentUser && firebaseAuth.currentUser.uid === fbUser.uid) {
+                    showToast('Không đọc được trạng thái KEY: ' + error.message, 'error');
+                }
+            });
         }
 
         function openAuthModal(type) {
@@ -2542,7 +2547,8 @@ header .brand .brand-title{
             }
             updateUI();
             listenForCustomerOrders(fbUser);
-            if (fbUser) loadCurrentLicense(fbUser);
+            // Always refresh the license listener; passing null detaches the previous user's listener on logout.
+            loadCurrentLicense(fbUser);
             if (fbUser && fbUser.uid === ADMIN_UID) { listenForAdminOrders(); renderAdminCodes(); adminLoadAuxiliaryAccounts(); loadCustomerDirectory(); }
             else if (adminOrdersRef) { adminOrdersRef.off(); adminOrdersRef=null; }
         });
