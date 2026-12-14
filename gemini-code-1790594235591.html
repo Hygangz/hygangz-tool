@@ -1872,48 +1872,67 @@ header .brand .brand-title{
         }
 
         // --- HỆ THỐNG QUẢN LÝ TÀI KHOẢN & MODAL CẤP KEY LINH HOẠT ---
+        let adminCustomerUsersRef = null;
+        let adminCustomerLicensesRef = null;
+        let adminCustomerUsersData = {};
+        let adminCustomerLicensesData = {};
+
+        function listenForCustomerUsers() {
+            if (!firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID) return;
+            if (adminCustomerUsersRef) adminCustomerUsersRef.off();
+            if (adminCustomerLicensesRef) adminCustomerLicensesRef.off();
+            const tbody = document.getElementById('admin-customer-users-tbody');
+            if (tbody) tbody.innerHTML = '<tr><td colspan="5">Đang tải danh sách tài khoản...</td></tr>';
+            adminCustomerUsersRef = firebaseDb.ref('users');
+            adminCustomerLicensesRef = firebaseDb.ref('licenses');
+            adminCustomerUsersRef.on('value', snap => {
+                adminCustomerUsersData = snap.val() || {};
+                renderCustomerUsersTable();
+            }, e => {
+                if (tbody) tbody.innerHTML = '<tr><td colspan="5">Không tải được tài khoản: '+orderEscape(e.message)+'</td></tr>';
+            });
+            adminCustomerLicensesRef.on('value', snap => {
+                adminCustomerLicensesData = snap.val() || {};
+                renderCustomerUsersTable();
+            }, e => showToast('Không tải được trạng thái KEY: '+e.message, 'error'));
+        }
+
         function renderCustomerUsersTable() {
-            let freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-            const customerUsers = freshUsers.filter(u => u.username.toLowerCase() !== ADMIN_USER.toLowerCase() && !u.isAdmin);
+            const legacy = JSON.parse(localStorage.getItem('toolnet_users') || '[]');
+            const merged = new Map();
+            Object.values(adminCustomerUsersData || {}).forEach(u => {
+                if (u && u.uid && !u.isAdmin) merged.set(u.uid, {...u});
+            });
+            legacy.forEach(u => {
+                if (u && u.uid && !u.isAdmin && !merged.has(u.uid)) merged.set(u.uid, {...u});
+            });
+            const customerUsers = Array.from(merged.values()).map(u => {
+                const lic = adminCustomerLicensesData[u.uid] || {};
+                const active = lic.status === 'active' && Number(lic.expiresAt) > Date.now();
+                return {...u, isActivated: active, keyDuration: active ? (lic.planName || '') : ''};
+            }).filter(u => (u.username || '').toLowerCase() !== ADMIN_USER.toLowerCase());
 
-            const keyword = document.getElementById('search-user-input') ? document.getElementById('search-user-input').value.trim().toLowerCase() : '';
-            const filtered = customerUsers.filter(u => u.username.toLowerCase().includes(keyword) || u.email.toLowerCase().includes(keyword));
-
+            const keyword = document.getElementById('search-user-input') ? document.getElementById('search-user-input').value.trim().toLocaleLowerCase('vi') : '';
+            const filtered = customerUsers.filter(u => (u.username || '').toLocaleLowerCase('vi').includes(keyword) || (u.email || '').toLocaleLowerCase('vi').includes(keyword));
             document.getElementById('admin-stat-total-users').innerText = customerUsers.length;
             document.getElementById('admin-stat-active-users').innerText = customerUsers.filter(u => u.isActivated).length;
             document.getElementById('admin-stat-inactive-users').innerText = customerUsers.filter(u => !u.isActivated).length;
 
             const tbody = document.getElementById('admin-customer-users-tbody');
-            if(!tbody) return;
-            tbody.innerHTML = '';
-
-            if(filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" style="color: var(--text-muted); padding: 20px;">Không tìm thấy tài khoản khách hàng nào!</td></tr>`;
+            if (!tbody) return;
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);padding:20px;">Chưa có tài khoản khách hàng nào được đồng bộ lên hệ thống.</td></tr>';
                 return;
             }
-
-            filtered.forEach((u, index) => {
-                const tr = document.createElement('tr');
-                const statusBadge = u.isActivated 
-                    ? `<span class="status-badge active">Đang dùng Key (${u.keyDuration || '30 Ngày'})</span>` 
-                    : `<span class="status-badge inactive">Chưa có Key</span>`;
-
-                tr.innerHTML = `
-                    <td><b>${index + 1}</b></td>
-                    <td style="color: var(--accent-color); font-weight: bold;">${u.username}</td>
-                    <td>${u.email}</td>
-                    <td>${statusBadge}</td>
-                    <td>
-                        <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
-                            <button class="btn btn-warning btn-sm font-weight-bold" onclick="openGrantKeyModal('${u.username}')">🔑 Cấp Key</button>
-                            <button class="btn-custom btn-danger-custom" style="padding: 4px 10px; font-size: 0.78rem;" onclick="adminToggleActivation('${u.username}')">${u.isActivated ? 'Thu Hồi' : 'Bật Nhanh'}</button>
-                            <button class="btn-custom" style="padding: 4px 10px; font-size: 0.78rem; background-color: var(--warning-color); color: #000;" onclick="adminResetPassword('${u.username}')">🔄 Đổi MK</button>
-                            <button class="btn-custom btn-danger-custom" style="padding: 4px 10px; font-size: 0.78rem;" onclick="adminDeleteUser('${u.username}')">🗑️ Xóa</button>
-                        </div>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
+            tbody.innerHTML = filtered.map((u,index) => {
+                const safeName = orderEscape(u.username || 'Khách hàng');
+                const safeEmail = orderEscape(u.email || '');
+                const encodedName = encodeURIComponent(u.username || '');
+                const status = u.isActivated
+                    ? '<span class="status-badge active">Đang dùng Key ('+orderEscape(u.keyDuration || 'Đã kích hoạt')+')</span>'
+                    : '<span class="status-badge inactive">Chưa có Key</span>';
+                return '<tr><td><b>'+(index+1)+'</b></td><td style="color:var(--accent-color);font-weight:bold;">'+safeName+'</td><td>'+safeEmail+'</td><td>'+status+'</td><td><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;"><button class="btn btn-warning btn-sm font-weight-bold" onclick="openGrantKeyModal(decodeURIComponent(\''+encodedName+'\'))">🔑 Cấp Key</button><button class="btn-custom btn-danger-custom" style="padding:4px 10px;font-size:.78rem;" onclick="adminToggleActivation(decodeURIComponent(\''+encodedName+'\'))">'+(u.isActivated?'Thu Hồi':'Bật Nhanh')+'</button><button class="btn-custom" style="padding:4px 10px;font-size:.78rem;background-color:var(--warning-color);color:#000;" onclick="adminResetPassword(decodeURIComponent(\''+encodedName+'\'))">🔄 Đổi MK</button><button class="btn-custom btn-danger-custom" style="padding:4px 10px;font-size:.78rem;" onclick="adminDeleteUser(decodeURIComponent(\''+encodedName+'\'))">🗑️ Xóa</button></div></td></tr>';
+            }).join('');
         }
 
         function openGrantKeyModal(username) {
@@ -2013,6 +2032,10 @@ header .brand .brand-title{
                 const credential = await firebaseAuth.createUserWithEmailAndPassword(email, password);
                 await credential.user.updateProfile({ displayName: username });
                 const newUser = { uid: credential.user.uid, username, email, isAdmin: false, isActivated: false };
+                await firebaseDb.ref('users/' + credential.user.uid).set({
+                    uid: credential.user.uid, username, email, isAdmin: false,
+                    createdAt: firebase.database.ServerValue.TIMESTAMP, updatedAt: firebase.database.ServerValue.TIMESTAMP
+                });
                 const freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
                 freshUsers.push(newUser);
                 localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
@@ -2380,10 +2403,17 @@ header .brand .brand-title{
                     isActivated: isAdmin,
                     keyDuration: ''
                 };
-                if (!isAdmin && !cached.uid) {
+                if (!isAdmin) {
                     const list = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-                    list.push({ uid: fbUser.uid, username: currentUser.username, email: currentUser.email, isAdmin: false, isActivated: false });
-                    localStorage.setItem('toolnet_users', JSON.stringify(list));
+                    if (!cached.uid) {
+                        list.push({ uid: fbUser.uid, username: currentUser.username, email: currentUser.email, isAdmin: false, isActivated: false });
+                        localStorage.setItem('toolnet_users', JSON.stringify(list));
+                    }
+                    // Đồng bộ cả tài khoản cũ đăng nhập lại lên Realtime Database.
+                    firebaseDb.ref('users/' + fbUser.uid).update({
+                        uid: fbUser.uid, username: currentUser.username, email: currentUser.email,
+                        isAdmin: false, updatedAt: firebase.database.ServerValue.TIMESTAMP
+                    }).catch(e => console.warn('Không đồng bộ được hồ sơ khách hàng:', e.message));
                 }
                 document.getElementById('auth-modal').classList.remove('active');
             } else {
@@ -2393,8 +2423,12 @@ header .brand .brand-title{
             updateUI();
             listenForCustomerOrders(fbUser);
             if (fbUser) loadCurrentLicense(fbUser);
-            if (fbUser && fbUser.uid === ADMIN_UID) { listenForAdminOrders(); renderAdminCodes(); }
-            else if (adminOrdersRef) { adminOrdersRef.off(); adminOrdersRef=null; }
+            if (fbUser && fbUser.uid === ADMIN_UID) { listenForAdminOrders(); renderAdminCodes(); listenForCustomerUsers(); }
+            else {
+                if (adminOrdersRef) { adminOrdersRef.off(); adminOrdersRef=null; }
+                if (adminCustomerUsersRef) { adminCustomerUsersRef.off(); adminCustomerUsersRef=null; }
+                if (adminCustomerLicensesRef) { adminCustomerLicensesRef.off(); adminCustomerLicensesRef=null; }
+            }
         });
     </script>
 </body>
