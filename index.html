@@ -1378,7 +1378,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 <form onsubmit="handleUpdateAnnouncement(event)">
                     <div class="form-group">
                         <label>Nội dung thông báo chạy chữ:</label>
-                        <textarea id="admin-announcement-input" rows="3" maxlength="1000" placeholder="Nhập nội dung thông báo cho tất cả khách hàng..."></textarea>
+                        <textarea id="admin-announcement-input" rows="3" maxlength="1000" oninput="updateAnnouncementPreview()" placeholder="Nhập nội dung thông báo cho tất cả khách hàng..."></textarea>
                     </div>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
                         <div class="form-group"><label>Cỡ chữ: <span id="admin-ann-font-size-label">15 px</span></label><input type="range" id="admin-ann-font-size" min="12" max="32" value="15" oninput="document.getElementById('admin-ann-font-size-label').textContent=this.value+' px';updateAnnouncementPreview()"></div>
