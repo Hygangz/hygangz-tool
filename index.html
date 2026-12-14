@@ -1270,7 +1270,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 <h4 style="color:var(--accent-color);margin-bottom:8px;">⚡ TẠO VÀ QUẢN LÝ TÀI KHOẢN ĐĂNG NHẬP</h4>
                 <p style="color:var(--text-muted);font-size:.85rem;">Tạo bổ sung tài khoản đăng nhập để cấp cho khách hàng. Tất cả tài khoản sẽ hiển thị chung trong danh sách bên dưới. Mật khẩu mới chỉ hiển thị một lần; hãy tải CSV và lưu an toàn.</p>
                 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0;">
-                    <button id="aux-create-btn" class="btn-custom" onclick="adminCreateAuxiliaryAccounts()">⚡ TẠO ĐỦ 271 TÀI KHOẢN</button>
+                    <button id="aux-create-btn" class="btn-custom" onclick="adminCreateAuxiliaryAccounts()">⚡ TẠO THÊM TÀI KHOẢN HÀNG LOẠT</button>
                     <button class="btn-custom" style="background:#334155;" onclick="adminLoadAuxiliaryAccounts()">↻ TẢI LẠI DANH SÁCH</button>
                     <span id="aux-progress" style="color:var(--text-muted);font-size:.85rem;">Chưa tải danh sách.</span>
                 </div>
@@ -1943,7 +1943,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             try {
                 const data = await auxiliaryApi('GET');
                 auxiliaryAccountsCache = data.accounts || [];
-                document.getElementById('aux-progress').textContent = 'Đã đồng bộ ' + auxiliaryAccountsCache.length + '/271 tài khoản vào danh sách chung.';
+                document.getElementById('aux-progress').textContent = 'Đã đồng bộ ' + auxiliaryAccountsCache.length + ' tài khoản bổ sung vào danh sách chung.';
                 await loadCustomerDirectory();
             } catch (e) {
                 document.getElementById('aux-progress').textContent = 'Lỗi tải danh sách: ' + e.message;
@@ -1997,26 +1997,28 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
 
         async function adminCreateAuxiliaryAccounts() {
             const button = document.getElementById('aux-create-btn');
-            if (!confirm('Tạo các tài khoản còn thiếu để đủ 271 tài khoản Firebase thật? Mật khẩu sẽ chỉ xuất hiện một lần.')) return;
+            const rawCount = prompt('Bạn muốn tạo thêm bao nhiêu tài khoản mới? (Nhập từ 1 đến 1000)', '50');
+            if (rawCount === null) return;
+            const amount = Number(rawCount);
+            if (!Number.isInteger(amount) || amount < 1 || amount > 1000) {
+                showToast('Số lượng phải là số nguyên từ 1 đến 1000.', 'warning');
+                return;
+            }
+            if (!confirm('Xác nhận tạo thêm ' + amount + ' tài khoản mới? 398 tài khoản hiện tại sẽ được giữ nguyên. Mật khẩu chỉ hiển thị một lần, hãy tải CSV sau khi tạo.')) return;
             button.disabled = true;
             let collected = [];
             try {
-                let current = auxiliaryAccountsCache.length;
-                while (current < 271) {
-                    document.getElementById('aux-progress').textContent = 'Đang tạo tài khoản... ' + current + '/271';
-                    const result = await auxiliaryApi('POST', { count: Math.min(15, 271 - current) });
-                    if (!result.created) break;
+                while (collected.length < amount) {
+                    const remaining = amount - collected.length;
+                    document.getElementById('aux-progress').textContent = 'Đang tạo thêm tài khoản... ' + collected.length + '/' + amount;
+                    const result = await auxiliaryApi('POST', { count: Math.min(15, remaining) });
+                    if (!result.created) throw new Error('Máy chủ không tạo thêm được tài khoản nào.');
                     collected = collected.concat(result.credentials || []);
-                    current = result.total;
                 }
-                if (collected.length) {
-                    auxiliaryCredentialsCsv = 'username,password,email\n' + collected.map(x => [x.username,x.password,x.email].map(v => '"' + String(v).replace(/"/g,'""') + '"').join(',')).join('\n');
-                    document.getElementById('aux-credentials').value = auxiliaryCredentialsCsv;
-                    document.getElementById('aux-credentials-wrap').style.display = 'block';
-                    showToast('Đã tạo ' + collected.length + ' tài khoản mới. Hãy tải CSV ngay!', 'success');
-                } else {
-                    showToast('Đã đủ 271 tài khoản hoặc không còn tài khoản cần tạo.', 'info');
-                }
+                auxiliaryCredentialsCsv = 'username,password,email\n' + collected.map(x => [x.username,x.password,x.email].map(v => '"' + String(v).replace(/"/g,'""') + '"').join(',')).join('\n');
+                document.getElementById('aux-credentials').value = auxiliaryCredentialsCsv;
+                document.getElementById('aux-credentials-wrap').style.display = 'block';
+                showToast('Đã tạo thêm ' + collected.length + ' tài khoản. Hãy tải CSV để lưu mật khẩu!', 'success');
                 await adminLoadAuxiliaryAccounts();
             } catch (e) {
                 if (collected.length) {
@@ -2024,7 +2026,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     document.getElementById('aux-credentials').value = auxiliaryCredentialsCsv;
                     document.getElementById('aux-credentials-wrap').style.display = 'block';
                 }
-                showToast('Quá trình tạo bị gián đoạn: ' + e.message + '. Tải CSV các tài khoản đã tạo trước khi thử lại.', 'error');
+                showToast('Tạo bị gián đoạn sau ' + collected.length + '/' + amount + ' tài khoản: ' + e.message + '. Hãy tải CSV trước khi thử tiếp.', 'error');
                 await adminLoadAuxiliaryAccounts();
             } finally { button.disabled = false; }
         }
