@@ -171,13 +171,16 @@ module.exports = async (req, res) => {
         if(!/^[A-Za-z0-9_-]{10,128}$/.test(targetUid)||targetUid===ADMIN_UID) fail(400,'UID khách hàng không hợp lệ.');
         const ref=db.ref('licenses/'+targetUid);
         const result=await ref.transaction(current=>{
-          if(!current||current.status!=='active') return;
+          if(!current || current.status!=='active') return;
           current.status='revoked';current.revokedAt=now;current.revokedBy=ADMIN_UID;
           return current;
         },undefined,false);
-        if(!result.committed) fail(409,'Tài khoản này không có KEY đang hoạt động.');
+        if(!result.committed){
+          const latest=(await ref.get()).val()||null;
+          return res.status(200).json({ok:true,alreadyInactive:true,license:latest});
+        }
         await db.ref('activityLogs').push({type:'license_revoked',uid:targetUid,actorUid:ADMIN_UID,actorName:'HYGANGZ',createdAt:now});
-        return res.status(200).json({ok:true,license:result.snapshot.val()});
+        return res.status(200).json({ok:true,alreadyInactive:false,license:result.snapshot.val()});
       }
       if(action==='activate-key'){
         const code=String(body.code||'').trim().toUpperCase();
