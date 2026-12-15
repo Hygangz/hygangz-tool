@@ -2417,7 +2417,19 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
           const qr='https://img.vietqr.io/image/MB-0947980353-compact2.png?amount='+encodeURIComponent(o.amount)+'&addInfo='+encodeURIComponent(o.orderCode)+'&accountName=LA%20BAO%20HY';
           const expired=Date.now()>=Number(o.expiresAt||0)&&['pending','transfer_reported'].includes(o.status);
           const status=o.status==='approved'?'Đã được Admin duyệt':o.status==='cancelled'?'Đơn đã bị hủy':o.status==='transfer_reported'?'Đã báo chuyển khoản · Chờ Admin kiểm tra':expired?'Đơn đã hết hạn':'Chờ chuyển khoản';
-          return '<p><b>Mã đơn:</b> '+orderEscape(o.orderCode)+'</p><p><b>Gói:</b> '+orderEscape(o.planName)+'</p><p><b>Số tiền:</b> <b style="color:#86efac">'+orderMoney(o.amount)+'</b></p><p><b>Trạng thái:</b> '+status+'</p>'+(expired&&o.status==='pending'?'<p style="color:#fbbf24">Đơn đã quá 5 phút. Nếu bạn đã chuyển khoản, vẫn có thể gửi thông báo để Admin kiểm tra thủ công. Nếu chưa chuyển, vui lòng hủy đơn và tạo đơn mới.</p>':'')+'<img src="'+qr+'" alt="QR MB Bank" style="display:block;width:100%;max-width:260px;margin:14px auto;border-radius:10px;background:white;padding:7px;"><p>MB Bank<br>STK: 0947980353<br>Chủ TK: LA BAO HY<br>Nội dung: <b>'+orderEscape(o.orderCode)+'</b></p>'+(expired?'<div style="padding:12px;border:1px solid #ef4444;border-radius:10px;color:#fca5a5;text-align:center"><b>ĐƠN HÀNG ĐÃ HẾT HẠN</b><p style="margin:6px 0 0">Bạn không thể thanh toán, báo chuyển khoản hoặc chỉnh sửa đơn này. Vui lòng liên hệ Admin nếu cần hỗ trợ.</p></div>':'<img src="'+qr+'" alt="QR MB Bank" style="display:block;width:100%;max-width:260px;margin:14px auto;border-radius:10px;background:white;padding:7px;"><p>MB Bank<br>STK: 0947980353<br>Chủ TK: LA BAO HY<br>Nội dung: <b>'+orderEscape(o.orderCode)+'</b></p>')+(o.status==='pending'&&!expired?'<button class="btn-custom" onclick="reportKeyTransfer()">TÔI ĐÃ CHUYỂN KHOẢN</button>':'')+(o.status==='approved'?'<p style="color:#86efac">Đơn đã duyệt. Liên hệ Admin để nhận Key.</p>':'');
+          let html='<p><b>Mã đơn:</b> '+orderEscape(o.orderCode)+'</p><p><b>Gói:</b> '+orderEscape(o.planName)+'</p><p><b>Số tiền:</b> <b style="color:#86efac">'+orderMoney(o.amount)+'</b></p><p><b>Trạng thái:</b> '+status+'</p>';
+          if(expired){
+            html+='<div style="padding:12px;border:1px solid #ef4444;border-radius:10px;color:#fca5a5;text-align:center"><b>ĐƠN HÀNG ĐÃ HẾT HẠN</b><p style="margin:6px 0 0">Bạn không thể thanh toán, báo chuyển khoản hoặc chỉnh sửa đơn này. Vui lòng liên hệ Admin nếu cần hỗ trợ.</p></div>';
+          }else if(o.status==='pending'||o.status==='transfer_reported'){
+            html+='<img src="'+qr+'" alt="QR MB Bank" style="display:block;width:100%;max-width:260px;margin:14px auto;border-radius:10px;background:white;padding:7px;"><p>MB Bank<br>STK: 0947980353<br>Chủ TK: LA BAO HY<br>Nội dung: <b>'+orderEscape(o.orderCode)+'</b></p>';
+            if(o.status==='pending')html+='<button class="btn-custom" onclick="reportKeyTransfer()">TÔI ĐÃ CHUYỂN KHOẢN</button>';
+            else html+='<p style="color:#fbbf24">Đã gửi thông báo. Admin sẽ kiểm tra giao dịch thực tế.</p>';
+          }else if(o.status==='approved'){
+            html+='<p style="color:#86efac">Đơn đã duyệt. Liên hệ Admin để nhận Key.</p>';
+          }else if(o.status==='cancelled'){
+            html+='<p style="color:#fca5a5">Đơn đã bị hủy. Bạn không thể tiếp tục thanh toán.</p>';
+          }
+          return html;
         }
         async function reportKeyTransfer(){if(!activeOrderRef||!firebaseAuth.currentUser)return;try{const data=await apiCustomer('',{method:'POST',body:{action:'report-transfer',orderId:activeOrderRef.key,orderCode:activeOrderRef.orderCode}});document.getElementById('key-order-content').innerHTML=renderKeyOrder(data.order);await listenForCustomerOrders(firebaseAuth.currentUser);showToast('Đã báo chuyển khoản. Admin sẽ kiểm tra giao dịch thực tế.','success');}catch(e){showToast('Không gửi được thông báo: '+e.message,'error');}}
         let adminOrderRowsCache=[],adminOrderHistoryRowsCache=[];
