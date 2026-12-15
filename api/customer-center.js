@@ -99,14 +99,27 @@ module.exports = async (req, res) => {
         const id=String(body.orderId||'');
         if(!orderSafe(id)) fail(400,'Mã đơn không hợp lệ.');
         const ref=db.ref('orders/'+id);
+        let rejectReason='not_found';
         const result=await ref.transaction(current=>{
-          if(!current || current.uid!==uid || !['pending','transfer_reported'].includes(current.status)) return;
-          if(action==='report-transfer') current.status='transfer_reported';
-          else current.status='cancelled';
+          if(!current){rejectReason='not_found';return;}
+          if(String(current.uid||'')!==String(uid)){rejectReason='owner_mismatch';return;}
+          const status=String(current.status||'').toLowerCase();
+          if(action==='report-transfer'){
+            if(status==='approved'||status==='cancelled'){rejectReason='already_closed';return;}
+            if(status==='transfer_reported') return current;
+            current.status='transfer_reported';
+          } else {
+            if(!['pending','transfer_reported'].includes(status)){rejectReason='already_closed';return;}
+            current.status='cancelled';
+          }
           current.updatedAt=now;
           return current;
         },undefined,false);
-        if(!result.committed) fail(409,'Đơn không còn hiệu lực, đã hết hạn hoặc không thuộc tài khoản của bạn.');
+        if(!result.committed){
+          if(rejectReason==='not_found') fail(404,'Không tìm thấy đơn hàng. Vui lòng tải lại lịch sử đơn.');
+          if(rejectReason==='owner_mismatch') fail(403,'Đơn hàng không thuộc tài khoản đang đăng nhập.');
+          fail(409,'Đơn đã được Admin duyệt hoặc đã bị hủy nên không thể gửi thông báo.');
+        }
         return res.status(200).json({ok:true,order:{id,...(result.snapshot.val()||{})}});
       }
       if(action==='admin-revoke-license'){
