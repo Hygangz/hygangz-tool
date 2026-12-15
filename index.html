@@ -652,6 +652,8 @@
         .license-lock-card h3{color:#fca5a5;margin-bottom:10px}
         .license-lock-card p{color:#cbd5e1;margin-bottom:16px}
 
+        .hg-analysis-spinner{width:17px;height:17px;border:2px solid rgba(165,180,252,.25);border-top-color:#a5b4fc;border-radius:50%;display:inline-block;animation:hgSpin .8s linear infinite;flex:0 0 auto}
+        @keyframes hgSpin{to{transform:rotate(360deg)}}
         /* TOAST NOTIFICATIONS */
         #toast-container {
             position: fixed;
@@ -1237,6 +1239,18 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                         </div>
                     </div>
 
+                    <section id="auto-analysis-panel" class="profile-section-box" style="margin:0 0 18px;border:1px solid rgba(99,102,241,.45);background:linear-gradient(135deg,rgba(30,41,80,.45),rgba(15,23,42,.88));">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                            <div><div style="font-size:.72rem;font-weight:800;letter-spacing:1.4px;color:#a5b4fc;">HYGANGZ · AUTO DATA ANALYTICS</div><h3 style="margin:5px 0;color:var(--text-main);">🔎 QUÉT & ĐỐI CHIẾU DỮ LIỆU</h3></div>
+                            <span id="auto-analysis-badge" style="padding:7px 11px;border-radius:20px;background:rgba(59,130,246,.14);border:1px solid rgba(96,165,250,.35);color:#93c5fd;font-size:.75rem;font-weight:800;">ĐANG CHỜ</span>
+                        </div>
+                        <div id="auto-analysis-spinner" style="display:none;align-items:center;gap:10px;margin:16px 0 10px;color:#c7d2fe;font-weight:700;">
+                            <span class="hg-analysis-spinner"></span><span id="auto-analysis-message">Đang kết nối nguồn dữ liệu...</span>
+                        </div>
+                        <div id="auto-analysis-progress" style="height:6px;overflow:hidden;border-radius:20px;background:rgba(148,163,184,.18);margin:12px 0;"><div id="auto-analysis-progress-bar" style="height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#6366f1,#38bdf8);transition:width .35s ease;"></div></div>
+                        <div id="auto-analysis-details" style="color:var(--text-muted);font-size:.86rem;line-height:1.7;">Hệ thống sẽ lấy dữ liệu phiên thực tế, kiểm tra tính hợp lệ và tổng hợp thống kê lịch sử khi kết nối thành công.</div>
+                        <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(15,23,42,.55);color:#94a3b8;font-size:.76rem;line-height:1.55;">Lưu ý: Đây là thống kê dữ liệu đã công bố, không phải dự đoán chắc chắn kết quả hoặc tín hiệu đặt cược.</div>
+                    </section>
                     <!-- TOOL THỦ CÔNG: mặc định ẩn, Admin có thể bật lại -->
                     <div id="manual-entry-section" style="display:none;">
                     <!-- FORM NHẬP KẾT QUẢ -->
@@ -2013,6 +2027,28 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             }
         }
 
+        function setAutoAnalysisState(state, message, detail, progress) {
+            const badge=document.getElementById('auto-analysis-badge');
+            const spinner=document.getElementById('auto-analysis-spinner');
+            const msg=document.getElementById('auto-analysis-message');
+            const bar=document.getElementById('auto-analysis-progress-bar');
+            const details=document.getElementById('auto-analysis-details');
+            if(!badge)return;
+            const styles={
+                loading:{label:'ĐANG PHÂN TÍCH',color:'#93c5fd',bg:'rgba(59,130,246,.14)',border:'rgba(96,165,250,.35)'},
+                done:{label:'ĐÃ ĐỐI CHIẾU',color:'#86efac',bg:'rgba(16,185,129,.13)',border:'rgba(52,211,153,.35)'},
+                error:{label:'MẤT KẾT NỐI',color:'#fca5a5',bg:'rgba(239,68,68,.13)',border:'rgba(248,113,113,.35)'},
+                idle:{label:'ĐANG CHỜ',color:'#cbd5e1',bg:'rgba(148,163,184,.12)',border:'rgba(148,163,184,.25)'}
+            };
+            const st=styles[state]||styles.idle;
+            badge.textContent=st.label;badge.style.color=st.color;badge.style.background=st.bg;badge.style.borderColor=st.border;
+            if(spinner)spinner.style.display=state==='loading'?'flex':'none';
+            if(msg&&message)msg.textContent=message;
+            if(bar)bar.style.width=Math.max(0,Math.min(100,Number(progress)||0))+'%';
+            if(bar)bar.style.background=state==='error'?'#ef4444':state==='done'?'#10b981':'linear-gradient(90deg,#6366f1,#38bdf8)';
+            if(details&&detail)details.textContent=detail;
+        }
+
         // Đồng bộ kết quả Tài Xỉu thực tế từ API nhà cung cấp qua máy chủ Render.
         let providerSyncBusy = false;
         function providerSetStatus(message, isError = false) {
@@ -2026,8 +2062,11 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const toolPanel = document.getElementById('tab-tool');
             if (toolPanel && !toolPanel.classList.contains('active')) return;
             providerSyncBusy = true;
+            const analysisStartedAt = Date.now();
+            setAutoAnalysisState('loading','Đang kết nối nhà cung cấp và lấy dữ liệu phiên mới nhất...','Đang gửi yêu cầu tới nguồn dữ liệu thực tế.',18);
             try {
                 const response = await fetch('/api/provider-results?ts=' + Date.now(), { cache: 'no-store' });
+                setAutoAnalysisState('loading','Đã nhận phản hồi. Đang kiểm tra dữ liệu phiên...','Đang xác thực mã phiên, kết quả và tổng ba viên xúc xắc.',58);
                 const payload = await response.json();
                 if (!response.ok) throw new Error(payload.error || 'API chưa phản hồi.');
                 const portalSelect = document.getElementById('portal-select');
@@ -2067,9 +2106,15 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     const note = document.getElementById('noteNextSession'); if (note) note.textContent = nextId;
                 }
                 const newest = incoming.slice().sort((a,b) => Number(b.id)-Number(a.id))[0];
+                const total=incoming.length, tai=incoming.filter(x=>x.result==='TÀI').length, xiu=incoming.filter(x=>x.result==='XỈU').length;
+                const elapsed=((Date.now()-analysisStartedAt)/1000).toFixed(1);
+                const summary='Đã kiểm tra '+total+' phiên hợp lệ trong '+elapsed+' giây · Tài '+tai+' ('+(total?(tai/total*100).toFixed(1):'0')+'%) · Xỉu '+xiu+' ('+(total?(xiu/total*100).toFixed(1):'0')+'%).'+(newest?' Phiên mới nhất #'+newest.id+' · '+newest.result+' · '+newest.dices+' · Tổng '+newest.sum+'.':'');
+                setAutoAnalysisState('done','Đã hoàn tất quét và đối chiếu dữ liệu.',summary,100);
                 providerSetStatus('API đang hoạt động · Đã đồng bộ ' + incoming.length + ' phiên gần nhất' + (newest ? ' · Phiên mới nhất #' + newest.id + ' ' + newest.result + ' (' + newest.dices + ', tổng ' + newest.sum + ')' : '') + (added ? ' · +' + added + ' phiên mới.' : ' · Không có phiên mới.'));
             } catch (error) {
-                providerSetStatus('Chưa lấy được dữ liệu API: ' + (error.message || 'Lỗi kết nối') + '. Lịch sử cũ vẫn được giữ nguyên.', true);
+                const reason=error.message||'Lỗi kết nối';
+                setAutoAnalysisState('error','Không thể hoàn tất quá trình quét dữ liệu.',reason+' · Lịch sử đã lưu vẫn được giữ nguyên.',100);
+                providerSetStatus('Chưa lấy được dữ liệu API: ' + reason + '. Lịch sử cũ vẫn được giữ nguyên.', true);
             } finally { providerSyncBusy = false; }
         }
 
