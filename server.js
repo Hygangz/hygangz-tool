@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
+const predictHandler = require('./api/predict');
 
 const ROOT = __dirname;
 const API_ROOT = path.join(ROOT, 'api');
@@ -130,6 +131,10 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.end('Not found');
 });
+
+if (typeof predictHandler.startPoller === 'function') {
+  predictHandler.startPoller();
+}
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('HYGANGZ TOOL listening on port ' + PORT);
