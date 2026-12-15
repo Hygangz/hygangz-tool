@@ -2270,34 +2270,30 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 [ms,label] = map[type] || map.m_60;
             }
             if (!firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID) { showToast('Chỉ Admin được tạo KEY.', 'error'); return; }
-            const code = 'HYGANGZ-' + Math.random().toString(36).substring(2,7).toUpperCase();
             try {
-                await firebaseDb.ref('keys/' + code).set({durationMs:ms,durationLabel:label,used:false,createdAt:firebase.database.ServerValue.TIMESTAMP});
-                $('#modalCapKey').modal('hide');
-                await renderAdminCodes();
-                showToast('Đã tạo KEY ' + code + ' (' + label + '). Gửi mã cho khách.', 'success');
-                prompt('Sao chép KEY gửi cho khách:', code);
+                const fbUser=firebaseAuth.currentUser,token=await fbUser.getIdToken();
+                const response=await fetch('/api/admin/create-key',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({durationMs:ms,durationLabel:label})});
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok)throw new Error(data.error||'Không tạo được KEY.');
+                $('#modalCapKey').modal('hide');await renderAdminCodes();adminLoadActivityLogs();
+                showToast('Đã tạo KEY '+data.code+' ('+label+'). Gửi mã cho khách.','success');
+                prompt('Sao chép KEY gửi cho khách:',data.code);
             } catch (e) { showToast('Không tạo được KEY: ' + e.message, 'error'); }
         }
 
         async function adminToggleActivation(username) {
-            if (!firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID) return;
-            const users = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-            const user = users.find(u => (u.username || '').toLowerCase() === username.toLowerCase());
-            if (!user || !user.uid) { showToast('Không tìm thấy UID Firebase của khách. Yêu cầu khách đăng nhập website ít nhất một lần.', 'warning'); return; }
-            const ref = firebaseDb.ref('licenses/' + user.uid);
-            try {
-                const snap = await ref.once('value');
-                const lic = snap.val();
-                if (lic && lic.status === 'active' && Number(lic.expiresAt) > Date.now()) {
-                    if (!confirm('Thu hồi quyền sử dụng Tool của ' + username + '?')) return;
-                    await ref.update({status:'revoked', revokedAt:Date.now(), revokedBy:ADMIN_UID});
-                    showToast('Đã thu hồi quyền sử dụng của ' + username + '.', 'success');
-                } else {
-                    showToast('Để cấp quyền, hãy tạo KEY mới trong mục Quản lý KEY rồi gửi khách nhập vào website.', 'info');
-                }
-                renderCustomerUsersTable();
-            } catch(e) { showToast('Không cập nhật được trạng thái: ' + e.message, 'error'); }
+            if(!firebaseAuth.currentUser||firebaseAuth.currentUser.uid!==ADMIN_UID)return;
+            const item=customerDirectoryCache.find(u=>(u.username||'').toLowerCase()===String(username||'').toLowerCase());
+            if(!item||!item.uid){showToast('Không tìm thấy tài khoản trong danh sách Firebase.','warning');return;}
+            if(!confirm('Thu hồi quyền sử dụng Tool của '+username+'?'))return;
+            try{
+                const token=await firebaseAuth.currentUser.getIdToken();
+                const response=await fetch('/api/customer-center',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'admin-revoke-license',uid:item.uid})});
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok)throw new Error(data.error||'Không thể thu hồi KEY.');
+                item.keyStatus='inactive';item.isActivated=false;renderCustomerUsersTable();
+                showToast('Đã thu hồi quyền sử dụng của '+username+'.','success');
+            }catch(e){showToast('Không cập nhật được trạng thái: '+e.message,'error');}
         }
 
         function adminResetPassword(username) {
@@ -2771,7 +2767,13 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
 
         loadAnnouncement();
         updateUI();
-        setInterval(()=>{if(firebaseAuth.currentUser)refreshCustomerCenter();},60000);
+        setInterval(()=>{
+            if(firebaseAuth.currentUser){
+                refreshCustomerCenter();
+                listenForCustomerOrders(firebaseAuth.currentUser);
+                if(firebaseAuth.currentUser.uid===ADMIN_UID)listenForAdminOrders();
+            }
+        },15000);
         onPortalChange();
         
         // Firebase auth is the source of identity; admin privilege is determined only by the fixed UID.
