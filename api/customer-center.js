@@ -109,27 +109,27 @@ module.exports = async (req, res) => {
         }
         if(!ref || !currentSnap || !currentSnap.exists()) fail(404,'Không tìm thấy đơn hàng theo mã nội bộ hoặc mã đơn. Vui lòng tải lại lịch sử.');
         let rejectReason='not_found';
-        const result=await ref.transaction(current=>{
-          if(!current){rejectReason='not_found';return;}
-          if(String(current.uid||'')!==String(uid)){rejectReason='owner_mismatch';return;}
-          const status=String(current.status||'').toLowerCase();
-          if(action==='report-transfer'){
-            if(status==='approved'||status==='cancelled'){rejectReason='already_closed';return;}
-            if(status==='transfer_reported') return current;
-            current.status='transfer_reported';
-          } else {
-            if(!['pending','transfer_reported'].includes(status)){rejectReason='already_closed';return;}
-            current.status='cancelled';
+        const current=currentSnap.val()||{};
+        if(!current || !Object.keys(current).length) fail(404,'Không tìm thấy đơn hàng trong dữ liệu thanh toán.');
+        if(String(current.uid||'')!==String(uid)) fail(403,'Đơn hàng không thuộc tài khoản đang đăng nhập.');
+        const status=String(current.status||'').toLowerCase();
+        if(action==='report-transfer'){
+          if(status==='approved'||status==='cancelled') fail(409,'Đơn đã được Admin duyệt hoặc đã bị hủy.');
+          if(status!=='transfer_reported'){
+            try {
+              await ref.update({status:'transfer_reported',updatedAt:now});
+            } catch(updateError) {
+              console.error('report-transfer update failed:',updateError);
+              throw updateError;
+            }
           }
-          current.updatedAt=now;
-          return current;
-        },undefined,false);
-        if(!result.committed){
-          if(rejectReason==='not_found') fail(404,'Không tìm thấy đơn hàng. Vui lòng tải lại lịch sử.');
-          if(rejectReason==='owner_mismatch') fail(403,'Đơn hàng không thuộc tài khoản đang đăng nhập.');
-          fail(409,'Đơn đã được Admin duyệt hoặc đã bị hủy nên không thể gửi thông báo.');
+        } else {
+          if(!['pending','transfer_reported'].includes(status)) fail(409,'Đơn đã được Admin xử lý nên không thể hủy.');
+          await ref.update({status:'cancelled',updatedAt:now});
         }
-        return res.status(200).json({ok:true,order:{id,...(result.snapshot.val()||{})}});
+        const saved=await ref.get();
+        if(!saved.exists()) fail(404,'Đơn hàng vừa biến mất khỏi dữ liệu. Vui lòng tải lại lịch sử.');
+        return res.status(200).json({ok:true,order:{id,...(saved.val()||{})}});
       }
       if(action==='admin-revoke-license'){
         if(uid!==ADMIN_UID) fail(403,'Chỉ Admin được phép thu hồi KEY.');
