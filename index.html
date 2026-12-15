@@ -2133,7 +2133,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 if (resultDisplay) resultDisplay.textContent='ĐÃ ĐỐI CHIẾU';
                 if (resultBars) resultBars.style.visibility='visible';
                 if (resultLabels) resultLabels.style.visibility='visible';
-                const displayTaiBar=document.getElementById('barTai');if(displayTaiBar)displayTaiBar.style.width+(total?(tai/total*100):50)+'%';
+                const displayTaiBar=document.getElementById('barTai');if(displayTaiBar)displayTaiBar.style.width=(total?(tai/total*100):50)+'%';
                 const displayXiuBar=document.getElementById('barXiu');if(displayXiuBar)displayXiuBar.style.width=(total?(xiu/total*100):50)+'%';
                 const displayTaiLabel=document.getElementById('labelTai');if(displayTaiLabel)displayTaiLabel.textContent='Tài: '+(total?(tai/total*100).toFixed(1):'0')+'%';
                 const displayXiuLabel=document.getElementById('labelXiu');if(displayXiuLabel)displayXiuLabel.textContent='Xỉu: '+(total?(xiu/total*100).toFixed(1):'0')+'%';
