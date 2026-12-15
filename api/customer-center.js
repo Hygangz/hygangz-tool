@@ -36,9 +36,9 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       const action = String((req.query && req.query.action) || 'center');
       if (action === 'orders') {
-        const snap = await db.ref('orders').orderByChild('uid').equalTo(uid).limitToLast(100).get();
+        const snap = await db.ref('orders').limitToLast(1000).get();
         const orders = [];
-        snap.forEach(c => orders.push({ id:c.key, ...(c.val() || {}) }));
+        snap.forEach(c => { const order=c.val()||{}; if(order.uid===uid) orders.push({ id:c.key, ...order }); });
         orders.sort((x,y) => Number(y.createdAt||0)-Number(x.createdAt||0));
         return res.status(200).json({ ok:true, orders });
       }
@@ -58,7 +58,7 @@ module.exports = async (req, res) => {
       }
       if (action !== 'center') fail(400, 'Yêu cầu không hợp lệ.');
       const [ordersSnap, licenseSnap, maintenanceSnap, versionSnap] = await Promise.all([
-        db.ref('orders').orderByChild('uid').equalTo(uid).limitToLast(30).get(),
+        db.ref('orders').limitToLast(1000).get(),
         db.ref('licenses/'+uid).get(),
         db.ref('system/maintenance').get(),
         db.ref('system/version').get()
@@ -66,6 +66,7 @@ module.exports = async (req, res) => {
       const notices=[];
       ordersSnap.forEach(child=>{
         const o=child.val()||{};
+        if(o.uid!==uid) return;
         if(o.status==='approved') notices.push({id:'order-'+child.key,type:'success',title:'Đơn hàng đã được duyệt',message:'Đơn '+(o.orderCode||child.key)+' · '+(o.planName||'KEY')+' đã được duyệt và kích hoạt.',createdAt:Number(o.reviewedAt||o.createdAt)||Date.now()});
         else if(o.status==='cancelled') notices.push({id:'order-'+child.key,type:'warning',title:'Đơn hàng đã bị hủy',message:'Đơn '+(o.orderCode||child.key)+' đã bị hủy. Liên hệ Admin nếu cần hỗ trợ.',createdAt:Number(o.reviewedAt||o.createdAt)||Date.now()});
       });
