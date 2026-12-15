@@ -44,11 +44,8 @@ module.exports = async (req, res) => {
 
     // GET: return the latest 100 admin activity records.
     if (req.method === 'GET') {
-      const snapshot = await db
-        .ref('activityLogs')
-        .orderByChild('createdAt')
-        .limitToLast(100)
-        .get();
+      // Read a bounded recent window and sort in code to avoid requiring a Firebase .indexOn rule.
+      const snapshot = await db.ref('activityLogs').limitToLast(300).get();
 
       const logs = [];
       snapshot.forEach((child) => {
