@@ -1949,7 +1949,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             renderSessionData();
             if(currentGameMode==='taixiu') {
                 // Luôn hiển thị thống kê lịch sử ngay khi mở/đổi cổng, không chờ bấm nút.
-                generateNextPrediction(lastId+1);
+                generateNextPrediction(nextSessionId);
             } else {
                 const result=document.getElementById('predictedResult');
                 if(result){result.className='prediction-value';result.textContent='DỮ LIỆU ĐÃ LƯU';}
