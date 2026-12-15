@@ -2078,7 +2078,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 const previousSessionId = localStorage.getItem(markerKey) || '';
                 const isNewSession = !!currentSessionId && !!previousSessionId && currentSessionId !== previousSessionId;
                 if (isNewSession) {
-                    const waitMs = 5000 + Math.floor(Math.random() * 10001);
+                    const waitMs = 20000 + Math.floor(Math.random() * 20001);
                     const waitSeconds = Math.round(waitMs / 1000);
                     setAutoAnalysisState('loading','Đã phát hiện mã phiên mới #' + currentSessionId + '. Đang chờ ' + waitSeconds + ' giây trước khi đối chiếu...','Đang đợi dữ liệu ổn định từ API nhà cung cấp.',25);
                     await new Promise(resolve => setTimeout(resolve, waitMs));
