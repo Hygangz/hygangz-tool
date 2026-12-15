@@ -2529,7 +2529,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             e.preventDefault();
             if (!currentUser || !firebaseAuth.currentUser) { showToast('Vui lòng đăng nhập trước.', 'warning'); return; }
             const codeInput = document.getElementById('tool-code-input').value.trim().toUpperCase();
-            if (!/^HYGANGZ-[A-Z0-9]{5}$/.test(codeInput)) { showToast('Mã KEY không đúng định dạng.', 'error'); return; }
+            if (!/^HYGANGZ-[A-Z0-9]{5,10}$/.test(codeInput)) { showToast('Mã KEY không đúng định dạng.', 'error'); return; }
             try {
                 const data=await apiCustomer('',{method:'POST',body:{action:'activate-key',code:codeInput,username:currentUser.username}});
                 licenseData=data.license;currentUser.isActivated=true;currentUser.keyDuration=data.license.planName||'';
