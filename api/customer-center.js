@@ -100,7 +100,7 @@ module.exports = async (req, res) => {
         const ref=db.ref('orders/'+id);
         const result=await ref.transaction(current=>{
           if(!current || current.uid!==uid || !['pending','transfer_reported'].includes(current.status)) return;
-          if(now>Number(current.expiresAt||0)) return;
+          if(action==='report-transfer' && now>Number(current.expiresAt||0)) return;
           if(action==='report-transfer') current.status='transfer_reported';
           else current.status='cancelled';
           current.updatedAt=now;
