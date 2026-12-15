@@ -96,9 +96,18 @@ module.exports = async (req, res) => {
         return res.status(201).json({ok:true,order:{id:ref.key,...order}});
       }
       if(action==='report-transfer' || action==='cancel-order'){
-        const id=String(body.orderId||'');
-        if(!orderSafe(id)) fail(400,'Mã đơn không hợp lệ.');
-        const ref=db.ref('orders/'+id);
+        let id=String(body.orderId||'');
+        const orderCode=String(body.orderCode||'').trim();
+        if(!orderSafe(id) && !(action==='report-transfer' && /^HG[A-Za-z0-9]{8,32}$/.test(orderCode))) fail(400,'Mã đơn không hợp lệ.');
+        let ref=orderSafe(id)?db.ref('orders/'+id):null;
+        let currentSnap=ref?await ref.get():null;
+        if((!currentSnap || !currentSnap.exists()) && action==='report-transfer' && orderCode){
+          const all=await db.ref('orders').limitToLast(1000).get();
+          let foundKey=null;
+          all.forEach(child=>{const value=child.val()||{};if(value.orderCode===orderCode && String(value.uid||'')===String(uid)) foundKey=child.key;});
+          if(foundKey){id=foundKey;ref=db.ref('orders/'+id);currentSnap=await ref.get();}
+        }
+        if(!ref || !currentSnap || !currentSnap.exists()) fail(404,'Không tìm thấy đơn hàng theo mã nội bộ hoặc mã đơn. Vui lòng tải lại lịch sử.');
         let rejectReason='not_found';
         const result=await ref.transaction(current=>{
           if(!current){rejectReason='not_found';return;}
@@ -116,7 +125,7 @@ module.exports = async (req, res) => {
           return current;
         },undefined,false);
         if(!result.committed){
-          if(rejectReason==='not_found') fail(404,'Không tìm thấy đơn hàng. Vui lòng tải lại lịch sử đơn.');
+          if(rejectReason==='not_found') fail(404,'Không tìm thấy đơn hàng. Vui lòng tải lại lịch sử.');
           if(rejectReason==='owner_mismatch') fail(403,'Đơn hàng không thuộc tài khoản đang đăng nhập.');
           fail(409,'Đơn đã được Admin duyệt hoặc đã bị hủy nên không thể gửi thông báo.');
         }
