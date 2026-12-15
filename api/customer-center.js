@@ -125,7 +125,7 @@ module.exports = async (req, res) => {
       }
       if(action==='activate-key'){
         const code=String(body.code||'').trim().toUpperCase();
-        if(!/^HYGANGZ-[A-Z0-9]{5}$/.test(code)) fail(400,'Mã KEY không đúng định dạng.');
+        if(!/^HYGANGZ-[A-Z0-9]{5,10}$/.test(code)) fail(400,'Mã KEY không đúng định dạng.');
         const keyRef=db.ref('keys/'+code);
         const claim=await keyRef.transaction(current=>{
           if(!current || current.used===true || Number(current.durationMs)<=0) return;
