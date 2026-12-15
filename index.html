@@ -1990,7 +1990,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const sessions=getPortalData(portalSelect.value,'taixiu');
             const total=sessions.length,tai=sessions.filter(s=>s.result==='TÀI').length,xiu=sessions.filter(s=>s.result==='XỈU').length;
             const taiPct=total?Math.round(tai/total*100):0,xiuPct=total?Math.round(xiu/total*100):0;
-            const result=document.getElementById('predictedResult');if(result){result.className='prediction-value';result.textContent='THỐNG KÊ LỊCH SỬ · KHÔNG DỰ ĐOÁN';}
+            const result=document.getElementById('predictedResult');if(result){result.className='prediction-value';result.textContent=total?(taiPct>=xiuPct?'TÀI':'XỈU')+' · '+Math.max(taiPct,xiuPct)+'%':'CHƯA ĐỦ DỮ LIỆU';result.title='Tỷ lệ xuất hiện trong lịch sử đã lưu, không phải xác suất dự báo phiên tiếp theo.';}
             const taiBar=document.getElementById('barTai');if(taiBar)taiBar.style.width=(total?taiPct:50)+'%';
             const xiuBar=document.getElementById('barXiu');if(xiuBar)xiuBar.style.width=(total?xiuPct:50)+'%';
             const taiLabel=document.getElementById('labelTai');if(taiLabel)taiLabel.textContent='Tài: '+taiPct+'%';
