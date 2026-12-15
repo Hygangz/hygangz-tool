@@ -2310,7 +2310,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 const issueStatus = isManaged ? `<select onchange="saveAuxiliaryAccount('${u.uid}',this.value,null)" style="background:#0b0e14;color:#fff;border:1px solid var(--border-color);padding:6px;border-radius:6px;"><option value="not_issued" ${u.auxiliaryStatus !== 'issued' ? 'selected' : ''}>Chưa cấp</option><option value="issued" ${u.auxiliaryStatus === 'issued' ? 'selected' : ''}>Đã cấp</option></select>` : 'Đã đăng ký';
                 const note = isManaged ? `<input value="${orderEscape(u.note || '').replace(/"/g, '&quot;')}" maxlength="500" placeholder="Ghi chú..." onchange="saveAuxiliaryAccount('${u.uid}',null,this.value)" style="width:130px;background:#0b0e14;color:#fff;border:1px solid var(--border-color);padding:6px;">` : '—';
                 return `<tr><td><b>${i + 1}</b></td><td style="color:var(--accent-color);font-weight:bold;">${orderEscape(u.username || '')}${isManaged ? `<br><button class="btn-custom" style="padding:3px 8px;margin-top:4px;" data-username="${orderEscape(u.username || '').replace(/"/g, '&quot;')}" onclick="copyAuxiliaryText(this.dataset.username)">Sao chép</button>` : ''}</td><td>${orderEscape(u.email || '')}</td><td>${accountStatus}<br>${accountToggle}</td><td>${badge}</td><td>${issueStatus}</td><td>${note}</td><td>` +
-                    (u.uid ? '<button class="btn btn-warning btn-sm" data-username="' + orderEscape(u.username || '').replace(/"/g, '&quot;') + '" onclick="openGrantKeyModal(this.dataset.username)">🔑 Cấp Key</button> <button class="btn btn-info btn-sm" data-uid="' + orderEscape(u.uid) + '" data-username="' + orderEscape(u.username || '').replace(/"/g, '&quot;') + '" onclick="adminResetCustomerPassword(this.dataset.uid,this.dataset.username)">🔐 Đổi mật khẩu</button>' : '<span>—</span>') +
+                    (u.uid ? '<button class="btn btn-warning btn-sm" data-username="' + orderEscape(u.username || '').replace(/"/g, '&quot;') + '" onclick="openGrantKeyModal(this.dataset.username)">🔑 Cấp Key</button> ' + (activated ? '<button class="btn btn-danger btn-sm" data-username="' + orderEscape(u.username || '').replace(/"/g, '&quot;') + '" onclick="adminToggleActivation(this.dataset.username)">✖ Thu hồi Key</button> ' : '') + '<button class="btn btn-info btn-sm" data-uid="' + orderEscape(u.uid) + '" data-username="' + orderEscape(u.username || '').replace(/"/g, '&quot;') + '" onclick="adminResetCustomerPassword(this.dataset.uid,this.dataset.username)">🔐 Đổi mật khẩu</button>' : '<span>—</span>') +
                     '</td></tr>';
             }).join('');
         }
@@ -2461,8 +2461,12 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             catch (e) { showToast('Không thể sao chép.', 'warning'); }
         }
 
+        let currentUidToGrant = '';
         function openGrantKeyModal(username) {
+            const item = customerDirectoryCache.find(u => String(u.username || '').toLowerCase() === String(username || '').toLowerCase());
+            if (!item || !item.uid) { showToast('Không tìm thấy tài khoản khách hàng.', 'warning'); return; }
             currentUsernameToGrant = username;
+            currentUidToGrant = item.uid;
             document.getElementById('targetUsername').value = username;
             document.getElementById('keyDurationType').value = "m_60";
             document.getElementById('customDurationBox').style.display = "none";
@@ -2488,16 +2492,22 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 const map = {m_30:[1800000,'30 Phút'],m_60:[3600000,'1 Giờ'],h_24:[86400000,'1 Ngày'],d_7:[604800000,'7 Ngày'],d_30:[2592000000,'30 Ngày']};
                 [ms,label] = map[type] || map.m_60;
             }
-            if (!firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID) { showToast('Chỉ Admin được tạo KEY.', 'error'); return; }
+            if (!firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID) { showToast('Chỉ Admin được cấp KEY.', 'error'); return; }
+            if (!currentUidToGrant) { showToast('Chưa chọn tài khoản nhận KEY.', 'error'); return; }
+            if (!confirm('Xác nhận cấp KEY '+label+' trực tiếp cho tài khoản '+currentUsernameToGrant+'?')) return;
             try {
                 const fbUser=firebaseAuth.currentUser,token=await fbUser.getIdToken();
-                const response=await fetch('/api/admin/create-key',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({durationMs:ms,durationLabel:label})});
+                const response=await fetch('/api/customer-center',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'admin-grant-license',uid:currentUidToGrant,durationMs:ms,durationLabel:label})});
                 const data=await response.json().catch(()=>({}));
-                if(!response.ok)throw new Error(data.error||'Không tạo được KEY.');
-                $('#modalCapKey').modal('hide');await renderAdminCodes();adminLoadActivityLogs();
-                showToast('Đã tạo KEY '+data.code+' ('+label+'). Gửi mã cho khách.','success');
-                prompt('Sao chép KEY gửi cho khách:',data.code);
-            } catch (e) { showToast('Không tạo được KEY: ' + e.message, 'error'); }
+                if(!response.ok)throw new Error(data.error||'Không cấp được KEY.');
+                const item=customerDirectoryCache.find(u=>u.uid===currentUidToGrant);
+                if(item){item.keyStatus='active';item.isActivated=true;item.keyDuration=label;}
+                $('#modalCapKey').modal('hide');
+                await loadCustomerDirectory();
+                adminLoadActivityLogs();
+                showToast('Đã cấp KEY '+label+' trực tiếp cho '+currentUsernameToGrant+'.','success');
+                currentUidToGrant='';
+            } catch (e) { showToast('Không cấp được KEY: ' + e.message, 'error'); }
         }
 
         async function adminToggleActivation(username) {
