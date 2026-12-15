@@ -646,6 +646,12 @@
             color: var(--danger-color); border: 1px solid var(--danger-color);
         }
 
+        #tab-tool{position:relative}
+        .license-lock-overlay{display:none;position:absolute;inset:0;z-index:50;background:rgba(8,11,20,.96);backdrop-filter:blur(8px);align-items:center;justify-content:center;text-align:center;padding:28px;border-radius:14px}
+        .license-lock-card{max-width:520px;padding:28px;border:1px solid rgba(239,68,68,.45);border-radius:16px;background:#121827;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+        .license-lock-card h3{color:#fca5a5;margin-bottom:10px}
+        .license-lock-card p{color:#cbd5e1;margin-bottom:16px}
+
         /* TOAST NOTIFICATIONS */
         #toast-container {
             position: fixed;
@@ -1136,6 +1142,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
 
         <!-- TAB 1: TOOL GAME ANALYTICS -->
         <div id="tab-tool" class="panel">
+            <div id="license-lock-overlay" class="license-lock-overlay"><div class="license-lock-card"><div style="font-size:2.2rem">🔒</div><h3>KEY CHƯA KÍCH HOẠT HOẶC ĐÃ HẾT HẠN</h3><p id="license-lock-message">Vui lòng mua KEY mới hoặc nhập KEY hợp lệ để tiếp tục sử dụng Tool.</p><button type="button" class="btn-custom" onclick="activateTab('tab-pricing')">MUA KEY MỚI</button> <button type="button" class="btn-custom" onclick="activateTab('tab-profile')">NHẬP KEY</button></div></div>
             <div class="game-hub-head"><div><div class="game-hub-kicker">HYGANGZ ANALYTICS · GAME WORKSPACE</div><h2 class="game-hub-title">Trung tâm phân tích trò chơi</h2><p class="game-hub-subtitle">Chọn trò chơi để ghi nhận phiên và theo dõi lịch sử dữ liệu: Tài Xỉu thường, Tài Xỉu MD5 và Baccarat.</p></div><span class="game-hub-status">Khu vực nhập dữ liệu</span></div>
             <div class="game-mode-grid" role="group" aria-label="Chọn trò chơi">
                 <button type="button" class="game-mode-card active" id="mode-taixiu" onclick="setGameMode('taixiu')"><span class="game-mode-icon">🎲</span><span class="game-mode-name">Tài Xỉu thường</span><span class="game-mode-desc">Ghi nhận 3 viên xúc xắc và tổng điểm</span></button>
@@ -1302,6 +1309,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     <div style="margin-top: 15px; width: 100%;">
                         <div style="font-size: 0.85rem; color: var(--text-muted);">Trạng thái Tool Game:</div>
                         <div id="tool-status-badge" class="status-badge inactive">Chưa kích hoạt Key</div>
+                        <div id="license-countdown" style="font-size:.82rem;color:var(--text-muted);margin-top:9px;line-height:1.6">Thời hạn KEY: Chưa kích hoạt</div>
                     </div>
                 </div>
 
@@ -1843,6 +1851,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         }
         function savePortalData(portal, data, mode = currentGameMode) { localStorage.setItem('toolnet_sessions_' + portal + '_' + mode, JSON.stringify(data)); }
         function setGameMode(mode) {
+            if(!licenseIsValid()){refreshLicenseCountdown();showToast('Vui lòng kích hoạt KEY còn hạn để sử dụng Tool.','warning');return;}
             currentGameMode = mode;
             document.querySelectorAll('.game-mode-card').forEach(el => el.classList.remove('active'));
             const active = document.getElementById('mode-' + mode); if (active) active.classList.add('active');
@@ -1854,6 +1863,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             onPortalChange();
         }
         function onPortalChange() {
+            if(!licenseIsValid())return;
             const portal = document.getElementById('portal-select').value;
             document.getElementById('portal-title-display').innerText = portal + ' · ' + gameModeLabel(currentGameMode);
             document.getElementById('displayGameBadge').innerText = portal.toUpperCase() + ' · ' + gameModeLabel(currentGameMode).toUpperCase();
@@ -1874,6 +1884,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         }
         function submitAndAutoAdvance(e) {
             e.preventDefault();
+            if(!licenseIsValid()){refreshLicenseCountdown();showToast('KEY đã hết hạn hoặc chưa kích hoạt. Vui lòng mua KEY mới để sử dụng Tool.','warning');return;}
             const portal = document.getElementById('portal-select').value;
             const sessionId = document.getElementById('input-session-id').value.trim();
             if (!sessionId) return showToast('Vui lòng nhập mã phiên.', 'warning');
@@ -1895,6 +1906,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             renderSessionData(); showToast('Đã lưu kết quả ' + gameModeLabel(currentGameMode) + '.', 'success');
         }
         function generateNextPrediction(targetSession) {
+            if(!licenseIsValid())return;
             document.getElementById('nextSessionLabel').innerText = '#' + targetSession;
             const sessions = getPortalData(document.getElementById('portal-select').value, 'taixiu');
             const total = sessions.length, tai = sessions.filter(s => s.result === 'TÀI').length, xiu = sessions.filter(s => s.result === 'XỈU').length;
@@ -1905,6 +1917,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             document.getElementById('labelTai').innerText = 'Tài: ' + taiPct + '%'; document.getElementById('labelXiu').innerText = 'Xỉu: ' + xiuPct + '%';
         }
         function clearSessionHistory() {
+            if(!licenseIsValid()){refreshLicenseCountdown();showToast('KEY không còn hiệu lực. Vui lòng mua KEY mới.','warning');return;}
             const portal = document.getElementById('portal-select').value;
             if (confirm('Bạn có chắc muốn xóa lịch sử ' + gameModeLabel(currentGameMode) + ' của ' + portal + '?')) {
                 localStorage.removeItem('toolnet_sessions_' + portal + '_' + currentGameMode);
@@ -1966,6 +1979,20 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 }
             });
         }
+
+        function licenseIsValid(){return !!(currentUser&&currentUser.isAdmin)||!!(licenseData&&licenseData.status==='active'&&Number(licenseData.expiresAt)>Date.now());}
+        function formatLicenseRemaining(ms){if(ms<=0)return '00 ngày 00 giờ 00 phút 00 giây';const total=Math.floor(ms/1000),d=Math.floor(total/86400),h=Math.floor(total%86400/3600),m=Math.floor(total%3600/60),sec=total%60;return String(d).padStart(2,'0')+' ngày '+String(h).padStart(2,'0')+' giờ '+String(m).padStart(2,'0')+' phút '+String(sec).padStart(2,'0')+' giây';}
+        function refreshLicenseCountdown(){
+            const el=document.getElementById('license-countdown'),overlay=document.getElementById('license-lock-overlay');
+            const isAdmin=!!(firebaseAuth.currentUser&&firebaseAuth.currentUser.uid===ADMIN_UID);
+            const valid=isAdmin||!!(licenseData&&licenseData.status==='active'&&Number(licenseData.expiresAt)>Date.now());
+            if(el){if(isAdmin)el.textContent='ADMIN · Toàn quyền truy cập';else if(valid)el.textContent='⏳ Còn lại: '+formatLicenseRemaining(Number(licenseData.expiresAt)-Date.now())+' · Hết hạn: '+new Date(Number(licenseData.expiresAt)).toLocaleString('vi-VN');else if(licenseData&&licenseData.status==='active')el.textContent='⛔ KEY đã hết hạn · Vui lòng mua KEY mới';else el.textContent='Chưa có KEY đang hoạt động';}
+            if(overlay){overlay.style.display=valid?'none':'flex';const msg=document.getElementById('license-lock-message');if(msg)msg.textContent=licenseData&&licenseData.status==='active'?'KEY của bạn đã hết thời hạn. Hãy mua KEY mới để tiếp tục sử dụng Tool.':'Tài khoản chưa có KEY đang hoạt động. Hãy mua KEY hoặc nhập KEY hợp lệ để mở khóa Tool.';}
+            if(currentUser){currentUser.isActivated=valid;currentUser.keyDuration=valid&&!isAdmin?(licenseData.planName||''):'';}
+            const badge=document.getElementById('tool-status-badge');if(badge&&currentUser){badge.className=valid?'status-badge active':'status-badge inactive';badge.textContent=isAdmin?'✅ ADMIN · Đã kích hoạt':valid?'✅ Đã kích hoạt KEY':licenseData&&licenseData.status==='active'?'⛔ KEY đã hết hạn':'⚠️ Chưa kích hoạt KEY';}
+            if(!valid&&document.getElementById('tab-tool')?.classList.contains('active')){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById('tab-profile')?.classList.add('active');document.getElementById('btn-tab-profile')?.classList.add('active');}
+        }
+        setInterval(refreshLicenseCountdown,1000);
 
         function updateUI() {
             const container = document.getElementById('auth-header-container');
@@ -2643,6 +2670,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 const valid=!!(lic&&lic.status==='active'&&Number(lic.expiresAt)>Date.now());
                 if(currentUser){currentUser.isActivated=fbUser.uid===ADMIN_UID||valid;currentUser.keyDuration=valid?(lic.planName||''):'';}
                 updateUI();
+                refreshLicenseCountdown();
                 if(currentUser&&!valid&&fbUser.uid!==ADMIN_UID&&document.getElementById('tab-tool').classList.contains('active'))activateTab('tab-profile');
             }catch(error){if(firebaseAuth.currentUser&&firebaseAuth.currentUser.uid===fbUser.uid)showToast('Không đọc được trạng thái KEY: '+error.message,'error');}
         }
@@ -2678,7 +2706,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     openAuthModal('login');
                     return;
                 }
-                if (!currentUser.isActivated && !isAdminUser) {
+                if (!licenseIsValid() && !isAdminUser) {
                     showToast('Tài khoản chưa kích hoạt Key! Hãy nhập Key bên dưới.', 'warning');
                     activateTab('tab-profile');
                     return;
