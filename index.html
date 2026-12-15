@@ -1226,8 +1226,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                         <div style="font-size: 0.85rem; color: #a5b4fc; font-weight: 700;">📊 TỔNG QUAN DỮ LIỆU PHIÊN</div>
                         <div class="session-highlight" id="nextSessionLabel">#668224</div>
                         <div class="prediction-value tag-tai" id="predictedResult">CHƯA PHÂN TÍCH</div>
-                        <button type="button" class="btn-custom btn-full" style="margin-top:12px" onclick="analyzeNextSession()">📊 PHÂN TÍCH PHIÊN TIẾP THEO</button>
-                        <div id="prediction-status" class="field-note" style="margin-top:10px">Lưu kết quả phiên trước, sau đó bấm phân tích để chuyển sang mã phiên kế tiếp.</div>
+                        
                         <div class="progress-bar-bg">
                             <div class="bar-tai" id="barTai" style="width: 68%;"></div>
                             <div class="bar-xiu" id="barXiu" style="width: 32%;"></div>
@@ -1271,7 +1270,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                                 <div class="form-group"><label>Kết quả ván Baccarat</label><select id="baccarat-result"><option value="PLAYER">PLAYER</option><option value="BANKER">BANKER</option><option value="TIE">TIE</option></select></div>
                                 <div class="form-group"><label>Ghi chú (không bắt buộc)</label><input id="baccarat-note" type="text" maxlength="80" placeholder="Mã bàn hoặc ghi chú"></div>
                             </div>
-                            <button type="submit" class="btn-custom btn-full">✓ LƯU KẾT QUẢ PHIÊN</button>
+                            <button type="submit" class="btn-custom btn-full">✓ LƯU PHIÊN & DỰ ĐOÁN PHIÊN TIẾP THEO</button>
                         </form>
                         <div class="game-hub-note">Dữ liệu được nhập thủ công để thống kê và xem lại. Chức năng này chưa kết nối trực tiếp với máy chủ nhà cái, không xác minh dữ liệu tự động và không dự báo chắc chắn kết quả tương lai.</div>
                     </div>
@@ -1944,7 +1943,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const note=document.getElementById('noteNextSession');if(note)note.textContent=lastId+1;
             const next=document.getElementById('nextSessionLabel');if(next)next.textContent='#'+(lastId+1);
             const predictionStatus=document.getElementById('prediction-status');
-            if(predictionStatus)predictionStatus.textContent='Phiên tiếp theo: '+(lastId+1)+'. Bấm “PHÂN TÍCH PHIÊN TIẾP THEO” để xem thống kê lịch sử.';
+            if(predictionStatus)predictionStatus.textContent='Kết quả thống kê sẽ tự cập nhật sau khi lưu phiên.';
             const predictionValue=document.getElementById('predictedResult');
             if(predictionValue)predictionValue.textContent='CHƯA PHÂN TÍCH';
             const taiBarInitial=document.getElementById('barTai');if(taiBarInitial)taiBarInitial.style.width='50%';
@@ -1991,20 +1990,11 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const noteNext=document.getElementById('noteNextSession');if(noteNext)noteNext.textContent=next;
             const nextLabel=document.getElementById('nextSessionLabel');if(nextLabel)nextLabel.textContent='#'+next;
             renderSessionData();
+            // Sau khi lưu phiên thực tế, tự cập nhật phần thống kê cho mã phiên kế tiếp.
+            if(currentGameMode==='taixiu')generateNextPrediction(next);
             const predictionStatus=document.getElementById('prediction-status');
-            if(predictionStatus)predictionStatus.textContent='Đã lưu phiên '+sessionId+'. Mã phiên tiếp theo đã tự chuyển thành '+next+'. Bấm “PHÂN TÍCH PHIÊN TIẾP THEO” khi muốn xem thống kê.';
-            showToast('Đã lưu kết quả phiên '+sessionId+'. Phiên kế tiếp: '+next+'.','success');
-        }
-        function analyzeNextSession() {
-            if(!licenseIsValid()){refreshLicenseCountdown();showToast('KEY đã hết hạn hoặc chưa kích hoạt.','warning');return;}
-            if(currentGameMode!=='taixiu'){showToast('Thống kê Tài/Xỉu hiện áp dụng cho chế độ Tài Xỉu thường.','info');return;}
-            const input=document.getElementById('input-session-id');
-            const target=String(input&&input.value||'').trim();
-            if(!target){showToast('Chưa có mã phiên tiếp theo. Hãy nhập và lưu phiên trước.','warning');return;}
-            generateNextPrediction(target);
-            const status=document.getElementById('prediction-status');
-            if(status)status.textContent='Đang xem thống kê lịch sử cho phiên #'+target+'. Đây không phải kết quả chắc chắn hay xác suất thực của phiên.';
-            showToast('Đã cập nhật thống kê cho phiên tiếp theo #'+target+'.','success');
+            if(predictionStatus)predictionStatus.textContent='Đã lưu phiên '+sessionId+' và cập nhật thống kê lịch sử cho phiên #'+next+'.';
+            showToast('Đã lưu phiên '+sessionId+' và cập nhật thống kê phiên tiếp theo #'+next+'.','success');
         }
         function generateNextPrediction(targetSession) {
             if(!licenseIsValid())return;
