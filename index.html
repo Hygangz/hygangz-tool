@@ -1225,7 +1225,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     <!-- DỰ ĐOÁN PHIÊN MỚI -->
                     <div class="prediction-card">
                         <span class="game-badge" id="displayGameBadge">SUNWIN</span>
-                        <div style="font-size: 0.85rem; color: #a5b4fc; font-weight: 700;">📊 TỔNG QUAN DỮ LIỆU PHIÊN</div>
+                        <div style="font-size: 0.85rem; color: #a5b4fc; font-weight: 700;">📊 TỶ LỆ TÀI / XỈU</div>
                         <div class="session-highlight" id="nextSessionLabel">#668224</div>
                         <div class="prediction-value tag-tai" id="predictedResult">—</div>
                         
@@ -2127,17 +2127,22 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     const note = document.getElementById('noteNextSession'); if (note) note.textContent = nextId;
                 }
                 const newest = incoming.slice().sort((a,b) => Number(b.id)-Number(a.id))[0];
-                const total=incoming.length, tai=incoming.filter(x=>x.result==='TÀI').length, xiu=incoming.filter(x=>x.result==='XỈU').length;
+                const validHistory=merged.filter(x=>x.result==='TÀI'||x.result==='XỈU');
+                const total=validHistory.length, tai=validHistory.filter(x=>x.result==='TÀI').length, xiu=total-tai;
+                const recent=validHistory.slice().sort((a,b)=>(Number(String(b.id).replace(/[^0-9]/g,''))||0)-(Number(String(a.id).replace(/[^0-9]/g,''))||0)).slice(0,20);
+                const recentTai=recent.filter(x=>x.result==='TÀI').length,recentXiu=recent.length-recentTai;
+                const taiPct=total?(tai/total*100):0,xiuPct=total?(xiu/total*100):0;
+                const recentTaiPct=recent.length?(recentTai/recent.length*100):0,recentXiuPct=recent.length?(recentXiu/recent.length*100):0;
                 const elapsed=((Date.now()-analysisStartedAt)/1000).toFixed(1);
-                const summary='Đã kiểm tra '+total+' phiên hợp lệ trong '+elapsed+' giây · Tài '+tai+' ('+(total?(tai/total*100).toFixed(1):'0')+'%) · Xỉu '+xiu+' ('+(total?(xiu/total*100).toFixed(1):'0')+'%).'+(newest?' Phiên mới nhất #'+newest.id+' · '+newest.result+' · '+newest.dices+' · Tổng '+newest.sum+'.':'');
-                if (resultDisplay) resultDisplay.textContent='ĐÃ ĐỐI CHIẾU';
+                const summary='Đã tổng hợp '+total+' kết quả hợp lệ ('+elapsed+' giây). Tất cả dữ liệu: Tài '+taiPct.toFixed(1)+'%, Xỉu '+xiuPct.toFixed(1)+'%. 20 phiên gần nhất: Tài '+recentTaiPct.toFixed(1)+'%, Xỉu '+recentXiuPct.toFixed(1)+'%. Đây là thống kê mô tả, không khẳng định kết quả phiên sau.';
+                if (resultDisplay) { resultDisplay.className='prediction-value'; resultDisplay.textContent=total?'TÀI '+taiPct.toFixed(1)+'%  ·  XỈU '+xiuPct.toFixed(1)+'%':'CHƯA ĐỦ DỮ LIỆU'; }
                 if (resultBars) resultBars.style.visibility='visible';
                 if (resultLabels) resultLabels.style.visibility='visible';
-                const displayTaiBar=document.getElementById('barTai');if(displayTaiBar)displayTaiBar.style.width=(total?(tai/total*100):50)+'%';
-                const displayXiuBar=document.getElementById('barXiu');if(displayXiuBar)displayXiuBar.style.width=(total?(xiu/total*100):50)+'%';
-                const displayTaiLabel=document.getElementById('labelTai');if(displayTaiLabel)displayTaiLabel.textContent='Tài: '+(total?(tai/total*100).toFixed(1):'0')+'%';
-                const displayXiuLabel=document.getElementById('labelXiu');if(displayXiuLabel)displayXiuLabel.textContent='Xỉu: '+(total?(xiu/total*100).toFixed(1):'0')+'%';
-                setAutoAnalysisState('done','Đã hoàn tất quét và đối chiếu dữ liệu.',summary,100);
+                const displayTaiBar=document.getElementById('barTai');if(displayTaiBar)displayTaiBar.style.width=(total?taiPct:50)+'%';
+                const displayXiuBar=document.getElementById('barXiu');if(displayXiuBar)displayXiuBar.style.width=(total?xiuPct:50)+'%';
+                const displayTaiLabel=document.getElementById('labelTai');if(displayTaiLabel)displayTaiLabel.textContent='Tài: '+(total?taiPct.toFixed(1):'0')+'%';
+                const displayXiuLabel=document.getElementById('labelXiu');if(displayXiuLabel)displayXiuLabel.textContent='Xỉu: '+(total?xiuPct.toFixed(1):'0')+'%';
+                setAutoAnalysisState('done','Đã hoàn tất phân tích dữ liệu.',summary,100);
                 providerSetStatus('API đang hoạt động · Đã đồng bộ ' + incoming.length + ' phiên gần nhất' + (newest ? ' · Phiên mới nhất #' + newest.id + ' ' + newest.result + ' (' + newest.dices + ', tổng ' + newest.sum + ')' : '') + (added ? ' · +' + added + ' phiên mới.' : ' · Không có phiên mới.'));
             } catch (error) {
                 const reason=error.message||'Lỗi kết nối';
@@ -2187,14 +2192,17 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             if(!licenseIsValid())return;
             const next=document.getElementById('nextSessionLabel');if(next)next.textContent='#'+targetSession;
             const portalSelect=document.getElementById('portal-select');if(!portalSelect)return;
-            const sessions=getPortalData(portalSelect.value,'taixiu');
-            const total=sessions.length,tai=sessions.filter(s=>s.result==='TÀI').length,xiu=sessions.filter(s=>s.result==='XỈU').length;
-            const taiPct=total?Math.round(tai/total*100):0,xiuPct=total?Math.round(xiu/total*100):0;
-            const result=document.getElementById('predictedResult');if(result){result.className='prediction-value';result.textContent=total?'THỐNG KÊ LỊCH SỬ':'CHƯA ĐỦ DỮ LIỆU';result.title='Chỉ hiển thị tỷ lệ Tài/Xỉu trong dữ liệu đã công bố; không phải dự đoán phiên tiếp theo.';}
+            const sessions=getPortalData(portalSelect.value,'taixiu').filter(s=>s.result==='TÀI'||s.result==='XỈU');
+            const total=sessions.length,tai=sessions.filter(s=>s.result==='TÀI').length,xiu=total-tai;
+            const taiPct=total?Math.round(tai/total*100):0,xiuPct=total?100-taiPct:0;
+            const result=document.getElementById('predictedResult');
+            if(result){result.className='prediction-value';result.textContent=total?'TÀI '+taiPct+'%  ·  XỈU '+xiuPct+'%':'CHƯA ĐỦ DỮ LIỆU';result.title='Tỷ lệ thống kê từ các kết quả đã xác thực; không phải dự đoán chắc chắn.';}
             const taiBar=document.getElementById('barTai');if(taiBar)taiBar.style.width=(total?taiPct:50)+'%';
             const xiuBar=document.getElementById('barXiu');if(xiuBar)xiuBar.style.width=(total?xiuPct:50)+'%';
             const taiLabel=document.getElementById('labelTai');if(taiLabel)taiLabel.textContent='Tài: '+taiPct+'%';
             const xiuLabel=document.getElementById('labelXiu');if(xiuLabel)xiuLabel.textContent='Xỉu: '+xiuPct+'%';
+            const bars=document.querySelector('.prediction-card .progress-bar-bg'),labels=document.querySelector('.prediction-card .ratio-labels');
+            if(bars)bars.style.visibility='visible';if(labels)labels.style.visibility='visible';
         }
         function deleteSessionRecord(index) {
             if(!licenseIsValid()){refreshLicenseCountdown();showToast('KEY không còn hiệu lực. Vui lòng kích hoạt lại để chỉnh sửa lịch sử.','warning');return;}
