@@ -1855,92 +1855,111 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             currentGameMode = mode;
             document.querySelectorAll('.game-mode-card').forEach(el => el.classList.remove('active'));
             const active = document.getElementById('mode-' + mode); if (active) active.classList.add('active');
-            document.getElementById('entry-taixiu').hidden = mode !== 'taixiu';
-            document.getElementById('entry-md5').hidden = mode !== 'md5';
-            document.getElementById('entry-baccarat').hidden = mode !== 'baccarat';
-            document.getElementById('game-entry-title').textContent = '📥 Ghi nhận kết quả · ' + gameModeLabel(mode);
-            document.getElementById('history-mode-label').textContent = gameModeLabel(mode);
+            const entryIds = {taixiu:'entry-taixiu',md5:'entry-md5',baccarat:'entry-baccarat'};
+            Object.entries(entryIds).forEach(([key,id])=>{const el=document.getElementById(id);if(el)el.hidden=key!==mode;});
+            const title=document.getElementById('game-entry-title');if(title)title.textContent='📥 Ghi nhận kết quả · '+gameModeLabel(mode);
+            const historyLabel=document.getElementById('history-mode-label');if(historyLabel)historyLabel.textContent=gameModeLabel(mode);
             onPortalChange();
         }
         function onPortalChange() {
             if(!licenseIsValid())return;
-            const portal = document.getElementById('portal-select').value;
-            document.getElementById('portal-title-display').innerText = portal + ' · ' + gameModeLabel(currentGameMode);
-            document.getElementById('displayGameBadge').innerText = portal.toUpperCase() + ' · ' + gameModeLabel(currentGameMode).toUpperCase();
-            const sessions = getPortalData(portal);
-            let lastId = 668223;
-            if (sessions.length) { const n = parseInt(String(sessions[0].id).replace(/[^0-9]/g, ''), 10); if (!isNaN(n)) lastId = n; }
-            document.getElementById('input-session-id').value = lastId;
-            document.getElementById('noteNextSession').innerText = lastId + 1;
-            document.getElementById('nextSessionLabel').innerText = '#' + (lastId + 1);
-            if (currentGameMode === 'taixiu') generateNextPrediction(lastId + 1);
+            const portalSelect=document.getElementById('portal-select');
+            if(!portalSelect){showToast('Không tìm thấy khu vực chọn cổng game. Vui lòng tải lại trang.','error');return;}
+            const portal=portalSelect.value;
+            const title=document.getElementById('portal-title-display');if(title)title.textContent=portal+' · '+gameModeLabel(currentGameMode);
+            const badge=document.getElementById('displayGameBadge');if(badge)badge.textContent=portal.toUpperCase()+' · '+gameModeLabel(currentGameMode).toUpperCase();
+            const sessions=getPortalData(portal);
+            let lastId=668223;
+            if(sessions.length){const n=parseInt(String(sessions[0].id).replace(/[^0-9]/g,''),10);if(!isNaN(n))lastId=n;}
+            const input=document.getElementById('input-session-id');if(input)input.value=lastId;
+            const note=document.getElementById('noteNextSession');if(note)note.textContent=lastId+1;
+            const next=document.getElementById('nextSessionLabel');if(next)next.textContent='#'+(lastId+1);
+            if(currentGameMode==='taixiu')generateNextPrediction(lastId+1);
             else {
-                document.getElementById('predictedResult').className = 'prediction-value';
-                document.getElementById('predictedResult').innerText = 'CHƯA CÓ DỰ BÁO';
-                document.getElementById('barTai').style.width = '50%'; document.getElementById('barXiu').style.width = '50%';
-                document.getElementById('labelTai').innerText = 'Dữ liệu đã lưu'; document.getElementById('labelXiu').innerText = 'Không dự báo';
+                const result=document.getElementById('predictedResult');if(result){result.className='prediction-value';result.textContent='CHƯA CÓ DỰ BÁO';}
+                const taiBar=document.getElementById('barTai');if(taiBar)taiBar.style.width='50%';
+                const xiuBar=document.getElementById('barXiu');if(xiuBar)xiuBar.style.width='50%';
+                const taiLabel=document.getElementById('labelTai');if(taiLabel)taiLabel.textContent='Dữ liệu đã lưu';
+                const xiuLabel=document.getElementById('labelXiu');if(xiuLabel)xiuLabel.textContent='Không dự báo';
             }
             renderSessionData();
         }
         function submitAndAutoAdvance(e) {
-            e.preventDefault();
+            if(e&&typeof e.preventDefault==='function')e.preventDefault();
             if(!licenseIsValid()){refreshLicenseCountdown();showToast('KEY đã hết hạn hoặc chưa kích hoạt. Vui lòng mua KEY mới để sử dụng Tool.','warning');return;}
-            const portal = document.getElementById('portal-select').value;
-            const sessionId = document.getElementById('input-session-id').value.trim();
-            if (!sessionId) return showToast('Vui lòng nhập mã phiên.', 'warning');
-            const item = { portal, id: sessionId, time: new Date().toLocaleString('vi-VN'), mode: currentGameMode, sum: null };
-            if (currentGameMode === 'taixiu') {
-                const d1 = Number(document.getElementById('dice1').value), d2 = Number(document.getElementById('dice2').value), d3 = Number(document.getElementById('dice3').value);
-                item.dices = d1 + '-' + d2 + '-' + d3; item.sum = d1 + d2 + d3; item.result = item.sum >= 11 ? 'TÀI' : 'XỈU';
-            } else if (currentGameMode === 'md5') {
-                item.hash = document.getElementById('md5-hash').value.trim(); item.dices = 'MD5'; item.result = document.getElementById('md5-result').value;
-            } else {
-                item.note = document.getElementById('baccarat-note').value.trim(); item.dices = '—'; item.result = document.getElementById('baccarat-result').value;
+            const portalSelect=document.getElementById('portal-select'),sessionInput=document.getElementById('input-session-id');
+            if(!portalSelect||!sessionInput){showToast('Biểu mẫu nhập phiên chưa tải đầy đủ. Hãy tải lại trang.','error');return;}
+            const portal=portalSelect.value,sessionId=String(sessionInput.value||'').trim();
+            if(!sessionId)return showToast('Vui lòng nhập mã phiên.','warning');
+            const item={portal,id:sessionId,time:new Date().toLocaleString('vi-VN'),mode:currentGameMode,sum:null};
+            if(currentGameMode==='taixiu'){
+                const d1el=document.getElementById('dice1'),d2el=document.getElementById('dice2'),d3el=document.getElementById('dice3');
+                if(!d1el||!d2el||!d3el)return showToast('Không tìm thấy ô nhập xúc xắc. Hãy tải lại trang.','error');
+                const d1=Number(d1el.value),d2=Number(d2el.value),d3=Number(d3el.value);
+                if([d1,d2,d3].some(v=>!Number.isInteger(v)||v<1||v>6))return showToast('Mỗi viên xúc xắc phải từ 1 đến 6.','warning');
+                item.dices=d1+'-'+d2+'-'+d3;item.sum=d1+d2+d3;item.result=item.sum>=11?'TÀI':'XỈU';
+            }else if(currentGameMode==='md5'){
+                const hash=document.getElementById('md5-hash'),result=document.getElementById('md5-result');
+                if(!hash||!result)return showToast('Biểu mẫu MD5 chưa tải đầy đủ.','error');
+                item.hash=hash.value.trim();item.dices='MD5';item.result=result.value;
+            }else{
+                const note=document.getElementById('baccarat-note'),result=document.getElementById('baccarat-result');
+                if(!note||!result)return showToast('Biểu mẫu Baccarat chưa tải đầy đủ.','error');
+                item.note=note.value.trim();item.dices='—';item.result=result.value;
             }
-            const sessions = getPortalData(portal);
-            if (sessions.some(s => String(s.id) === sessionId)) return showToast('Mã phiên này đã tồn tại trong lịch sử.', 'warning');
-            sessions.unshift(item); savePortalData(portal, sessions);
-            const num = parseInt(sessionId.replace(/[^0-9]/g, ''), 10), next = isNaN(num) ? sessionId + '-next' : num + 1;
-            document.getElementById('input-session-id').value = next; document.getElementById('noteNextSession').innerText = next;
-            document.getElementById('nextSessionLabel').innerText = '#' + next;
-            renderSessionData(); showToast('Đã lưu kết quả ' + gameModeLabel(currentGameMode) + '.', 'success');
+            const sessions=getPortalData(portal);
+            if(sessions.some(s=>String(s.id)===sessionId))return showToast('Mã phiên này đã tồn tại trong lịch sử.','warning');
+            sessions.unshift(item);savePortalData(portal,sessions);
+            const num=parseInt(sessionId.replace(/[^0-9]/g,''),10),next=Number.isNaN(num)?sessionId+'-next':num+1;
+            sessionInput.value=next;
+            const noteNext=document.getElementById('noteNextSession');if(noteNext)noteNext.textContent=next;
+            const nextLabel=document.getElementById('nextSessionLabel');if(nextLabel)nextLabel.textContent='#'+next;
+            renderSessionData();showToast('Đã lưu kết quả '+gameModeLabel(currentGameMode)+'.','success');
         }
         function generateNextPrediction(targetSession) {
             if(!licenseIsValid())return;
-            document.getElementById('nextSessionLabel').innerText = '#' + targetSession;
-            const sessions = getPortalData(document.getElementById('portal-select').value, 'taixiu');
-            const total = sessions.length, tai = sessions.filter(s => s.result === 'TÀI').length, xiu = sessions.filter(s => s.result === 'XỈU').length;
-            const taiPct = total ? Math.round(tai / total * 100) : 0, xiuPct = total ? Math.round(xiu / total * 100) : 0;
-            document.getElementById('predictedResult').className = 'prediction-value';
-            document.getElementById('predictedResult').innerText = 'THỐNG KÊ LỊCH SỬ · KHÔNG DỰ ĐOÁN';
-            document.getElementById('barTai').style.width = (total ? taiPct : 50) + '%'; document.getElementById('barXiu').style.width = (total ? xiuPct : 50) + '%';
-            document.getElementById('labelTai').innerText = 'Tài: ' + taiPct + '%'; document.getElementById('labelXiu').innerText = 'Xỉu: ' + xiuPct + '%';
+            const next=document.getElementById('nextSessionLabel');if(next)next.textContent='#'+targetSession;
+            const portalSelect=document.getElementById('portal-select');if(!portalSelect)return;
+            const sessions=getPortalData(portalSelect.value,'taixiu');
+            const total=sessions.length,tai=sessions.filter(s=>s.result==='TÀI').length,xiu=sessions.filter(s=>s.result==='XỈU').length;
+            const taiPct=total?Math.round(tai/total*100):0,xiuPct=total?Math.round(xiu/total*100):0;
+            const result=document.getElementById('predictedResult');if(result){result.className='prediction-value';result.textContent='THỐNG KÊ LỊCH SỬ · KHÔNG DỰ ĐOÁN';}
+            const taiBar=document.getElementById('barTai');if(taiBar)taiBar.style.width=(total?taiPct:50)+'%';
+            const xiuBar=document.getElementById('barXiu');if(xiuBar)xiuBar.style.width=(total?xiuPct:50)+'%';
+            const taiLabel=document.getElementById('labelTai');if(taiLabel)taiLabel.textContent='Tài: '+taiPct+'%';
+            const xiuLabel=document.getElementById('labelXiu');if(xiuLabel)xiuLabel.textContent='Xỉu: '+xiuPct+'%';
         }
         function clearSessionHistory() {
             if(!licenseIsValid()){refreshLicenseCountdown();showToast('KEY không còn hiệu lực. Vui lòng mua KEY mới.','warning');return;}
-            const portal = document.getElementById('portal-select').value;
-            if (confirm('Bạn có chắc muốn xóa lịch sử ' + gameModeLabel(currentGameMode) + ' của ' + portal + '?')) {
-                localStorage.removeItem('toolnet_sessions_' + portal + '_' + currentGameMode);
-                if (currentGameMode === 'taixiu') localStorage.removeItem('toolnet_sessions_' + portal);
-                onPortalChange(); showToast('Đã xóa lịch sử trò chơi này.', 'success');
+            const portalSelect=document.getElementById('portal-select');if(!portalSelect)return;
+            const portal=portalSelect.value;
+            if(confirm('Bạn có chắc muốn xóa lịch sử '+gameModeLabel(currentGameMode)+' của '+portal+'?')){
+                localStorage.removeItem('toolnet_sessions_'+portal+'_'+currentGameMode);
+                if(currentGameMode==='taixiu')localStorage.removeItem('toolnet_sessions_'+portal);
+                onPortalChange();showToast('Đã xóa lịch sử trò chơi này.','success');
             }
         }
         function renderSessionData() {
-            const portal = document.getElementById('portal-select').value, sessions = getPortalData(portal), total = sessions.length;
-            const counts = { tai: sessions.filter(s => s.result === 'TÀI').length, xiu: sessions.filter(s => s.result === 'XỈU').length, player: sessions.filter(s => s.result === 'PLAYER').length, banker: sessions.filter(s => s.result === 'BANKER').length, tie: sessions.filter(s => s.result === 'TIE').length };
-            document.getElementById('stat-total').innerText = total;
-            document.getElementById('stat-tai').innerText = currentGameMode === 'baccarat' ? counts.player : counts.tai;
-            document.getElementById('stat-xiu').innerText = currentGameMode === 'baccarat' ? counts.banker : counts.xiu;
-            document.getElementById('stat-ratio').innerText = currentGameMode === 'baccarat' ? 'Hòa: ' + counts.tie : (total ? (counts.tai / total * 100).toFixed(1) + '% / ' + (counts.xiu / total * 100).toFixed(1) + '%' : '0% / 0%');
-            const labels = document.querySelectorAll('.stats-row .stat-card .lbl');
-            if (labels.length >= 4) { labels[1].innerText = currentGameMode === 'baccarat' ? 'PLAYER' : 'SỐ PHIÊN TÀI'; labels[2].innerText = currentGameMode === 'baccarat' ? 'BANKER' : 'SỐ PHIÊN XỈU'; labels[3].innerText = currentGameMode === 'baccarat' ? 'SỐ VÁN HÒA' : 'TỶ LỆ TÀI / XỈU'; }
-            const tbody = document.getElementById('session-history-tbody'); tbody.innerHTML = '';
-            sessions.forEach(item => {
-                const tr = document.createElement('tr'), cls = ['TÀI','PLAYER'].includes(item.result) ? 'tag-tai' : ['XỈU','BANKER'].includes(item.result) ? 'tag-xiu' : '';
-                const detail = currentGameMode === 'taixiu' ? (item.dices || '—') : currentGameMode === 'md5' ? (item.hash || 'MD5') : (item.note || '—');
-                tr.innerHTML = '<td>' + (item.portal || portal) + '</td><td><b>#' + item.id + '</b></td><td>' + detail + '</td><td><b>' + (item.sum == null ? '—' : item.sum) + '</b></td><td class="' + cls + '">' + item.result + '</td><td>' + item.time + '</td>';
-                tbody.appendChild(tr);
-            });
+            const portalSelect=document.getElementById('portal-select');if(!portalSelect)return;
+            const portal=portalSelect.value,sessions=getPortalData(portal),total=sessions.length;
+            const counts={tai:sessions.filter(s=>s.result==='TÀI').length,xiu:sessions.filter(s=>s.result==='XỈU').length,player:sessions.filter(s=>s.result==='PLAYER').length,banker:sessions.filter(s=>s.result==='BANKER').length,tie:sessions.filter(s=>s.result==='TIE').length};
+            const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value);};
+            setText('stat-total',total);
+            setText('stat-tai',currentGameMode==='baccarat'?counts.player:counts.tai);
+            setText('stat-xiu',currentGameMode==='baccarat'?counts.banker:counts.xiu);
+            setText('stat-ratio',currentGameMode==='baccarat'?'Hòa: '+counts.tie:(total?(counts.tai/total*100).toFixed(1)+'% / '+(counts.xiu/total*100).toFixed(1)+'%':'0% / 0%'));
+            const labels=document.querySelectorAll('.stats-row .stat-card .lbl');
+            if(labels.length>=4){labels[1].textContent=currentGameMode==='baccarat'?'PLAYER':'SỐ PHIÊN TÀI';labels[2].textContent=currentGameMode==='baccarat'?'BANKER':'SỐ PHIÊN XỈU';labels[3].textContent=currentGameMode==='baccarat'?'SỐ VÁN HÒA':'TỶ LỆ TÀI / XỈU';}
+            const tbody=document.getElementById('session-history-tbody');
+            if(tbody){
+                tbody.innerHTML='';
+                sessions.forEach(item=>{
+                    const tr=document.createElement('tr'),cls=['TÀI','PLAYER'].includes(item.result)?'tag-tai':['XỈU','BANKER'].includes(item.result)?'tag-xiu':'';
+                    const detail=currentGameMode==='taixiu'?(item.dices||'—'):currentGameMode==='md5'?(item.hash||'MD5'):(item.note||'—');
+                    tr.innerHTML='<td>'+(item.portal||portal)+'</td><td><b>#'+item.id+'</b></td><td>'+detail+'</td><td><b>'+(item.sum==null?'—':item.sum)+'</b></td><td class="'+cls+'">'+item.result+'</td><td>'+item.time+'</td>';
+                    tbody.appendChild(tr);
+                });
+            }
             updateChart(sessions);
         }
 
