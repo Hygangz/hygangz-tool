@@ -140,6 +140,31 @@ module.exports = async (req, res) => {
         if(!saved.exists()) fail(404,'Đơn hàng vừa biến mất khỏi dữ liệu. Vui lòng tải lại lịch sử.');
         return res.status(200).json({ok:true,order:{id,...(saved.val()||{})}});
       }
+      if(action==='admin-grant-license'){
+        if(uid!==ADMIN_UID) fail(403,'Chỉ Admin được phép cấp KEY.');
+        const targetUid=String(body.uid||'').trim();
+        const durationMs=Number(body.durationMs);
+        const durationLabel=String(body.durationLabel||'').trim().slice(0,120);
+        if(!/^[A-Za-z0-9_-]{10,128}$/.test(targetUid)||targetUid===ADMIN_UID) fail(400,'UID khách hàng không hợp lệ.');
+        if(!Number.isSafeInteger(durationMs)||durationMs<1000||durationMs>3153600000000||!durationLabel) fail(400,'Thời hạn KEY không hợp lệ.');
+        const target=await admin.auth(a).getUser(targetUid);
+        if(target.disabled) fail(409,'Tài khoản khách đang bị khóa. Hãy mở khóa trước khi cấp KEY.');
+        const profile=(await db.ref('customerProfiles/'+targetUid).get()).val()||{};
+        const license={
+          uid:targetUid,
+          username:String(profile.username||target.displayName||(target.email||'').split('@')[0]||'Khách hàng').slice(0,64),
+          keyCode:'ADMIN-'+crypto.randomBytes(5).toString('hex').toUpperCase(),
+          planName:durationLabel,
+          activatedAt:now,
+          expiresAt:now+durationMs,
+          status:'active',
+          source:'admin_grant',
+          grantedBy:ADMIN_UID
+        };
+        await db.ref('licenses/'+targetUid).set(license);
+        await db.ref('activityLogs').push({type:'license_granted',uid:targetUid,username:license.username,durationMs,durationLabel,actorUid:ADMIN_UID,actorName:'HYGANGZ',createdAt:now});
+        return res.status(200).json({ok:true,license});
+      }
       if(action==='admin-revoke-license'){
         if(uid!==ADMIN_UID) fail(403,'Chỉ Admin được phép thu hồi KEY.');
         const targetUid=String(body.uid||'').trim();
