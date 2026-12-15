@@ -2521,8 +2521,10 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 const data=await response.json().catch(()=>({}));
                 if(!response.ok)throw new Error(data.error||'Không thể thu hồi KEY.');
                 item.keyStatus='inactive';item.isActivated=false;renderCustomerUsersTable();
-                showToast('Đã thu hồi quyền sử dụng của '+username+'.','success');
-            }catch(e){showToast('Không cập nhật được trạng thái: '+e.message,'error');}
+                await loadCustomerDirectory();
+                adminLoadActivityLogs();
+                showToast(data.alreadyInactive?'Tài khoản '+username+' không còn KEY hoạt động.':'Đã thu hồi quyền sử dụng của '+username+'.','success');
+            }catch(e){showToast('Không thu hồi được KEY: '+e.message,'error');}
         }
 
         function adminResetPassword(username) {
