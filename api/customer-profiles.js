@@ -3,18 +3,21 @@ const ADMIN_UID = 'm6KaCB6Ig6ciaRRKVz1h9WMTPPD3';
 function app() {
   if (admin.apps.length) return admin.app();
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  if (!raw) throw new Error('Thiếu FIREBASE_SERVICE_ACCOUNT_JSON.');
+  if (!raw) throw new Error('Thiếu cấu hình máy chủ.');
   return admin.initializeApp({
     credential: admin.credential.cert(JSON.parse(raw)),
     databaseURL: process.env.FIREBASE_DATABASE_URL || 'https://hygangz-tool-default-rtdb.asia-southeast1.firebasedatabase.app'
   });
 }
 async function identity(req) {
-  const a = app();
-  const h = req.headers.authorization || '';
+  const a = app(), h = req.headers.authorization || '';
   if (!h.startsWith('Bearer ')) { const e = new Error('Cần đăng nhập.'); e.status = 401; throw e; }
   const decoded = await admin.auth(a).verifyIdToken(h.slice(7));
   return { a, decoded };
+}
+function fail(status,message){const e=new Error(message);e.status=status;throw e;}
+function normalizeName(value){
+  return String(value||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi');
 }
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -24,30 +27,51 @@ module.exports = async (req, res) => {
     if (req.method === 'POST') {
       const body = req.body || {};
       const user = await auth.getUser(decoded.uid);
-      const username = String(body.username || user.displayName || user.email.split('@')[0]).trim().slice(0, 64);
-      const record = { uid: user.uid, username, email: user.email || '', createdAt: Number(body.createdAt) || Date.now(), source: body.source === 'auxiliary' ? 'auxiliary' : 'registration', updatedAt: Date.now() };
-      await db.ref('customerProfiles/' + user.uid).update(record);
-      return res.status(200).json({ ok: true, profile: record });
+      const username = String(body.username || user.displayName || (user.email || '').split('@')[0]).normalize('NFKC').trim().replace(/\s+/g,' ').slice(0,64);
+      if (!username || username.length < 3) fail(400,'Tên đăng nhập phải có ít nhất 3 ký tự.');
+      if (normalizeName(username) === normalizeName('HYGANGZ')) fail(409,'Tên đăng nhập này đã được sử dụng. Vui lòng chọn tên khác.');
+      const source = body.source === 'auxiliary' ? 'auxiliary' : body.source === 'login' ? 'login' : 'registration';
+      const profileRef = db.ref('customerProfiles/' + user.uid);
+      const existingProfile = (await profileRef.get()).val() || {};
+      if (source === 'registration' && !existingProfile.username) {
+        const [profilesSnap, auxSnap] = await Promise.all([
+          db.ref('customerProfiles').get(),
+          db.ref('auxiliaryAccounts').get()
+        ]);
+        const profiles = profilesSnap.val() || {}, auxiliary = auxSnap.val() || {};
+        const duplicateProfile = Object.entries(profiles).some(([uid,p]) => uid !== user.uid && normalizeName(p && p.username) === normalizeName(username));
+        const duplicateAux = Object.values(auxiliary).some(p => normalizeName(p && p.username) === normalizeName(username));
+        if (duplicateProfile || duplicateAux) fail(409,'Tên đăng nhập "' + username + '" đã có người sử dụng. Vui lòng đặt tên khác nhé!');
+        const indexRef = db.ref('usernameIndex/' + encodeURIComponent(normalizeName(username)).replace(/\./g,'%2E'));
+        const claim = await indexRef.transaction(current => {
+          if (current && current.uid !== user.uid) return;
+          return { uid:user.uid, username, createdAt:Date.now() };
+        }, undefined, false);
+        if (!claim.committed) fail(409,'Tên đăng nhập "' + username + '" đã có người sử dụng. Vui lòng đặt tên khác nhé!');
+      } else if (existingProfile.username && normalizeName(existingProfile.username) !== normalizeName(username) && source === 'registration') {
+        fail(409,'Tài khoản này đã có tên đăng nhập. Vui lòng đăng nhập lại.');
+      }
+      const record = { uid:user.uid, username, email:user.email||'', createdAt:Number(existingProfile.createdAt)||Date.now(), source:source==='auxiliary'?'auxiliary':'registration', updatedAt:Date.now() };
+      await profileRef.update(record);
+      return res.status(200).json({ok:true,profile:record});
     }
     if (req.method === 'GET') {
-      if (decoded.uid !== ADMIN_UID) { const e = new Error('Không có quyền quản trị.'); e.status = 403; throw e; }
-      const [profilesSnap, auxSnap, licensesSnap] = await Promise.all([db.ref('customerProfiles').once('value'), db.ref('auxiliaryAccounts').once('value'), db.ref('licenses').once('value')]);
-      const profiles = profilesSnap.val() || {}, auxiliary = auxSnap.val() || {}, licenses = licensesSnap.val() || {};
-      const users = [];
+      if (decoded.uid !== ADMIN_UID) fail(403,'Không có quyền quản trị.');
+      const [profilesSnap, auxSnap, licensesSnap] = await Promise.all([db.ref('customerProfiles').get(), db.ref('auxiliaryAccounts').get(), db.ref('licenses').get()]);
+      const profiles=profilesSnap.val()||{}, auxiliary=auxSnap.val()||{}, licenses=licensesSnap.val()||{}, users=[];
       let pageToken;
       do {
-        const page = await auth.listUsers(1000, pageToken);
-        for (const u of page.users) {
-          if (u.uid === ADMIN_UID) continue;
-          const p = profiles[u.uid] || {};
-          const ax = auxiliary[u.uid] || {};
-          users.push({ uid: u.uid, username: p.username || u.displayName || ax.username || (u.email || '').split('@')[0], email: u.email || p.email || '', disabled: !!u.disabled, source: ax.username ? 'auxiliary' : (p.source || 'registration'), auxiliaryStatus: ax.status || '', keyStatus: licenses[u.uid] && licenses[u.uid].status === 'active' && Number(licenses[u.uid].expiresAt) > Date.now() ? 'active' : 'inactive', keyDuration: licenses[u.uid] && licenses[u.uid].planName || '', note: ax.note || '', createdAt: p.createdAt || u.metadata.creationTime || '' });
+        const page=await auth.listUsers(1000,pageToken);
+        for(const u of page.users){
+          if(u.uid===ADMIN_UID)continue;
+          const p=profiles[u.uid]||{}, ax=auxiliary[u.uid]||{};
+          users.push({uid:u.uid,username:p.username||u.displayName||ax.username||(u.email||'').split('@')[0],email:u.email||p.email||'',disabled:!!u.disabled,source:ax.username?'auxiliary':(p.source||'registration'),auxiliaryStatus:ax.status||'',keyStatus:licenses[u.uid]&&licenses[u.uid].status==='active'&&Number(licenses[u.uid].expiresAt)>Date.now()?'active':'inactive',keyDuration:licenses[u.uid]&&licenses[u.uid].planName||'',note:ax.note||'',createdAt:p.createdAt||u.metadata.creationTime||''});
         }
-        pageToken = page.pageToken;
-      } while (pageToken);
-      return res.status(200).json({ users });
+        pageToken=page.pageToken;
+      }while(pageToken);
+      return res.status(200).json({users});
     }
-    res.setHeader('Allow', 'GET, POST');
-    return res.status(405).json({ error: 'Method not allowed.' });
-  } catch (e) { return res.status(e.status || 500).json({ error: e.message || 'Server error.' }); }
+    res.setHeader('Allow','GET, POST');
+    return res.status(405).json({error:'Method not allowed.'});
+  }catch(e){return res.status(e.status||500).json({error:e.message||'Server error.'});}
 };
