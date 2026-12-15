@@ -1237,6 +1237,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                         </div>
                     </div>
 
+                    <!-- TOOL THỦ CÔNG: mặc định ẩn, Admin có thể bật lại -->
+                    <div id="manual-entry-section" style="display:none;">
                     <!-- FORM NHẬP KẾT QUẢ -->
                     <div class="profile-section-box">
                         <h3 id="game-entry-title" style="color: var(--accent-color); margin-bottom: 15px; font-size: 1.1rem;">📥 Ghi nhận kết quả · Tài Xỉu thường</h3>
@@ -1274,6 +1276,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                         </form>
                         <div id="provider-sync-status" class="game-hub-note" style="border-left:3px solid var(--accent-color);">Đang chờ kết nối dữ liệu phiên thực tế...</div>
                     </div>
+                    </div><!-- /manual-entry-section -->
 
                     <div class="profile-section-box">
                         <h4 style="color: var(--text-muted); margin-bottom: 10px;">Thao tác dữ liệu</h4>
@@ -1482,6 +1485,16 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         <!-- TAB 4: CẤU HÌNH ADMIN & KEY & YOUTUBE PLAYER -->
         <div id="tab-admin" class="panel">
             <h2 class="panel-title">⚙️ Cấu Hình Hệ Thống & Quản Lý Key (HYGANGZ)</h2>
+
+            <div class="profile-section-box" style="border:1px solid var(--warning-color);">
+                <h4 style="color:var(--warning-color);margin-bottom:8px;">🧰 HIỂN THỊ TOOL THỦ CÔNG</h4>
+                <p style="font-size:.85rem;color:var(--text-muted);">Mặc định đang ẩn phần nhập kết quả thủ công khỏi khách hàng. Admin có thể bật lại khi cần.</p>
+                <label style="display:flex;align-items:center;gap:10px;margin:12px 0;">
+                    <input type="checkbox" id="admin-manual-tool-visible"> Cho phép khách hàng xem phần tool thủ công
+                </label>
+                <button type="button" class="btn-custom" onclick="adminSaveManualToolVisibility()">💾 LƯU TRẠNG THÁI HIỂN THỊ</button>
+                <span id="admin-manual-tool-status" style="display:block;margin-top:8px;color:var(--text-muted);font-size:.82rem;">Đang tải cấu hình...</span>
+            </div>
 
 <div class="profile-section-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><h4 style="color:var(--warning-color);margin:0;">🧾 ĐƠN HÀNG CHỜ DUYỆT</h4><button class="btn-custom" type="button" onclick="listenForAdminOrders()">↻ Làm mới</button></div><p style="font-size:.85rem;color:var(--text-muted);margin-top:8px;">Các đơn khách đã báo chuyển khoản được đưa lên đầu. Chỉ duyệt sau khi kiểm tra tiền thực tế vào MB Bank.</p><input id="admin-order-search" type="search" placeholder="🔎 Lọc theo mã đơn, khách, email, gói KEY..." oninput="filterAdminOrderRows()" style="width:100%;max-width:480px;margin:8px 0 12px;padding:11px;border-radius:9px;border:1px solid var(--border-color);background:#0b0e14;color:#fff;"><div style="overflow-x:auto;"><table class="data-table" style="min-width:1100px"><thead><tr><th>Mã đơn</th><th>Khách hàng / Email</th><th>Gói</th><th>Số tiền</th><th>Thời điểm tạo</th><th>Hạn thanh toán</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="admin-orders-tbody"><tr><td colspan="8">Đang tải...</td></tr></tbody></table></div><div id="admin-order-summary" style="margin-top:10px;color:var(--text-muted);font-size:.85rem;"></div></div>
             <div class="profile-section-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><h4 style="color:#c4b5fd;margin:0;">🗂️ LỊCH SỬ ĐƠN HÀNG</h4><button class="btn-custom" type="button" onclick="loadAdminOrderHistory()">↻ Làm mới lịch sử</button></div><p style="font-size:.85rem;color:var(--text-muted);margin-top:8px;">Theo dõi toàn bộ đơn gần đây: thời gian tạo, thời điểm Admin xử lý và trạng thái cuối cùng.</p><input id="admin-order-history-search" type="search" placeholder="🔎 Tìm mã đơn, tên khách, email, gói..." oninput="filterAdminOrderHistory()" style="width:100%;max-width:480px;margin:8px 0 12px;padding:11px;border-radius:9px;border:1px solid var(--border-color);background:#0b0e14;color:#fff;"><div style="overflow-x:auto;"><table class="data-table" style="min-width:1200px"><thead><tr><th>Mã đơn</th><th>Khách hàng / Email</th><th>Gói</th><th>Số tiền</th><th>Ngày tạo</th><th>Hạn thanh toán</th><th>Thời điểm xử lý</th><th>Trạng thái</th></tr></thead><tbody id="admin-order-history-tbody"><tr><td colspan="8">Đang tải lịch sử...</td></tr></tbody></table></div></div>
@@ -1957,6 +1970,49 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 const xiuLabel=document.getElementById('labelXiu');if(xiuLabel)xiuLabel.textContent='Không dự báo';
             }
         }
+        // Cấu hình hiển thị tool thủ công do Admin điều khiển trên máy chủ.
+        let manualToolVisible = false;
+        function applyManualToolVisibility(visible) {
+            manualToolVisible = visible === true;
+            const section = document.getElementById('manual-entry-section');
+            if (section) section.style.display = manualToolVisible ? '' : 'none';
+            const toggle = document.getElementById('admin-manual-tool-visible');
+            if (toggle && document.activeElement !== toggle) toggle.checked = manualToolVisible;
+            const status = document.getElementById('admin-manual-tool-status');
+            if (status) status.textContent = manualToolVisible ? 'Đang bật: khách hàng có thể xem tool thủ công.' : 'Đang ẩn: khách hàng không nhìn thấy phần nhập kết quả thủ công.';
+        }
+        async function loadManualToolVisibility() {
+            try {
+                const response = await fetch('/api/tool-settings?ts=' + Date.now(), {cache:'no-store'});
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Không tải được cấu hình.');
+                applyManualToolVisibility(data.manualToolVisible === true);
+            } catch (error) {
+                // Giữ mặc định ẩn nếu không đọc được cấu hình.
+                applyManualToolVisibility(false);
+                console.warn('Manual tool visibility:', error);
+            }
+        }
+        async function adminSaveManualToolVisibility() {
+            const user = firebaseAuth.currentUser;
+            if (!user || user.uid !== ADMIN_UID) { showToast('Chỉ Admin mới được thay đổi cấu hình này.', 'error'); return; }
+            const visible = document.getElementById('admin-manual-tool-visible').checked;
+            try {
+                const token = await user.getIdToken();
+                const response = await fetch('/api/admin/system-status', {
+                    method:'POST',
+                    headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+                    body:JSON.stringify({manualToolVisibleOnly:true,manualToolVisible:visible})
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Không lưu được cấu hình.');
+                applyManualToolVisibility(visible);
+                showToast(visible ? 'Đã bật phần tool thủ công cho khách hàng.' : 'Đã ẩn phần tool thủ công khỏi khách hàng.', 'success');
+            } catch (error) {
+                showToast('Không lưu được cấu hình: '+error.message, 'error');
+            }
+        }
+
         // Đồng bộ kết quả Tài Xỉu thực tế từ API nhà cung cấp qua máy chủ Render.
         let providerSyncBusy = false;
         function providerSetStatus(message, isError = false) {
@@ -2925,7 +2981,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 refreshCustomerCenter();
             }
             if(tabId==='tab-admin'&&firebaseAuth.currentUser?.uid===ADMIN_UID){
-                listenForAdminOrders(true);loadAdminOrderHistory();renderAdminCodes();adminLoadActivityLogs();
+                listenForAdminOrders(true);loadAdminOrderHistory();renderAdminCodes();adminLoadActivityLogs();loadManualToolVisibility();
             }
             if(tabId==='tab-user-manager'&&firebaseAuth.currentUser?.uid===ADMIN_UID){
                 adminLoadAuxiliaryAccounts();
@@ -3017,6 +3073,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             }
         }
         loadPublicMemberCount();
+        loadManualToolVisibility();
+        setInterval(loadManualToolVisibility, 10000);
 
         async function loadPaidKeyLeaderboard() {
             const box = document.getElementById('paid-key-leaderboard');
