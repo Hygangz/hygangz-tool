@@ -1993,6 +1993,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             if(!valid&&document.getElementById('tab-tool')?.classList.contains('active')){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById('tab-profile')?.classList.add('active');document.getElementById('btn-tab-profile')?.classList.add('active');}
         }
         setInterval(refreshLicenseCountdown,1000);
+        // Đồng bộ trạng thái KEY từ máy chủ định kỳ để khách thấy ngay khi Admin duyệt/thu hồi.
+        setInterval(()=>{const u=firebaseAuth.currentUser;if(u&&u.uid!==ADMIN_UID)loadCurrentLicense(u);},15000);
 
         function updateUI() {
             const container = document.getElementById('auth-header-container');
