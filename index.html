@@ -2063,6 +2063,12 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             if (toolPanel && !toolPanel.classList.contains('active')) return;
             providerSyncBusy = true;
             const analysisStartedAt = Date.now();
+            const resultDisplay = document.getElementById('predictedResult');
+            if (resultDisplay) { resultDisplay.className='prediction-value'; resultDisplay.textContent='ĐANG PHÂN TÍCH...'; }
+            const resultBars = document.querySelector('.prediction-card .progress-bar-bg');
+            const resultLabels = document.querySelector('.prediction-card .ratio-labels');
+            if (resultBars) resultBars.style.visibility='hidden';
+            if (resultLabels) resultLabels.style.visibility='hidden';
             setAutoAnalysisState('loading','Đang kết nối nhà cung cấp và lấy dữ liệu phiên mới nhất...','Đang gửi yêu cầu tới nguồn dữ liệu thực tế.',18);
             try {
                 const response = await fetch('/api/provider-results?ts=' + Date.now(), { cache: 'no-store' });
@@ -2080,6 +2086,9 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 if (isNewSession) {
                     const waitMs = 20000 + Math.floor(Math.random() * 20001);
                     const waitSeconds = Math.round(waitMs / 1000);
+                    if (resultDisplay) resultDisplay.textContent='ĐANG PHÂN TÍCH...';
+                    if (resultBars) resultBars.style.visibility='hidden';
+                    if (resultLabels) resultLabels.style.visibility='hidden';
                     setAutoAnalysisState('loading','Đã phát hiện mã phiên mới #' + currentSessionId + '. Đang chờ ' + waitSeconds + ' giây trước khi đối chiếu...','Đang đợi dữ liệu ổn định từ API nhà cung cấp.',25);
                     await new Promise(resolve => setTimeout(resolve, waitMs));
                 }
@@ -2121,6 +2130,13 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 const total=incoming.length, tai=incoming.filter(x=>x.result==='TÀI').length, xiu=incoming.filter(x=>x.result==='XỈU').length;
                 const elapsed=((Date.now()-analysisStartedAt)/1000).toFixed(1);
                 const summary='Đã kiểm tra '+total+' phiên hợp lệ trong '+elapsed+' giây · Tài '+tai+' ('+(total?(tai/total*100).toFixed(1):'0')+'%) · Xỉu '+xiu+' ('+(total?(xiu/total*100).toFixed(1):'0')+'%).'+(newest?' Phiên mới nhất #'+newest.id+' · '+newest.result+' · '+newest.dices+' · Tổng '+newest.sum+'.':'');
+                if (resultDisplay) resultDisplay.textContent='ĐÃ ĐỐI CHIẾU';
+                if (resultBars) resultBars.style.visibility='visible';
+                if (resultLabels) resultLabels.style.visibility='visible';
+                const displayTaiBar=document.getElementById('barTai');if(displayTaiBar)displayTaiBar.style.width+(total?(tai/total*100):50)+'%';
+                const displayXiuBar=document.getElementById('barXiu');if(displayXiuBar)displayXiuBar.style.width=(total?(xiu/total*100):50)+'%';
+                const displayTaiLabel=document.getElementById('labelTai');if(displayTaiLabel)displayTaiLabel.textContent='Tài: '+(total?(tai/total*100).toFixed(1):'0')+'%';
+                const displayXiuLabel=document.getElementById('labelXiu');if(displayXiuLabel)displayXiuLabel.textContent='Xỉu: '+(total?(xiu/total*100).toFixed(1):'0')+'%';
                 setAutoAnalysisState('done','Đã hoàn tất quét và đối chiếu dữ liệu.',summary,100);
                 providerSetStatus('API đang hoạt động · Đã đồng bộ ' + incoming.length + ' phiên gần nhất' + (newest ? ' · Phiên mới nhất #' + newest.id + ' ' + newest.result + ' (' + newest.dices + ', tổng ' + newest.sum + ')' : '') + (added ? ' · +' + added + ' phiên mới.' : ' · Không có phiên mới.'));
             } catch (error) {
@@ -2174,7 +2190,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const sessions=getPortalData(portalSelect.value,'taixiu');
             const total=sessions.length,tai=sessions.filter(s=>s.result==='TÀI').length,xiu=sessions.filter(s=>s.result==='XỈU').length;
             const taiPct=total?Math.round(tai/total*100):0,xiuPct=total?Math.round(xiu/total*100):0;
-            const result=document.getElementById('predictedResult');if(result){result.className='prediction-value';result.textContent=total?(taiPct>=xiuPct?'TÀI':'XỈU')+' · '+Math.max(taiPct,xiuPct)+'%':'CHƯA ĐỦ DỮ LIỆU';result.title='Tỷ lệ xuất hiện trong lịch sử đã lưu, không phải xác suất dự báo phiên tiếp theo.';}
+            const result=document.getElementById('predictedResult');if(result){result.className='prediction-value';result.textContent=total?'THỐNG KÊ LỊCH SỬ':'CHƯA ĐỦ DỮ LIỆU';result.title='Chỉ hiển thị tỷ lệ Tài/Xỉu trong dữ liệu đã công bố; không phải dự đoán phiên tiếp theo.';}
             const taiBar=document.getElementById('barTai');if(taiBar)taiBar.style.width=(total?taiPct:50)+'%';
             const xiuBar=document.getElementById('barXiu');if(xiuBar)xiuBar.style.width=(total?xiuPct:50)+'%';
             const taiLabel=document.getElementById('labelTai');if(taiLabel)taiLabel.textContent='Tài: '+taiPct+'%';
