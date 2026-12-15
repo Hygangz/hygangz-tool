@@ -1,42 +1,138 @@
 const admin = require('firebase-admin');
+const crypto = require('crypto');
 const ADMIN_UID = 'm6KaCB6Ig6ciaRRKVz1h9WMTPPD3';
+const PLANS = {
+  day1:{name:'KEY 1 NGÀY',days:1,amount:50000},
+  day3:{name:'KEY 3 NGÀY',days:3,amount:100000},
+  day7:{name:'KEY 7 NGÀY',days:7,amount:200000},
+  day15:{name:'KEY 15 NGÀY',days:15,amount:350000},
+  day30:{name:'KEY 30 NGÀY',days:30,amount:500000},
+  day45:{name:'KEY 45 NGÀY VIP',days:45,amount:700000},
+  day60:{name:'KEY 60 NGÀY',days:60,amount:850000}
+};
 function app() {
   if (admin.apps.length) return admin.app();
-  const raw=process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  if(!raw)throw new Error('Missing Firebase service account.');
-  return admin.initializeApp({credential:admin.credential.cert(JSON.parse(raw)),databaseURL:process.env.FIREBASE_DATABASE_URL||'https://hygangz-tool-default-rtdb.asia-southeast1.firebasedatabase.app'});
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw) throw new Error('Missing Firebase service account.');
+  return admin.initializeApp({
+    credential: admin.credential.cert(JSON.parse(raw)),
+    databaseURL: process.env.FIREBASE_DATABASE_URL || 'https://hygangz-tool-default-rtdb.asia-southeast1.firebasedatabase.app'
+  });
 }
-module.exports=async(req,res)=>{
-  res.setHeader('Cache-Control','no-store');
-  if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Method not allowed.'});}
-  try{
-    const a=app(),h=req.headers.authorization||'',token=h.startsWith('Bearer ')?h.slice(7):'';
-    if(!token)return res.status(401).json({error:'Login required.'});
-    const user=await admin.auth(a).verifyIdToken(token),db=admin.database(a);
-    const uid=user.uid;
-    const [ordersSnap,licenseSnap,maintenanceSnap,versionSnap]=await Promise.all([
-      db.ref('orders').orderByChild('uid').equalTo(uid).limitToLast(30).get(),
-      db.ref('licenses/'+uid).get(),
-      db.ref('system/maintenance').get(),
-      db.ref('system/version').get()
-    ]);
-    const notices=[];
-    ordersSnap.forEach(child=>{
-      const o=child.val()||{};
-      if(o.status==='approved')notices.push({id:'order-'+child.key,type:'success',title:'Đơn hàng đã được duyệt',message:'Đơn '+(o.orderCode||child.key)+' · '+(o.planName||'KEY')+' đã được duyệt và kích hoạt.',createdAt:Number(o.reviewedAt||o.createdAt)||Date.now()});
-      else if(o.status==='cancelled')notices.push({id:'order-'+child.key,type:'warning',title:'Đơn hàng đã bị hủy',message:'Đơn '+(o.orderCode||child.key)+' đã bị hủy. Liên hệ Admin nếu cần hỗ trợ.',createdAt:Number(o.reviewedAt||o.createdAt)||Date.now()});
-    });
-    const license=licenseSnap.val()||null, now=Date.now();
-    if(license && license.status==='active'){
-      const remaining=Number(license.expiresAt)-now;
-      if(remaining>0 && remaining<=86400000)notices.push({id:'license-expiry-'+license.expiresAt,type:'warning',title:'KEY sắp hết hạn',message:'KEY '+(license.planName||'của bạn')+' còn '+Math.max(1,Math.ceil(remaining/3600000))+' giờ sử dụng.',createdAt:now});
-      if(remaining<=0)notices.push({id:'license-expired-'+license.expiresAt,type:'danger',title:'KEY đã hết hạn',message:'Thời hạn KEY đã kết thúc. Vui lòng liên hệ Admin nếu muốn gia hạn.',createdAt:now});
+function fail(status, message) { const e = new Error(message); e.status = status; throw e; }
+async function identity(req) {
+  const a = app(), h = req.headers.authorization || '';
+  const token = h.startsWith('Bearer ') ? h.slice(7) : '';
+  if (!token) fail(401, 'Vui lòng đăng nhập.');
+  const user = await admin.auth(a).verifyIdToken(token);
+  return { a, user, db: admin.database(a) };
+}
+function orderSafe(id) { return /^[A-Za-z0-9_-]{8,128}$/.test(String(id || '')); }
+module.exports = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const { a, user, db } = await identity(req);
+    const uid = user.uid;
+    if (req.method === 'GET') {
+      const action = String((req.query && req.query.action) || 'center');
+      if (action === 'orders') {
+        const snap = await db.ref('orders').orderByChild('uid').equalTo(uid).limitToLast(100).get();
+        const orders = [];
+        snap.forEach(c => orders.push({ id:c.key, ...(c.val() || {}) }));
+        orders.sort((x,y) => Number(y.createdAt||0)-Number(x.createdAt||0));
+        return res.status(200).json({ ok:true, orders });
+      }
+      if (action === 'admin-orders' || action === 'admin-keys') {
+        if (uid !== ADMIN_UID) fail(403, 'Chỉ Admin được phép xem dữ liệu này.');
+        if (action === 'admin-orders') {
+          const snap = await db.ref('orders').limitToLast(300).get();
+          const orders = [];
+          snap.forEach(c => { const o=c.val()||{}; if(['pending','transfer_reported'].includes(o.status)) orders.push({id:c.key,...o}); });
+          orders.sort((x,y)=>Number(y.createdAt||0)-Number(x.createdAt||0));
+          return res.status(200).json({ok:true,orders});
+        }
+        const snap = await db.ref('keys').get(), keys=[];
+        snap.forEach(c=>keys.push({code:c.key,...(c.val()||{})}));
+        keys.sort((x,y)=>Number(y.createdAt||0)-Number(x.createdAt||0));
+        return res.status(200).json({ok:true,keys});
+      }
+      if (action !== 'center') fail(400, 'Yêu cầu không hợp lệ.');
+      const [ordersSnap, licenseSnap, maintenanceSnap, versionSnap] = await Promise.all([
+        db.ref('orders').orderByChild('uid').equalTo(uid).limitToLast(30).get(),
+        db.ref('licenses/'+uid).get(),
+        db.ref('system/maintenance').get(),
+        db.ref('system/version').get()
+      ]);
+      const notices=[];
+      ordersSnap.forEach(child=>{
+        const o=child.val()||{};
+        if(o.status==='approved') notices.push({id:'order-'+child.key,type:'success',title:'Đơn hàng đã được duyệt',message:'Đơn '+(o.orderCode||child.key)+' · '+(o.planName||'KEY')+' đã được duyệt và kích hoạt.',createdAt:Number(o.reviewedAt||o.createdAt)||Date.now()});
+        else if(o.status==='cancelled') notices.push({id:'order-'+child.key,type:'warning',title:'Đơn hàng đã bị hủy',message:'Đơn '+(o.orderCode||child.key)+' đã bị hủy. Liên hệ Admin nếu cần hỗ trợ.',createdAt:Number(o.reviewedAt||o.createdAt)||Date.now()});
+      });
+      const license=licenseSnap.val()||null, now=Date.now();
+      if(license && license.status==='active'){
+        const remaining=Number(license.expiresAt)-now;
+        if(remaining>0 && remaining<=86400000) notices.push({id:'license-expiry-'+license.expiresAt,type:'warning',title:'KEY sắp hết hạn',message:'KEY '+(license.planName||'của bạn')+' còn '+Math.max(1,Math.ceil(remaining/3600000))+' giờ sử dụng.',createdAt:now});
+        if(remaining<=0) notices.push({id:'license-expired-'+license.expiresAt,type:'danger',title:'KEY đã hết hạn',message:'Thời hạn KEY đã kết thúc. Vui lòng liên hệ Admin nếu muốn gia hạn.',createdAt:now});
+      }
+      const maintenance=maintenanceSnap.val()||{enabled:false,message:''};
+      const version=versionSnap.val()||{current:'1.0',message:''};
+      if(maintenance.enabled) notices.push({id:'maintenance-'+(maintenance.updatedAt||'active'),type:'warning',title:'Thông báo bảo trì',message:String(maintenance.message||'Hệ thống đang bảo trì.'),createdAt:Number(maintenance.updatedAt)||now});
+      if(version.message) notices.push({id:'version-'+(version.updatedAt||version.current),type:'info',title:'Cập nhật phiên bản '+String(version.current||''),message:String(version.message),createdAt:Number(version.updatedAt)||now});
+      notices.sort((x,y)=>y.createdAt-x.createdAt);
+      return res.status(200).json({ok:true,notices,license,maintenance,version,serverTime:now});
     }
-    const maintenance=maintenanceSnap.val()||{enabled:false,message:''};
-    const version=versionSnap.val()||{current:'1.0',message:''};
-    if(maintenance.enabled)notices.push({id:'maintenance-'+(maintenance.updatedAt||'active'),type:'warning',title:'Thông báo bảo trì',message:String(maintenance.message||'Hệ thống đang bảo trì.') ,createdAt:Number(maintenance.updatedAt)||now});
-    if(version.message)notices.push({id:'version-'+(version.updatedAt||version.current),type:'info',title:'Cập nhật phiên bản '+String(version.current||''),message:String(version.message),createdAt:Number(version.updatedAt)||now});
-    notices.sort((x,y)=>y.createdAt-x.createdAt);
-    return res.status(200).json({ok:true,notices,license,maintenance,version,serverTime:now});
-  }catch(e){return res.status(e.code==='auth/id-token-expired'?401:500).json({error:e.message||'Không thể tải trung tâm thông báo.'});}
+    if (req.method === 'POST') {
+      const body=req.body||{}, action=String(body.action||''), now=Date.now();
+      if(action==='create-order'){
+        const plan=PLANS[String(body.planId||'')];
+        if(!plan) fail(400,'Gói KEY không hợp lệ.');
+        const profile=(await db.ref('customerProfiles/'+uid).get()).val()||{};
+        const orderCode='HG'+now.toString().slice(-8)+crypto.randomBytes(2).toString('hex').toUpperCase();
+        const ref=db.ref('orders').push();
+        const order={uid,email:user.email||'',username:String(profile.username||user.name||(user.email||'').split('@')[0]||'Khách hàng').slice(0,64),planId:String(body.planId),planName:plan.name,days:plan.days,amount:plan.amount,orderCode,status:'pending',createdAt:now,expiresAt:now+300000};
+        await ref.set(order);
+        return res.status(201).json({ok:true,order:{id:ref.key,...order}});
+      }
+      if(action==='report-transfer' || action==='cancel-order'){
+        const id=String(body.orderId||'');
+        if(!orderSafe(id)) fail(400,'Mã đơn không hợp lệ.');
+        const ref=db.ref('orders/'+id);
+        const result=await ref.transaction(current=>{
+          if(!current || current.uid!==uid || !['pending','transfer_reported'].includes(current.status)) return;
+          if(now>Number(current.expiresAt||0)) return;
+          if(action==='report-transfer') current.status='transfer_reported';
+          else current.status='cancelled';
+          current.updatedAt=now;
+          return current;
+        },undefined,false);
+        if(!result.committed) fail(409,'Đơn không còn hiệu lực, đã hết hạn hoặc không thuộc tài khoản của bạn.');
+        return res.status(200).json({ok:true,order:{id,...(result.snapshot.val()||{})}});
+      }
+      if(action==='activate-key'){
+        const code=String(body.code||'').trim().toUpperCase();
+        if(!/^HYGANGZ-[A-Z0-9]{5}$/.test(code)) fail(400,'Mã KEY không đúng định dạng.');
+        const keyRef=db.ref('keys/'+code);
+        const claim=await keyRef.transaction(current=>{
+          if(!current || current.used===true || Number(current.durationMs)<=0) return;
+          current.used=true; current.usedBy=uid; current.usedByName=String(body.username||user.name||user.email||'Khách hàng').slice(0,64); current.usedAt=now;
+          return current;
+        },undefined,false);
+        if(!claim.committed) fail(409,'KEY không hợp lệ hoặc đã được sử dụng.');
+        const key=claim.snapshot.val(), duration=Number(key.durationMs);
+        if(!Number.isSafeInteger(duration)||duration<1000){await keyRef.update({used:false,usedBy:null,usedByName:null,usedAt:null});fail(400,'Thời hạn KEY không hợp lệ.');}
+        const license={uid,username:String(body.username||user.name||user.email||'Khách hàng').slice(0,64),keyCode:code,planName:key.durationLabel||'KEY',activatedAt:now,expiresAt:now+duration,status:'active',source:'manual_key'};
+        try { await db.ref('licenses/'+uid).set(license); }
+        catch(e){ await keyRef.update({used:false,usedBy:null,usedByName:null,usedAt:null}); throw e; }
+        await db.ref('activityLogs').push({type:'key_activated',uid,username:license.username,keyCode:code,actorUid:uid,createdAt:now});
+        return res.status(200).json({ok:true,license});
+      }
+      fail(400,'Thao tác không hợp lệ.');
+    }
+    res.setHeader('Allow','GET, POST');
+    return res.status(405).json({error:'Method not allowed.'});
+  } catch(e) {
+    console.error('customer-center:',e);
+    return res.status(e.status || (e.code==='auth/id-token-expired'?401:500)).json({error:e.message||'Không thể xử lý yêu cầu.'});
+  }
 };
