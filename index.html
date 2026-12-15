@@ -2000,7 +2000,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     if (!previous || previous.source !== 'provider') added++;
                     byId.set(item.id, { ...(previous || {}), ...item });
                 });
-                const merged = Array.from(byId.values()).sort((a,b) => Number(String(b.id).replace(/[^0-9]/g, '')) || 0 - (Number(String(a.id).replace(/[^0-9]/g, '')) || 0));
+                const merged = Array.from(byId.values()).sort((a,b) => (Number(String(b.id).replace(/[^0-9]/g, '')) || 0) - (Number(String(a.id).replace(/[^0-9]/g, '')) || 0));
                 if (incoming.length) {
                     savePortalData(portal, merged, 'taixiu');
                     renderSessionData();
