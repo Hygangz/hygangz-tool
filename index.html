@@ -2361,49 +2361,47 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
           return '<span style="color:#93c5fd">Chờ chuyển khoản</span>';
         }
         let customerOrderHistoryRows = [];
+        async function apiCustomer(action, payload={}) {
+          const user=firebaseAuth.currentUser;if(!user)throw new Error('Vui lòng đăng nhập.');
+          const token=await user.getIdToken();
+          const response=await fetch('/api/customer-center'+(action==='center'?'':'?action='+encodeURIComponent(action)),{
+            method:payload.method||'GET',
+            headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+            body:payload.body?JSON.stringify(payload.body):undefined,
+            cache:'no-store'
+          });
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok)throw new Error(data.error||'Không thể kết nối máy chủ.');
+          return data;
+        }
         function renderCustomerOrderHistory(){
-          const box=document.getElementById('customer-orders-list'); if(!box)return;
+          const box=document.getElementById('customer-orders-list');if(!box)return;
           const q=(document.getElementById('customer-order-search')?.value||'').trim().toLocaleLowerCase('vi');
           const rows=customerOrderHistoryRows.filter(o=>[o.orderCode,o.planName,o.username,o.email,o.status,String(o.amount||'')].join(' ').toLocaleLowerCase('vi').includes(q));
           if(!customerOrderHistoryRows.length){box.innerHTML='<p>Bạn chưa có đơn hàng nào. Hãy chọn gói KEY bên dưới để tạo đơn mới.</p>';return;}
           if(!rows.length){box.innerHTML='<p>Không tìm thấy đơn hàng phù hợp với từ khóa.</p>';return;}
           box.innerHTML='<table class="data-table" style="min-width:850px;width:100%"><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Gói</th><th>Số tiền</th><th>Ngày tạo</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>'+
-            rows.map(o=>'<tr><td>'+orderEscape(o.orderCode)+'</td><td><b>'+orderEscape(o.username||'Khách hàng')+'</b><br><small style="color:var(--text-muted)">'+orderEscape(o.email||'')+'</small></td><td>'+orderEscape(o.planName)+'</td><td>'+orderMoney(o.amount)+'</td><td>'+new Date(Number(o.createdAt||0)).toLocaleString('vi-VN')+'</td><td>'+customerOrderStatus(o)+'</td><td>'+(o.status==='pending'||o.status==='transfer_reported'?'<button class="btn-custom" onclick="cancelCustomerOrder(\''+o.id+'\')">Hủy đơn</button>':'—')+'</td></tr>').join('')+
-            '</tbody></table>';
+            rows.map(o=>'<tr><td>'+orderEscape(o.orderCode)+'</td><td><b>'+orderEscape(o.username||'Khách hàng')+'</b><br><small style="color:var(--text-muted)">'+orderEscape(o.email||'')+'</small></td><td>'+orderEscape(o.planName)+'</td><td>'+orderMoney(o.amount)+'</td><td>'+new Date(Number(o.createdAt||0)).toLocaleString('vi-VN')+'</td><td>'+customerOrderStatus(o)+'</td><td>'+(o.status==='pending'||o.status==='transfer_reported'?'<button class="btn-custom" onclick="cancelCustomerOrder(\''+o.id+'\')">Hủy đơn</button>':'—')+'</td></tr>').join('')+'</tbody></table>';
         }
-        function listenForCustomerOrders(user){
-          const box=document.getElementById('customer-orders-list'); if(!box)return;
-          if(customerOrdersRef){customerOrdersRef.off();customerOrdersRef=null;}
-          customerOrderHistoryRows=[];
+        async function listenForCustomerOrders(user){
+          const box=document.getElementById('customer-orders-list');if(!box)return;customerOrderHistoryRows=[];
           if(!user){box.innerHTML='<p>Vui lòng đăng nhập để xem lịch sử đơn hàng.</p>';return;}
           box.innerHTML='<p>Đang tải lịch sử đơn hàng...</p>';
-          customerOrdersRef=firebaseDb.ref('orders').orderByChild('uid').equalTo(user.uid);
-          customerOrdersRef.on('value',snap=>{
-            customerOrderHistoryRows=[];snap.forEach(ch=>customerOrderHistoryRows.push({id:ch.key,...(ch.val()||{})}));
-            customerOrderHistoryRows.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-            renderCustomerOrderHistory();
-          },e=>{box.innerHTML='<p style="color:#fca5a5">Không tải được lịch sử: '+orderEscape(e.message)+'</p>';});
+          try{const data=await apiCustomer('orders');customerOrderHistoryRows=Array.isArray(data.orders)?data.orders:[];renderCustomerOrderHistory();}
+          catch(e){box.innerHTML='<p style="color:#fca5a5">Không tải được lịch sử: '+orderEscape(e.message)+'</p>';}
         }
         async function cancelCustomerOrder(id){
           if(!firebaseAuth.currentUser||!id)return;
           if(!confirm('Bạn chắc chắn muốn hủy đơn này? Sau khi hủy, bạn có thể tạo đơn mới.'))return;
-          try{
-            const ref=firebaseDb.ref('orders/'+id),snap=await ref.once('value'),o=snap.val();
-            if(!o||o.uid!==firebaseAuth.currentUser.uid)throw new Error('Không tìm thấy đơn hàng của bạn.');
-            if(!['pending','transfer_reported'].includes(o.status))throw new Error('Đơn này không còn ở trạng thái có thể hủy.');
-            await ref.update({status:'cancelled'});
-            showToast('Đã hủy đơn hàng. Bạn có thể tạo đơn mới.','success');
-          }catch(e){showToast('Không hủy được đơn: '+e.message,'error');}
+          try{await apiCustomer('',{method:'POST',body:{action:'cancel-order',orderId:id}});await listenForCustomerOrders(firebaseAuth.currentUser);showToast('Đã hủy đơn hàng. Bạn có thể tạo đơn mới.','success');}
+          catch(e){showToast('Không hủy được đơn: '+e.message,'error');}
         }
-        function closeKeyOrderModal(){document.getElementById('key-order-modal').style.display='none';if(activeOrderRef){activeOrderRef.off();activeOrderRef=null;}}
+        function closeKeyOrderModal(){document.getElementById('key-order-modal').style.display='none';activeOrderRef=null;}
         async function createKeyOrder(planId){
           if(!currentUser||!firebaseAuth.currentUser){showToast('Bạn cần đăng nhập trước khi mua Key.','warning');openAuthModal('login');return;}
-          const plan=KEY_PLANS[planId];if(!plan)return;
-          try{const ref=firebaseDb.ref('orders').push(),now=Date.now(),code='HG'+now.toString().slice(-8)+Math.random().toString(36).slice(2,5).toUpperCase();
-            const o={uid:firebaseAuth.currentUser.uid,email:firebaseAuth.currentUser.email||'',username:currentUser.username,planId,planName:plan.name,days:plan.days,amount:plan.amount,orderCode:code,status:'pending',createdAt:now,expiresAt:now+300000};
-            await ref.set(o);activeOrderRef=ref;document.getElementById('key-order-modal').style.display='block';
-            ref.on('value',snap=>{if(snap.exists())document.getElementById('key-order-content').innerHTML=renderKeyOrder(snap.val());});
-          }catch(e){showToast('Không tạo được đơn. Database Rules có thể chưa cấu hình: '+e.message,'error');}
+          if(!KEY_PLANS[planId])return;
+          try{const data=await apiCustomer('',{method:'POST',body:{action:'create-order',planId}});activeOrderRef={key:data.order.id};document.getElementById('key-order-modal').style.display='block';document.getElementById('key-order-content').innerHTML=renderKeyOrder(data.order);await listenForCustomerOrders(firebaseAuth.currentUser);}
+          catch(e){showToast('Không tạo được đơn: '+e.message,'error');}
         }
         function renderKeyOrder(o){
           const qr='https://img.vietqr.io/image/MB-0947980353-compact2.png?amount='+encodeURIComponent(o.amount)+'&addInfo='+encodeURIComponent(o.orderCode)+'&accountName=LA%20BAO%20HY';
@@ -2411,11 +2409,11 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
           const status=o.status==='approved'?'Đã được Admin duyệt':o.status==='cancelled'?'Đơn đã bị hủy':o.status==='transfer_reported'?'Đã báo chuyển khoản · Chờ Admin kiểm tra':expired?'Đơn đã hết hạn':'Chờ chuyển khoản';
           return '<p><b>Mã đơn:</b> '+orderEscape(o.orderCode)+'</p><p><b>Gói:</b> '+orderEscape(o.planName)+'</p><p><b>Số tiền:</b> <b style="color:#86efac">'+orderMoney(o.amount)+'</b></p><p><b>Trạng thái:</b> '+status+'</p>'+(expired?'<p style="color:#fca5a5">Đơn đã quá 5 phút, vui lòng tạo đơn mới.</p>':'')+'<img src="'+qr+'" alt="QR MB Bank" style="display:block;width:100%;max-width:260px;margin:14px auto;border-radius:10px;background:white;padding:7px;"><p>MB Bank<br>STK: 0947980353<br>Chủ TK: LA BAO HY<br>Nội dung: <b>'+orderEscape(o.orderCode)+'</b></p>'+(o.status==='pending'&&!expired?'<button class="btn-custom" onclick="reportKeyTransfer()">TÔI ĐÃ CHUYỂN KHOẢN</button>':'')+(o.status==='approved'?'<p style="color:#86efac">Đơn đã duyệt. Liên hệ Admin để nhận Key.</p>':'');
         }
-        async function reportKeyTransfer(){if(!activeOrderRef||!firebaseAuth.currentUser)return;try{const snap=await activeOrderRef.once('value'),o=snap.val();if(!o||o.uid!==firebaseAuth.currentUser.uid)return;if(Date.now()>Number(o.expiresAt||0)){showToast('Đơn đã hết hạn 5 phút.','warning');return;}await activeOrderRef.update({status:'transfer_reported'});showToast('Đã báo chuyển khoản. Admin sẽ kiểm tra giao dịch thực tế.','success');}catch(e){showToast('Không gửi được thông báo: '+e.message,'error');}}
+        async function reportKeyTransfer(){if(!activeOrderRef||!firebaseAuth.currentUser)return;try{const data=await apiCustomer('',{method:'POST',body:{action:'report-transfer',orderId:activeOrderRef.key}});document.getElementById('key-order-content').innerHTML=renderKeyOrder(data.order);await listenForCustomerOrders(firebaseAuth.currentUser);showToast('Đã báo chuyển khoản. Admin sẽ kiểm tra giao dịch thực tế.','success');}catch(e){showToast('Không gửi được thông báo: '+e.message,'error');}}
         function listenForAdminOrders(){if(!currentUser||currentUser.uid!==ADMIN_UID)return;if(adminOrdersRef)adminOrdersRef.off();adminOrdersRef=firebaseDb.ref('orders');adminOrdersRef.on('value',snap=>{const body=document.getElementById('admin-orders-tbody');if(!body)return;const list=[];snap.forEach(c=>{const o=c.val()||{};if(['pending','transfer_reported'].includes(o.status))list.push({id:c.key,...o});});list.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));body.innerHTML=list.length?list.map(o=>'<tr><td>'+orderEscape(o.orderCode)+'</td><td>'+orderEscape(o.username||o.email)+'</td><td>'+orderEscape(o.planName)+'</td><td>'+orderMoney(o.amount)+'</td><td>'+(o.status==='transfer_reported'?'Đã báo chuyển khoản':Date.now()>o.expiresAt?'Hết hạn':'Chờ chuyển khoản')+'</td><td><button class="btn-custom" onclick="adminSetOrderStatus(\''+o.id+'\',\'approved\')">Duyệt</button> <button class="btn-custom" onclick="adminSetOrderStatus(\''+o.id+'\',\'cancelled\')">Hủy</button></td></tr>').join(''):'<tr><td colspan="6">Chưa có đơn hàng chờ xử lý.</td></tr>';},e=>showToast('Không tải được đơn: '+e.message,'error'));}
         let adminOrderRowsCache=[];
         function filterAdminOrderRows(){const q=(document.getElementById('admin-order-search')?.value||'').trim().toLocaleLowerCase('vi');const body=document.getElementById('admin-orders-tbody');if(!body)return;const rows=adminOrderRowsCache.filter(o=>[o.orderCode,o.username,o.email,o.planName,o.status].join(' ').toLocaleLowerCase('vi').includes(q));body.innerHTML=rows.length?rows.map(o=>'<tr><td>'+orderEscape(o.orderCode)+'</td><td>'+orderEscape(o.username||o.email)+'</td><td>'+orderEscape(o.planName)+'</td><td>'+orderMoney(o.amount)+'</td><td>'+(o.status==='transfer_reported'?'Đã báo chuyển khoản':Date.now()>o.expiresAt?'Hết hạn':'Chờ chuyển khoản')+'</td><td><button class="btn-custom" onclick="adminSetOrderStatus(\''+o.id+'\',\'approved\')">Duyệt</button> <button class="btn-custom" onclick="adminSetOrderStatus(\''+o.id+'\',\'cancelled\')">Hủy</button></td></tr>').join(''):'<tr><td colspan="6">Không có đơn phù hợp.</td></tr>';}
-        function listenForAdminOrders(){if(!currentUser||currentUser.uid!==ADMIN_UID)return;if(adminOrdersRef)adminOrdersRef.off();adminOrdersRef=firebaseDb.ref('orders');adminOrdersRef.on('value',snap=>{adminOrderRowsCache=[];snap.forEach(c=>{const o=c.val()||{};if(['pending','transfer_reported'].includes(o.status))adminOrderRowsCache.push({id:c.key,...o});});adminOrderRowsCache.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));filterAdminOrderRows();},e=>showToast('Không tải được đơn: '+e.message,'error'));}
+        async function listenForAdminOrders(){if(!currentUser||currentUser.uid!==ADMIN_UID)return;const body=document.getElementById('admin-orders-tbody');if(body)body.innerHTML='<tr><td colspan="6">Đang tải đơn hàng...</td></tr>';try{const data=await apiCustomer('admin-orders');adminOrderRowsCache=Array.isArray(data.orders)?data.orders:[];filterAdminOrderRows();}catch(e){if(body)body.innerHTML='<tr><td colspan="6">Không tải được đơn: '+orderEscape(e.message)+'</td></tr>';showToast('Không tải được đơn: '+e.message,'error');}}
         async function adminSetOrderStatus(id,status){if(!firebaseAuth.currentUser||firebaseAuth.currentUser.uid!==ADMIN_UID||!['approved','cancelled'].includes(status))return;if(status==='approved'&&!confirm('Bạn đã kiểm tra tiền thực tế vào MB Bank chưa? Xác nhận đã nhận đủ tiền?'))return;try{const token=await firebaseAuth.currentUser.getIdToken();const response=await fetch('/api/admin/review-order',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({orderId:id,status})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Không thể cập nhật đơn.');showToast(status==='approved'?'Đã duyệt, kích hoạt KEY và gửi thông báo cho khách!':'Đã hủy đơn và gửi thông báo cho khách.','success');adminLoadActivityLogs();}catch(e){showToast('Không thể cập nhật đơn: '+e.message,'error');}}
         let customerCenterRefreshBusy=false;
         async function refreshCustomerCenter(){const box=document.getElementById('customer-notification-list'),summary=document.getElementById('customer-license-summary'),user=firebaseAuth.currentUser;if(!box||!summary)return;if(!user){summary.textContent='Vui lòng đăng nhập để xem trạng thái KEY.';box.textContent='Đăng nhập để nhận thông báo đơn hàng, KEY và hệ thống.';return;}if(customerCenterRefreshBusy)return;customerCenterRefreshBusy=true;box.textContent='Đang tải thông báo...';try{const token=await user.getIdToken(),response=await fetch('/api/customer-center',{headers:{Authorization:'Bearer '+token},cache:'no-store'}),data=await response.json();if(!response.ok)throw new Error(data.error||'Không tải được thông báo.');const lic=data.license,remaining=lic?Number(lic.expiresAt)-Date.now():0;summary.textContent=lic&&lic.status==='active'&&remaining>0?'✅ KEY '+(lic.planName||'đang hoạt động')+' · Còn '+(remaining<3600000?Math.max(1,Math.ceil(remaining/60000))+' phút':Math.ceil(remaining/3600000)+' giờ')+' · Hết hạn '+new Date(Number(lic.expiresAt)).toLocaleString('vi-VN'):'⚠️ '+(lic&&lic.status==='active'?'KEY đã hết hạn':'Tài khoản chưa có KEY đang hoạt động');const notices=data.notices||[];box.innerHTML=notices.length?notices.map(n=>'<div style="padding:11px 12px;margin:8px 0;border-radius:9px;border:1px solid rgba(148,163,184,.18);background:rgba(148,163,184,.06)"><b>'+orderEscape(n.title)+'</b><div style="font-size:.86rem;margin-top:4px;color:var(--text-muted)">'+orderEscape(n.message)+'</div><small style="color:var(--text-muted)">'+new Date(Number(n.createdAt)||Date.now()).toLocaleString('vi-VN')+'</small></div>').join(''):'<p style="color:var(--text-muted)">Bạn chưa có thông báo mới.</p>';}catch(e){box.innerHTML='<p style="color:#fca5a5">Không tải được thông báo: '+orderEscape(e.message)+' <button class="btn-custom" onclick="refreshCustomerCenter()">Thử lại</button></p>';}finally{customerCenterRefreshBusy=false;}}
@@ -2537,28 +2535,10 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const codeInput = document.getElementById('tool-code-input').value.trim().toUpperCase();
             if (!/^HYGANGZ-[A-Z0-9]{5}$/.test(codeInput)) { showToast('Mã KEY không đúng định dạng.', 'error'); return; }
             try {
-                const ref = firebaseDb.ref('keys/' + codeInput);
-                const result = await ref.transaction(key => {
-                    if (!key || key.used === true) return;
-                    key.used = true;
-                    key.usedBy = firebaseAuth.currentUser.uid;
-                    key.usedByName = currentUser.username;
-                    key.usedAt = firebase.database.ServerValue.TIMESTAMP;
-                    return key;
-                });
-                if (!result.committed) { showToast('KEY không hợp lệ hoặc đã được sử dụng.', 'error'); return; }
-                const key = result.snapshot.val();
-                const activatedAt = Number(key.usedAt) || Date.now();
-                const expiresAt = activatedAt + Number(key.durationMs || 0);
-                await firebaseDb.ref('licenses/' + firebaseAuth.currentUser.uid).set({
-                    uid: firebaseAuth.currentUser.uid, username: currentUser.username,
-                    keyCode: codeInput, planName: key.durationLabel || key.durationDays || 'KEY',
-                    activatedAt, expiresAt, status: 'active', source: 'manual_key'
-                });
-                document.getElementById('tool-code-input').value = '';
-                await loadCurrentLicense(firebaseAuth.currentUser);
-                showToast('🎉 Kích hoạt KEY thành công!', 'success');
-                activateTab('tab-tool');
+                const data=await apiCustomer('',{method:'POST',body:{action:'activate-key',code:codeInput,username:currentUser.username}});
+                licenseData=data.license;currentUser.isActivated=true;currentUser.keyDuration=data.license.planName||'';
+                document.getElementById('tool-code-input').value='';
+                updateUI();showToast('🎉 Kích hoạt KEY thành công!','success');activateTab('tab-tool');
             } catch (error) { showToast('Không kích hoạt được KEY: ' + error.message, 'error'); }
         }
 
@@ -2566,10 +2546,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const tbody = document.getElementById('admin-code-list');
             if (!tbody || !firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID) return;
             try {
-                const snap = await firebaseDb.ref('keys').once('value');
-                const rows = [];
-                snap.forEach(child => rows.push({ code: child.key, ...child.val() }));
-                rows.sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+                const data=await apiCustomer('admin-keys');
+                const rows=Array.isArray(data.keys)?data.keys:[];
                 tbody.innerHTML = rows.length ? rows.map(item => `
                     <tr><td style="color:var(--accent-color);font-weight:bold;">${item.code}</td>
                     <td>${item.durationLabel || '---'}</td>
@@ -2613,24 +2591,17 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         }
 
         async function loadCurrentLicense(fbUser) {
-            if (licenseRef) { licenseRef.off(); licenseRef = null; }
-            if (!fbUser) { licenseData = null; return; }
-            licenseRef = firebaseDb.ref('licenses/' + fbUser.uid);
-            licenseRef.on('value', snap => {
-                licenseData = snap.val() || null;
-                const valid = !!(licenseData && licenseData.status === 'active' && Number(licenseData.expiresAt) > Date.now());
-                if (currentUser) {
-                    currentUser.isActivated = fbUser.uid === ADMIN_UID || valid;
-                    currentUser.keyDuration = valid ? (licenseData.planName || '') : '';
-                }
+            if(licenseRef){licenseRef.off();licenseRef=null;}
+            if(!fbUser){licenseData=null;return;}
+            try{
+                const data=await apiCustomer('center'),lic=data.license||null;
+                if(!firebaseAuth.currentUser||firebaseAuth.currentUser.uid!==fbUser.uid)return;
+                licenseData=lic;
+                const valid=!!(lic&&lic.status==='active'&&Number(lic.expiresAt)>Date.now());
+                if(currentUser){currentUser.isActivated=fbUser.uid===ADMIN_UID||valid;currentUser.keyDuration=valid?(lic.planName||''):'';}
                 updateUI();
-                if (currentUser && !valid && fbUser.uid !== ADMIN_UID && document.getElementById('tab-tool').classList.contains('active')) activateTab('tab-profile');
-            }, error => {
-                // Ignore errors from a stale license listener after the user has signed out or switched accounts.
-                if (firebaseAuth.currentUser && firebaseAuth.currentUser.uid === fbUser.uid) {
-                    showToast('Không đọc được trạng thái KEY: ' + error.message, 'error');
-                }
-            });
+                if(currentUser&&!valid&&fbUser.uid!==ADMIN_UID&&document.getElementById('tab-tool').classList.contains('active'))activateTab('tab-profile');
+            }catch(error){if(firebaseAuth.currentUser&&firebaseAuth.currentUser.uid===fbUser.uid)showToast('Không đọc được trạng thái KEY: '+error.message,'error');}
         }
 
         function openAuthModal(type) {
