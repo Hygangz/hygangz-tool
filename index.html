@@ -1272,7 +1272,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                             </div>
                             <button type="submit" class="btn-custom btn-full">✓ LƯU PHIÊN & DỰ ĐOÁN PHIÊN TIẾP THEO</button>
                         </form>
-                        <div class="game-hub-note">Dữ liệu được nhập thủ công để thống kê và xem lại. Chức năng này chưa kết nối trực tiếp với máy chủ nhà cái, không xác minh dữ liệu tự động và không dự báo chắc chắn kết quả tương lai.</div>
+                        <div id="provider-sync-status" class="game-hub-note" style="border-left:3px solid var(--accent-color);">Đang chờ kết nối dữ liệu phiên thực tế...</div>
                     </div>
 
                     <div class="profile-section-box">
@@ -1957,6 +1957,66 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 const xiuLabel=document.getElementById('labelXiu');if(xiuLabel)xiuLabel.textContent='Không dự báo';
             }
         }
+        // Đồng bộ kết quả Tài Xỉu thực tế từ API nhà cung cấp qua máy chủ Render.
+        let providerSyncBusy = false;
+        function providerSetStatus(message, isError = false) {
+            const el = document.getElementById('provider-sync-status');
+            if (!el) return;
+            el.textContent = message;
+            el.style.borderLeftColor = isError ? 'var(--danger-color)' : 'var(--success-color)';
+        }
+        async function syncProviderResults() {
+            if (providerSyncBusy || currentGameMode !== 'taixiu' || !licenseIsValid()) return;
+            const toolPanel = document.getElementById('tab-tool');
+            if (toolPanel && !toolPanel.classList.contains('active')) return;
+            providerSyncBusy = true;
+            try {
+                const response = await fetch('/api/provider-results?ts=' + Date.now(), { cache: 'no-store' });
+                const payload = await response.json();
+                if (!response.ok) throw new Error(payload.error || 'API chưa phản hồi.');
+                const portalSelect = document.getElementById('portal-select');
+                if (!portalSelect) return;
+                const portal = portalSelect.value;
+                const rawRows = Array.isArray(payload.history) ? payload.history.slice() : [];
+                if (payload.current && !rawRows.some(row => String(row.phien) === String(payload.current.phien))) rawRows.unshift(payload.current);
+                const incoming = [];
+                rawRows.forEach(row => {
+                    const id = String(row.phien ?? '').trim();
+                    const dice = [row.xuc_xac_1, row.xuc_xac_2, row.xuc_xac_3].map(Number);
+                    const sum = Number(row.tong);
+                    const label = String(row.ket_qua || '').trim().toLocaleUpperCase('vi-VN');
+                    const result = label.includes('TÀI') ? 'TÀI' : label.includes('XỈU') ? 'XỈU' : '';
+                    if (!id || !result || dice.some(n => !Number.isInteger(n) || n < 1 || n > 6) || !Number.isInteger(sum) || sum < 3 || sum > 18 || dice.reduce((a,b) => a+b, 0) !== sum) return;
+                    incoming.push({ portal, id, time: String(row.thoi_gian || new Date().toLocaleString('vi-VN')), mode: 'taixiu', dices: dice.join('-'), sum, result, source: 'provider' });
+                });
+                const suppressedKey = 'toolnet_provider_deleted_' + portal;
+                const suppressed = new Set(JSON.parse(localStorage.getItem(suppressedKey) || '[]').map(String));
+                const existing = getPortalData(portal, 'taixiu');
+                const byId = new Map(existing.map(item => [String(item.id), item]));
+                let added = 0;
+                incoming.forEach(item => {
+                    if (suppressed.has(item.id)) return;
+                    const previous = byId.get(item.id);
+                    if (!previous || previous.source !== 'provider') added++;
+                    byId.set(item.id, { ...(previous || {}), ...item });
+                });
+                const merged = Array.from(byId.values()).sort((a,b) => Number(String(b.id).replace(/[^0-9]/g, '')) || 0 - (Number(String(a.id).replace(/[^0-9]/g, '')) || 0));
+                if (incoming.length) {
+                    savePortalData(portal, merged, 'taixiu');
+                    renderSessionData();
+                    const nextId = getNextSessionId(portal, 'taixiu');
+                    const input = document.getElementById('input-session-id');
+                    if (input && document.activeElement !== input) input.value = nextId;
+                    const nextLabel = document.getElementById('nextSessionLabel'); if (nextLabel) nextLabel.textContent = '#' + nextId;
+                    const note = document.getElementById('noteNextSession'); if (note) note.textContent = nextId;
+                }
+                const newest = incoming.slice().sort((a,b) => Number(b.id)-Number(a.id))[0];
+                providerSetStatus('API đang hoạt động · Đã đồng bộ ' + incoming.length + ' phiên gần nhất' + (newest ? ' · Phiên mới nhất #' + newest.id + ' ' + newest.result + ' (' + newest.dices + ', tổng ' + newest.sum + ')' : '') + (added ? ' · +' + added + ' phiên mới.' : ' · Không có phiên mới.'));
+            } catch (error) {
+                providerSetStatus('Chưa lấy được dữ liệu API: ' + (error.message || 'Lỗi kết nối') + '. Lịch sử cũ vẫn được giữ nguyên.', true);
+            } finally { providerSyncBusy = false; }
+        }
+
         function submitAndAutoAdvance(e) {
             if(e&&typeof e.preventDefault==='function')e.preventDefault();
             if(!licenseIsValid()){refreshLicenseCountdown();showToast('KEY đã hết hạn hoặc chưa kích hoạt. Vui lòng mua KEY mới để sử dụng Tool.','warning');return;}
@@ -2015,6 +2075,12 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const sessions=getPortalData(portal,currentGameMode);
             if(!Number.isInteger(index)||index<0||index>=sessions.length){showToast('Không tìm thấy phiên cần xóa. Hãy tải lại lịch sử.','warning');return;}
             const target=sessions[index];
+            if (target.source === 'provider') {
+                const key = 'toolnet_provider_deleted_' + portal;
+                const removed = new Set(JSON.parse(localStorage.getItem(key) || '[]').map(String));
+                removed.add(String(target.id));
+                localStorage.setItem(key, JSON.stringify(Array.from(removed)));
+            }
             if(!confirm('Bạn có chắc muốn xóa phiên #'+target.id+' khỏi lịch sử '+gameModeLabel(currentGameMode)+'?'))return;
             sessions.splice(index,1);
             savePortalData(portal,sessions,currentGameMode);
@@ -2035,6 +2101,13 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const portalSelect=document.getElementById('portal-select');if(!portalSelect)return;
             const portal=portalSelect.value;
             if(confirm('Bạn có chắc muốn xóa lịch sử '+gameModeLabel(currentGameMode)+' của '+portal+'?')){
+                if (currentGameMode === 'taixiu') {
+                    const providerIds = getPortalData(portal, 'taixiu').filter(item => item.source === 'provider').map(item => String(item.id));
+                    const key = 'toolnet_provider_deleted_' + portal;
+                    const removed = new Set(JSON.parse(localStorage.getItem(key) || '[]').map(String));
+                    providerIds.forEach(id => removed.add(id));
+                    localStorage.setItem(key, JSON.stringify(Array.from(removed)));
+                }
                 localStorage.removeItem('toolnet_sessions_'+portal+'_'+currentGameMode);
                 if(currentGameMode==='taixiu')localStorage.removeItem('toolnet_sessions_'+portal);
                 onPortalChange();showToast('Đã xóa lịch sử trò chơi này.','success');
@@ -2114,6 +2187,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         }
         setInterval(refreshLicenseCountdown,1000);
         // Đồng bộ trạng thái KEY từ máy chủ định kỳ để khách thấy ngay khi Admin duyệt/thu hồi.
+        setInterval(()=>{ syncProviderResults(); }, 10000);
         setInterval(()=>{const u=firebaseAuth.currentUser;if(u&&u.uid!==ADMIN_UID)loadCurrentLicense(u);},15000);
 
         function updateUI() {
@@ -2996,6 +3070,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             }
         },10000);
         onPortalChange();
+        setTimeout(syncProviderResults, 1200);
         
         // Firebase auth is the source of identity; admin privilege is determined only by the fixed UID.
         firebaseAuth.onAuthStateChanged(async (fbUser) => {
