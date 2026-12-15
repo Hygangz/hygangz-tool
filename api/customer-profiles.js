@@ -41,7 +41,13 @@ module.exports = async (req, res) => {
         const profiles = profilesSnap.val() || {}, auxiliary = auxSnap.val() || {};
         const duplicateProfile = Object.entries(profiles).some(([uid,p]) => uid !== user.uid && normalizeName(p && p.username) === normalizeName(username));
         const duplicateAux = Object.values(auxiliary).some(p => normalizeName(p && p.username) === normalizeName(username));
-        if (duplicateProfile || duplicateAux) fail(409,'Tên đăng nhập "' + username + '" đã có người sử dụng. Vui lòng đặt tên khác nhé!');
+        let duplicateAuthName = false, pageToken;
+        do {
+          const page = await auth.listUsers(1000, pageToken);
+          duplicateAuthName = page.users.some(other => other.uid !== user.uid && normalizeName(other.displayName) === normalizeName(username));
+          pageToken = page.nextPageToken;
+        } while (!duplicateAuthName && pageToken);
+        if (duplicateProfile || duplicateAux || duplicateAuthName) fail(409,'Tên đăng nhập "' + username + '" đã có người sử dụng. Vui lòng đặt tên khác nhé!');
         const indexRef = db.ref('usernameIndex/' + encodeURIComponent(normalizeName(username)).replace(/\./g,'%2E'));
         const claim = await indexRef.transaction(current => {
           if (current && current.uid !== user.uid) return;
