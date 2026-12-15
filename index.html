@@ -1322,6 +1322,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                                         <th>Tổng Điểm</th>
                                         <th>Kết Quả</th>
                                         <th>Thời Gian</th>
+                                        <th>Thao Tác</th>
                                     </tr>
                                 </thead>
                                 <tbody id="session-history-tbody"></tbody>
@@ -2018,6 +2019,33 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const taiLabel=document.getElementById('labelTai');if(taiLabel)taiLabel.textContent='Tài: '+taiPct+'%';
             const xiuLabel=document.getElementById('labelXiu');if(xiuLabel)xiuLabel.textContent='Xỉu: '+xiuPct+'%';
         }
+        function deleteSessionRecord(index) {
+            if(!licenseIsValid()){refreshLicenseCountdown();showToast('KEY không còn hiệu lực. Vui lòng kích hoạt lại để chỉnh sửa lịch sử.','warning');return;}
+            const portalSelect=document.getElementById('portal-select');
+            if(!portalSelect)return;
+            const portal=portalSelect.value;
+            const sessions=getPortalData(portal,currentGameMode);
+            if(!Number.isInteger(index)||index<0||index>=sessions.length){showToast('Không tìm thấy phiên cần xóa. Hãy tải lại lịch sử.','warning');return;}
+            const target=sessions[index];
+            if(!confirm('Bạn có chắc muốn xóa phiên #'+target.id+' khỏi lịch sử '+gameModeLabel(currentGameMode)+'?'))return;
+            sessions.splice(index,1);
+            savePortalData(portal,sessions,currentGameMode);
+            // Xóa dữ liệu tương thích cũ để phiên đã xóa không xuất hiện trở lại.
+            if(currentGameMode==='taixiu'&&sessions.length===0)localStorage.removeItem('toolnet_sessions_'+portal);
+            renderSessionData();
+            const latest=sessions.length?parseInt(String(sessions[0].id).replace(/[^0-9]/g,''),10):668223;
+            const input=document.getElementById('input-session-id');
+            if(input&&Number.isFinite(latest))input.value=latest+1;
+            const nextId=Number.isFinite(latest)?latest+1:668224;
+            const nextLabel=document.getElementById('nextSessionLabel');if(nextLabel)nextLabel.textContent='#'+nextId;
+            const note=document.getElementById('noteNextSession');if(note)note.textContent=nextId;
+            if(currentGameMode==='taixiu'){
+                const result=document.getElementById('predictedResult');if(result)result.textContent='CHƯA PHÂN TÍCH';
+                const status=document.getElementById('prediction-status');if(status)status.textContent='Lịch sử đã cập nhật. Bấm phân tích để xem lại thống kê.';
+            }
+            showToast('Đã xóa phiên #'+target.id+' khỏi lịch sử.','success');
+        }
+
         function clearSessionHistory() {
             if(!licenseIsValid()){refreshLicenseCountdown();showToast('KEY không còn hiệu lực. Vui lòng mua KEY mới.','warning');return;}
             const portalSelect=document.getElementById('portal-select');if(!portalSelect)return;
@@ -2045,7 +2073,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 sessions.forEach(item=>{
                     const tr=document.createElement('tr'),cls=['TÀI','PLAYER'].includes(item.result)?'tag-tai':['XỈU','BANKER'].includes(item.result)?'tag-xiu':'';
                     const detail=currentGameMode==='taixiu'?(item.dices||'—'):currentGameMode==='md5'?(item.hash||'MD5'):(item.note||'—');
-                    tr.innerHTML='<td>'+(item.portal||portal)+'</td><td><b>#'+item.id+'</b></td><td>'+detail+'</td><td><b>'+(item.sum==null?'—':item.sum)+'</b></td><td class="'+cls+'">'+item.result+'</td><td>'+item.time+'</td>';
+                    tr.innerHTML='<td>'+(item.portal||portal)+'</td><td><b>#'+item.id+'</b></td><td>'+detail+'</td><td><b>'+(item.sum==null?'—':item.sum)+'</b></td><td class="'+cls+'">'+item.result+'</td><td>'+item.time+'</td><td><button type="button" class="btn-custom btn-danger-custom" style="padding:6px 9px;font-size:.75rem;white-space:nowrap" onclick="deleteSessionRecord('+sessions.indexOf(item)+')">🗑️ Xóa</button></td>';
                     tbody.appendChild(tr);
                 });
             }
