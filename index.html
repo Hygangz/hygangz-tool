@@ -2052,15 +2052,17 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             } catch (e) { showToast('Không đồng bộ được danh sách tài khoản thật: ' + e.message, 'error'); }
         }
         async function syncCustomerProfile(user, username, source) {
-            if (!user) return;
-            try {
-                const token = await user.getIdToken();
-                await fetch('/api/customer-profiles', {
-                    method: 'POST',
-                    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username: username || user.displayName || (user.email || '').split('@')[0], source: source || 'registration' })
-                });
-            } catch (e) { console.warn('Customer profile sync failed:', e); }
+            if (!user) throw new Error('Không tìm thấy tài khoản đăng nhập.');
+            const token=await user.getIdToken();
+            const response=await fetch('/api/customer-profiles',{
+                method:'POST',
+                headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+                body:JSON.stringify({username:username||user.displayName||(user.email||'').split('@')[0],source:source||'registration'}),
+                cache:'no-store'
+            });
+            const data=await response.json().catch(()=>({}));
+            if(!response.ok)throw new Error(data.error||'Không thể lưu tên đăng nhập.');
+            return data.profile;
         }
         function renderCustomerUsersTable() {
             const localUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
@@ -2324,26 +2326,32 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
 
         async function handleRegister(e) {
             e.preventDefault();
-            const username = document.getElementById('reg-username').value.trim();
-            const email = document.getElementById('reg-email').value.trim().toLowerCase();
-            const password = document.getElementById('reg-password').value;
-            if (!username || username.toLowerCase() === ADMIN_USER.toLowerCase()) {
-                showToast('Tên tài khoản này không hợp lệ hoặc dành riêng cho Admin!', 'error'); return;
+            const username=document.getElementById('reg-username').value.trim().replace(/\s+/g,' ');
+            const email=document.getElementById('reg-email').value.trim().toLowerCase();
+            const password=document.getElementById('reg-password').value;
+            if(!username||username.toLocaleLowerCase('vi')===ADMIN_USER.toLocaleLowerCase('vi')){
+                showToast('Tên đăng nhập không hợp lệ hoặc đã được dành riêng. Vui lòng chọn tên khác.','error');return;
             }
-            if (password.length < 6) { showToast('Mật khẩu phải có ít nhất 6 ký tự.', 'warning'); return; }
-            try {
-                const credential = await firebaseAuth.createUserWithEmailAndPassword(email, password);
-                await credential.user.updateProfile({ displayName: username });
-                const newUser = { uid: credential.user.uid, username, email, isAdmin: false, isActivated: false };
-                const freshUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-                freshUsers.push(newUser);
-                localStorage.setItem('toolnet_users', JSON.stringify(freshUsers));
-                await syncCustomerProfile(credential.user, username, 'registration');
-                currentUser = newUser;
-                closeAuthModal(); updateUI();
-                showToast('🎉 Tạo tài khoản Firebase thành công! Hãy nhập Key kích hoạt.', 'success');
-            } catch (error) {
-                showToast(firebaseAuthErrorMessage(error), 'error');
+            if(username.length<3){showToast('Tên đăng nhập phải có ít nhất 3 ký tự.','warning');return;}
+            if(password.length<6){showToast('Mật khẩu phải có ít nhất 6 ký tự.','warning');return;}
+            let credential=null;
+            try{
+                credential=await firebaseAuth.createUserWithEmailAndPassword(email,password);
+                await credential.user.updateProfile({displayName:username});
+                await syncCustomerProfile(credential.user,username,'registration');
+                const newUser={uid:credential.user.uid,username,email,isAdmin:false,isActivated:false};
+                const freshUsers=JSON.parse(localStorage.getItem('toolnet_users'))||[];
+                freshUsers.push(newUser);localStorage.setItem('toolnet_users',JSON.stringify(freshUsers));
+                currentUser=newUser;closeAuthModal();updateUI();
+                showToast('🎉 Tạo tài khoản thành công! Hãy nhập KEY kích hoạt.','success');
+            }catch(error){
+                if(credential&&credential.user){
+                    try{await credential.user.delete();}catch(cleanupError){console.warn('Registration cleanup:',cleanupError);}
+                }
+                const msg=String(error.message||'');
+                if(error.code==='auth/email-already-in-use')showToast('Gmail này đã được đăng ký. Vui lòng đăng nhập hoặc dùng Gmail khác.','error');
+                else if(/đã có người sử dụng|đã được sử dụng/i.test(msg))showToast(msg,'error');
+                else showToast(firebaseAuthErrorMessage(error),'error');
             }
         }
 
@@ -2797,7 +2805,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                         list.push({ uid: fbUser.uid, username: currentUser.username, email: currentUser.email, isAdmin: false, isActivated: false });
                         localStorage.setItem('toolnet_users', JSON.stringify(list));
                     }
-                    await syncCustomerProfile(fbUser, currentUser.username, 'registration');
+                    await syncCustomerProfile(fbUser, currentUser.username, 'login');
                 }
                 document.getElementById('auth-modal').classList.remove('active');
             } else {
