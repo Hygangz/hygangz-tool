@@ -1917,6 +1917,12 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             if (current.length) return current;
             return mode === 'taixiu' ? (JSON.parse(localStorage.getItem('toolnet_sessions_' + portal)) || []) : [];
         }
+        function getNextSessionId(portal, mode = currentGameMode) {
+            const sessions = getPortalData(portal, mode);
+            const ids = sessions.map(item => parseInt(String(item.id || '').replace(/[^0-9]/g, ''), 10)).filter(Number.isFinite);
+            if (!ids.length) return sessions.length ? String(sessions[0].id) + '-next' : '668223';
+            return String(Math.max(...ids) + 1);
+        }
         function savePortalData(portal, data, mode = currentGameMode) { localStorage.setItem('toolnet_sessions_' + portal + '_' + mode, JSON.stringify(data)); }
         function setGameMode(mode) {
             if(!licenseIsValid()){refreshLicenseCountdown();showToast('Vui lòng kích hoạt KEY còn hạn để sử dụng Tool.','warning');return;}
@@ -1936,12 +1942,10 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const portal=portalSelect.value;
             const title=document.getElementById('portal-title-display');if(title)title.textContent=portal+' · '+gameModeLabel(currentGameMode);
             const badge=document.getElementById('displayGameBadge');if(badge)badge.textContent=portal.toUpperCase()+' · '+gameModeLabel(currentGameMode).toUpperCase();
-            const sessions=getPortalData(portal);
-            let lastId=668223;
-            if(sessions.length){const n=parseInt(String(sessions[0].id).replace(/[^0-9]/g,''),10);if(!isNaN(n))lastId=n;}
-            const input=document.getElementById('input-session-id');if(input)input.value=lastId;
-            const note=document.getElementById('noteNextSession');if(note)note.textContent=lastId+1;
-            const next=document.getElementById('nextSessionLabel');if(next)next.textContent='#'+(lastId+1);
+            const nextSessionId=getNextSessionId(portal,currentGameMode);
+            const input=document.getElementById('input-session-id');if(input)input.value=nextSessionId;
+            const note=document.getElementById('noteNextSession');if(note)note.textContent=nextSessionId;
+            const next=document.getElementById('nextSessionLabel');if(next)next.textContent='#'+nextSessionId;
             renderSessionData();
             if(currentGameMode==='taixiu') {
                 // Luôn hiển thị thống kê lịch sử ngay khi mở/đổi cổng, không chờ bấm nút.
@@ -1979,7 +1983,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const sessions=getPortalData(portal);
             if(sessions.some(s=>String(s.id)===sessionId))return showToast('Mã phiên này đã tồn tại trong lịch sử.','warning');
             sessions.unshift(item);savePortalData(portal,sessions);
-            const num=parseInt(sessionId.replace(/[^0-9]/g,''),10),next=Number.isNaN(num)?sessionId+'-next':num+1;
+            const next=getNextSessionId(portal,currentGameMode);
             sessionInput.value=next;
             const noteNext=document.getElementById('noteNextSession');if(noteNext)noteNext.textContent=next;
             const nextLabel=document.getElementById('nextSessionLabel');if(nextLabel)nextLabel.textContent='#'+next;
@@ -2017,10 +2021,9 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             // Xóa dữ liệu tương thích cũ để phiên đã xóa không xuất hiện trở lại.
             if(currentGameMode==='taixiu'&&sessions.length===0)localStorage.removeItem('toolnet_sessions_'+portal);
             renderSessionData();
-            const latest=sessions.length?parseInt(String(sessions[0].id).replace(/[^0-9]/g,''),10):668223;
+            const nextId=getNextSessionId(portal,currentGameMode);
             const input=document.getElementById('input-session-id');
-            if(input&&Number.isFinite(latest))input.value=latest+1;
-            const nextId=Number.isFinite(latest)?latest+1:668224;
+            if(input)input.value=nextId;
             const nextLabel=document.getElementById('nextSessionLabel');if(nextLabel)nextLabel.textContent='#'+nextId;
             const note=document.getElementById('noteNextSession');if(note)note.textContent=nextId;
             if(currentGameMode==='taixiu')generateNextPrediction(nextId);
