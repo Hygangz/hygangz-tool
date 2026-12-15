@@ -27,12 +27,14 @@ module.exports = async (req, res) => {
     if (req.method === 'POST') {
       const body = req.body || {};
       const user = await auth.getUser(decoded.uid);
-      const username = String(body.username || user.displayName || (user.email || '').split('@')[0]).normalize('NFKC').trim().replace(/\s+/g,' ').slice(0,64);
+      let username = String(body.username || user.displayName || (user.email || '').split('@')[0]).normalize('NFKC').trim().replace(/\s+/g,' ').slice(0,64);
       if (!username || username.length < 3) fail(400,'Tên đăng nhập phải có ít nhất 3 ký tự.');
       if (normalizeName(username) === normalizeName('HYGANGZ')) fail(409,'Tên đăng nhập này đã được sử dụng. Vui lòng chọn tên khác.');
       const source = body.source === 'auxiliary' ? 'auxiliary' : body.source === 'login' ? 'login' : 'registration';
       const profileRef = db.ref('customerProfiles/' + user.uid);
       const existingProfile = (await profileRef.get()).val() || {};
+      // Registration retries for an already-created UID must reuse its canonical username.
+      if (existingProfile.username) username = String(existingProfile.username).slice(0,64);
       if (source === 'registration' && !existingProfile.username) {
         const [profilesSnap, auxSnap] = await Promise.all([
           db.ref('customerProfiles').get(),
