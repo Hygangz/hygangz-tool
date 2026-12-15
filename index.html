@@ -2568,16 +2568,15 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             try{
                 credential=await firebaseAuth.createUserWithEmailAndPassword(email,password);
                 await credential.user.updateProfile({displayName:username});
-                await syncCustomerProfile(credential.user,username,'registration');
-                const newUser={uid:credential.user.uid,username,email,isAdmin:false,isActivated:false};
+                const savedProfile=await syncCustomerProfile(credential.user,username,'registration');
+                const savedUsername=savedProfile.username||username;
+                const newUser={uid:credential.user.uid,username:savedUsername,email,isAdmin:false,isActivated:false};
                 const freshUsers=JSON.parse(localStorage.getItem('toolnet_users'))||[];
                 freshUsers.push(newUser);localStorage.setItem('toolnet_users',JSON.stringify(freshUsers));
                 currentUser=newUser;closeAuthModal();updateUI();
                 showToast('🎉 Tạo tài khoản thành công! Hãy nhập KEY kích hoạt.','success');
             }catch(error){
-                if(credential&&credential.user){
-                    try{await credential.user.delete();}catch(cleanupError){console.warn('Registration cleanup:',cleanupError);}
-                }
+                // Do not delete the Firebase Auth user on a profile-sync error; that can leave an orphaned profile and make retries fail.
                 const msg=String(error.message||'');
                 if(error.code==='auth/email-already-in-use')showToast('Gmail này đã được đăng ký. Vui lòng đăng nhập hoặc dùng Gmail khác.','error');
                 else if(/đã có người sử dụng|đã được sử dụng/i.test(msg))showToast(msg,'error');
