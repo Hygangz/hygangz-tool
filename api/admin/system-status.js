@@ -42,6 +42,22 @@ module.exports = async (req, res) => {
 
     const db = admin.database(firebaseApp);
 
+    if (req.method === 'POST' && req.body && req.body.manualToolVisibleOnly === true) {
+      const visible = req.body.manualToolVisible === true;
+      const now = Date.now();
+      await db.ref().update({
+        'system/manualToolVisible': visible,
+        ['activityLogs/manual-tool-' + now]: {
+          type: 'manual_tool_visibility_updated',
+          actorUid: ADMIN_UID,
+          actorName: 'HYGANGZ',
+          visible,
+          createdAt: now
+        }
+      });
+      return res.status(200).json({ ok: true, manualToolVisible: visible });
+    }
+
     // GET: return the latest 100 admin activity records.
     if (req.method === 'GET') {
       // Read a bounded recent window and sort in code to avoid requiring a Firebase .indexOn rule.
