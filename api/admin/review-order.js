@@ -20,13 +20,12 @@ module.exports = async (req, res) => {
     if(!snap.exists())return res.status(404).json({error:'Không tìm thấy đơn hàng.'});
     const o=snap.val()||{};
     if(!['pending','transfer_reported'].includes(o.status))return res.status(409).json({error:'Đơn hàng đã được xử lý trước đó.'});
-    if(status==='approved' && Date.now()>Number(o.expiresAt||0))return res.status(409).json({error:'Đơn hàng đã hết hạn, không thể duyệt.'});
     if(status==='approved' && (!o.uid || !Number.isFinite(Number(o.days)) || Number(o.days)<=0))return res.status(400).json({error:'Dữ liệu đơn hàng thiếu thông tin kích hoạt.'});
     const now=Date.now();
     const result=await ref.transaction(current=>{
       if(!current || !['pending','transfer_reported'].includes(current.status))return;
-      if(status==='approved' && now>Number(current.expiresAt||0))return;
       current.status=status; current.reviewedAt=now; current.reviewedBy=ADMIN_UID;
+      if(Number(current.expiresAt||0)>0 && now>=Number(current.expiresAt))current.adminOverrideExpired=true;
       return current;
     },undefined,false);
     if(!result.committed)return res.status(409).json({error:'Đơn hàng vừa được xử lý hoặc đã hết hạn.'});
