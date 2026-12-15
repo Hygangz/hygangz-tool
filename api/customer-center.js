@@ -42,7 +42,7 @@ module.exports = async (req, res) => {
         orders.sort((x,y) => Number(y.createdAt||0)-Number(x.createdAt||0));
         return res.status(200).json({ ok:true, orders });
       }
-      if (action === 'admin-orders' || action === 'admin-keys') {
+      if (action === 'admin-orders' || action === 'admin-order-history' || action === 'admin-keys') {
         if (uid !== ADMIN_UID) fail(403, 'Chỉ Admin được phép xem dữ liệu này.');
         if (action === 'admin-orders') {
           const snap = await db.ref('orders').limitToLast(300).get();
@@ -120,6 +120,8 @@ module.exports = async (req, res) => {
         if(!current || !Object.keys(current).length) fail(404,'Không tìm thấy đơn hàng trong dữ liệu thanh toán.');
         if(String(current.uid||'')!==String(uid)) fail(403,'Đơn hàng không thuộc tài khoản đang đăng nhập.');
         const status=String(current.status||'').toLowerCase();
+        const expiredAt=Number(current.expiresAt||0);
+        if(['pending','transfer_reported'].includes(status) && (!expiredAt || now>=expiredAt)) fail(409,'Đơn hàng đã hết hạn. Khách hàng không thể xem thao tác thanh toán, báo chuyển khoản hoặc hủy đơn này. Vui lòng liên hệ Admin nếu cần hỗ trợ.');
         if(action==='report-transfer'){
           if(status==='approved'||status==='cancelled') fail(409,'Đơn đã được Admin duyệt hoặc đã bị hủy.');
           if(status!=='transfer_reported'){
