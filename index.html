@@ -2072,6 +2072,18 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 const portalSelect = document.getElementById('portal-select');
                 if (!portalSelect) return;
                 const portal = portalSelect.value;
+                // Chỉ kích hoạt một lượt thống kê mới khi API báo mã phiên đã đổi.
+                const currentSessionId = String(payload.current?.phien ?? '').trim();
+                const markerKey = 'toolnet_provider_last_seen_session_' + portal;
+                const previousSessionId = localStorage.getItem(markerKey) || '';
+                const isNewSession = !!currentSessionId && !!previousSessionId && currentSessionId !== previousSessionId;
+                if (isNewSession) {
+                    const waitMs = 5000 + Math.floor(Math.random() * 10001);
+                    const waitSeconds = Math.round(waitMs / 1000);
+                    setAutoAnalysisState('loading','Đã phát hiện mã phiên mới #' + currentSessionId + '. Đang chờ ' + waitSeconds + ' giây trước khi đối chiếu...','Đang đợi dữ liệu ổn định từ API nhà cung cấp.',25);
+                    await new Promise(resolve => setTimeout(resolve, waitMs));
+                }
+                if (currentSessionId) localStorage.setItem(markerKey, currentSessionId);
                 const rawRows = Array.isArray(payload.history) ? payload.history.slice() : [];
                 if (payload.current && !rawRows.some(row => String(row.phien) === String(payload.current.phien))) rawRows.unshift(payload.current);
                 const incoming = [];
