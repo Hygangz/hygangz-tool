@@ -1225,7 +1225,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                         <span class="game-badge" id="displayGameBadge">SUNWIN</span>
                         <div style="font-size: 0.85rem; color: #a5b4fc; font-weight: 700;">📊 TỔNG QUAN DỮ LIỆU PHIÊN</div>
                         <div class="session-highlight" id="nextSessionLabel">#668224</div>
-                        <div class="prediction-value tag-tai" id="predictedResult">CHƯA PHÂN TÍCH</div>
+                        <div class="prediction-value tag-tai" id="predictedResult">—</div>
                         
                         <div class="progress-bar-bg">
                             <div class="bar-tai" id="barTai" style="width: 68%;"></div>
@@ -1942,22 +1942,16 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const input=document.getElementById('input-session-id');if(input)input.value=lastId;
             const note=document.getElementById('noteNextSession');if(note)note.textContent=lastId+1;
             const next=document.getElementById('nextSessionLabel');if(next)next.textContent='#'+(lastId+1);
-            const predictionStatus=document.getElementById('prediction-status');
-            if(predictionStatus)predictionStatus.textContent='Kết quả thống kê sẽ tự cập nhật sau khi lưu phiên.';
-            const predictionValue=document.getElementById('predictedResult');
-            if(predictionValue)predictionValue.textContent='CHƯA PHÂN TÍCH';
-            const taiBarInitial=document.getElementById('barTai');if(taiBarInitial)taiBarInitial.style.width='50%';
-            const xiuBarInitial=document.getElementById('barXiu');if(xiuBarInitial)xiuBarInitial.style.width='50%';
-            const taiLabelInitial=document.getElementById('labelTai');if(taiLabelInitial)taiLabelInitial.textContent='Tài: —';
-            const xiuLabelInitial=document.getElementById('labelXiu');if(xiuLabelInitial)xiuLabelInitial.textContent='Xỉu: —';
-            if(currentGameMode!=='taixiu') {
-                const result=document.getElementById('predictedResult');if(result){result.className='prediction-value';result.textContent='CHƯA CÓ DỰ BÁO';}
-                const taiBar=document.getElementById('barTai');if(taiBar)taiBar.style.width='50%';
-                const xiuBar=document.getElementById('barXiu');if(xiuBar)xiuBar.style.width='50%';
+            renderSessionData();
+            if(currentGameMode==='taixiu') {
+                // Luôn hiển thị thống kê lịch sử ngay khi mở/đổi cổng, không chờ bấm nút.
+                generateNextPrediction(lastId+1);
+            } else {
+                const result=document.getElementById('predictedResult');
+                if(result){result.className='prediction-value';result.textContent='DỮ LIỆU ĐÃ LƯU';}
                 const taiLabel=document.getElementById('labelTai');if(taiLabel)taiLabel.textContent='Dữ liệu đã lưu';
                 const xiuLabel=document.getElementById('labelXiu');if(xiuLabel)xiuLabel.textContent='Không dự báo';
             }
-            renderSessionData();
         }
         function submitAndAutoAdvance(e) {
             if(e&&typeof e.preventDefault==='function')e.preventDefault();
@@ -2029,10 +2023,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const nextId=Number.isFinite(latest)?latest+1:668224;
             const nextLabel=document.getElementById('nextSessionLabel');if(nextLabel)nextLabel.textContent='#'+nextId;
             const note=document.getElementById('noteNextSession');if(note)note.textContent=nextId;
-            if(currentGameMode==='taixiu'){
-                const result=document.getElementById('predictedResult');if(result)result.textContent='CHƯA PHÂN TÍCH';
-                const status=document.getElementById('prediction-status');if(status)status.textContent='Lịch sử đã cập nhật. Bấm phân tích để xem lại thống kê.';
-            }
+            if(currentGameMode==='taixiu')generateNextPrediction(nextId);
             showToast('Đã xóa phiên #'+target.id+' khỏi lịch sử.','success');
         }
 
