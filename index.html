@@ -1997,73 +1997,74 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         setInterval(()=>{const u=firebaseAuth.currentUser;if(u&&u.uid!==ADMIN_UID)loadCurrentLicense(u);},15000);
 
         function updateUI() {
-            const container = document.getElementById('auth-header-container');
-            const unauthMsg = document.getElementById('profile-unauth-msg');
-            const profileContent = document.getElementById('profile-content');
-            const adminTabUserBtn = document.getElementById('btn-tab-user-manager');
-            const adminTabConfigBtn = document.getElementById('btn-tab-admin');
+            // DOM có thể chưa sẵn sàng hoặc một số khối không xuất hiện ở mọi trạng thái.
+            // Luôn kiểm tra phần tử trước khi cập nhật để tránh lỗi null.innerText.
+            const byId = (id) => document.getElementById(id);
+            const container = byId('auth-header-container');
+            const unauthMsg = byId('profile-unauth-msg');
+            const profileContent = byId('profile-content');
+            const adminTabUserBtn = byId('btn-tab-user-manager');
+            const adminTabConfigBtn = byId('btn-tab-admin');
+            const welcomeTitle = byId('welcome-title');
+            const welcomeSubtext = byId('welcome-subtext');
+            const badge = byId('tool-status-badge');
 
-            const isAdminUser = currentUser && (
-                currentUser.username.toLowerCase() === ADMIN_USER.toLowerCase() ||
-                currentUser.isAdmin === true
-            );
+            const isAdminUser = !!(currentUser && (
+                String(currentUser.username || '').toLowerCase() === String(ADMIN_USER || '').toLowerCase() ||
+                currentUser.isAdmin === true ||
+                (firebaseAuth.currentUser && firebaseAuth.currentUser.uid === ADMIN_UID)
+            ));
 
-            if (isAdminUser) {
-                adminTabUserBtn.style.display = 'inline-block';
-                adminTabConfigBtn.style.display = 'inline-block';
-            } else {
-                adminTabUserBtn.style.display = 'none';
-                adminTabConfigBtn.style.display = 'none';
-            }
-
-            const welcomeTitle = document.getElementById('welcome-title');
-            const welcomeSubtext = document.getElementById('welcome-subtext');
+            if (adminTabUserBtn) adminTabUserBtn.style.display = isAdminUser ? 'inline-block' : 'none';
+            if (adminTabConfigBtn) adminTabConfigBtn.style.display = isAdminUser ? 'inline-block' : 'none';
 
             if (currentUser) {
-                container.innerHTML = `
-                    <div class="user-profile-header" onclick="activateTab('tab-profile')">
-                        <img src="https://api.dicebear.com/7.x/bottts/svg?seed=${currentUser.username}" class="header-avatar">
-                        <span><b>${currentUser.username}</b> ${isAdminUser ? '<small style="color:var(--warning-color); font-weight:bold;">(ADMIN)</small>' : ''}</span>
-                        <button class="btn-logout" onclick="event.stopPropagation(); logout();">[Đăng Xuất]</button>
-                    </div>
-                `;
-                unauthMsg.style.display = 'none';
-                profileContent.style.display = 'grid';
-
-                document.getElementById('profile-username').value = currentUser.username;
-                document.getElementById('profile-email').value = currentUser.email;
-
-                if (isAdminUser) {
-                    welcomeTitle.innerHTML = `👑 XIN CHÀO ADMIN <span style="color:var(--warning-color); font-weight:bold;">${currentUser.username.toUpperCase()}</span> ĐẾN VỚI HỆ THỐNG QUẢN TRỊ!`;
-                    welcomeSubtext.innerText = "Chúc bạn quản lý khách hàng, phát Key và kiểm soát dữ liệu mượt mà!";
-                } else {
-                    welcomeTitle.innerHTML = `👋 CHÀO MỪNG KHÁCH HÀNG <span style="color:var(--accent-color); font-weight:bold;">${currentUser.username.toUpperCase()}</span> ĐẾN VỚI HYGANGZ V1.0!`;
-                    welcomeSubtext.innerText = "Chúc bạn theo dõi dữ liệu và sử dụng hệ thống hiệu quả!";
+                if (container) {
+                    const username = String(currentUser.username || 'Khách hàng');
+                    container.innerHTML = `
+                        <div class="user-profile-header" onclick="activateTab('tab-profile')">
+                            <img src="https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(username)}" class="header-avatar" alt="Avatar">
+                            <span><b>${username}</b> ${isAdminUser ? '<small style="color:var(--warning-color); font-weight:bold;">(ADMIN)</small>' : ''}</span>
+                            <button class="btn-logout" onclick="event.stopPropagation(); logout();">[Đăng Xuất]</button>
+                        </div>
+                    `;
                 }
+                if (unauthMsg) unauthMsg.style.display = 'none';
+                if (profileContent) profileContent.style.display = 'grid';
 
-                const badge = document.getElementById('tool-status-badge');
-                if (currentUser.isActivated || isAdminUser) {
-                    badge.className = 'status-badge active';
-                    badge.innerText = currentUser.keyDuration ? `✅ Đã kích hoạt (${currentUser.keyDuration})` : '✅ Đã kích hoạt Key';
-                } else {
-                    badge.className = 'status-badge inactive';
-                    badge.innerText = '⚠️ Chưa kích hoạt Key';
+                const usernameInput = byId('profile-username');
+                const emailInput = byId('profile-email');
+                if (usernameInput) usernameInput.value = currentUser.username || '';
+                if (emailInput) emailInput.value = currentUser.email || '';
+
+                if (welcomeTitle) {
+                    welcomeTitle.innerHTML = isAdminUser
+                        ? `👑 XIN CHÀO ADMIN <span style="color:var(--warning-color); font-weight:bold;">${String(currentUser.username || 'ADMIN').toUpperCase()}</span> ĐẾN VỚI HỆ THỐNG QUẢN TRỊ!`
+                        : `👋 CHÀO MỪNG KHÁCH HÀNG <span style="color:var(--accent-color); font-weight:bold;">${String(currentUser.username || 'KHÁCH HÀNG').toUpperCase()}</span> ĐẾN VỚI HYGANGZ V1.0!`;
+                }
+                if (welcomeSubtext) welcomeSubtext.textContent = isAdminUser
+                    ? 'Chúc bạn quản lý khách hàng, phát Key và kiểm soát dữ liệu mượt mà!'
+                    : 'Chúc bạn theo dõi dữ liệu và sử dụng hệ thống hiệu quả!';
+
+                if (badge) {
+                    const valid = isAdminUser || !!currentUser.isActivated;
+                    badge.className = valid ? 'status-badge active' : 'status-badge inactive';
+                    badge.textContent = isAdminUser ? '✅ ADMIN · Đã kích hoạt'
+                        : valid ? (currentUser.keyDuration ? `✅ Đã kích hoạt (${currentUser.keyDuration})` : '✅ Đã kích hoạt KEY')
+                        : '⚠️ Chưa kích hoạt KEY';
                 }
             } else {
-                container.innerHTML = `<button class="btn-header btn-auth" onclick="openAuthModal('login')">Đăng ký / Đăng nhập</button>`;
-                unauthMsg.style.display = 'block';
-                profileContent.style.display = 'none';
-
-                welcomeTitle.innerHTML = `👋 CHÀO MỪNG BẠN ĐẾN VỚI HỆ THỐNG TOOL GAME HYGANGZ V1.0!`;
-                welcomeSubtext.innerText = "Vui lòng Đăng ký / Đăng nhập để kích hoạt Key và sử dụng Tool Game.";
-
-                activateTab('tab-profile');
-                openAuthModal('login');
+                if (container) container.innerHTML = `<button class="btn-header btn-auth" onclick="openAuthModal('login')">Đăng ký / Đăng nhập</button>`;
+                if (unauthMsg) unauthMsg.style.display = 'block';
+                if (profileContent) profileContent.style.display = 'none';
+                if (welcomeTitle) welcomeTitle.textContent = '👋 CHÀO MỪNG BẠN ĐẾN VỚI HỆ THỐNG TOOL GAME HYGANGZ V1.0!';
+                if (welcomeSubtext) welcomeSubtext.textContent = 'Vui lòng Đăng ký / Đăng nhập để kích hoạt Key và sử dụng Tool Game.';
+                if (typeof activateTab === 'function') activateTab('tab-profile');
             }
 
             if (isAdminUser) {
-                renderAdminCodes();
-                renderCustomerUsersTable();
+                if (typeof renderAdminCodes === 'function') renderAdminCodes();
+                if (typeof renderCustomerUsersTable === 'function') renderCustomerUsersTable();
             }
         }
 
