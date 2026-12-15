@@ -51,6 +51,13 @@ module.exports = async (req, res) => {
           orders.sort((x,y)=>Number(y.createdAt||0)-Number(x.createdAt||0));
           return res.status(200).json({ok:true,orders});
         }
+        if (action === 'admin-order-history') {
+          const snap = await db.ref('orders').limitToLast(500).get();
+          const orders = [];
+          snap.forEach(c => orders.push({id:c.key,...(c.val()||{})}));
+          orders.sort((x,y)=>Number(y.createdAt||0)-Number(x.createdAt||0));
+          return res.status(200).json({ok:true,orders});
+        }
         const snap = await db.ref('keys').get(), keys=[];
         snap.forEach(c=>keys.push({code:c.key,...(c.val()||{})}));
         keys.sort((x,y)=>Number(y.createdAt||0)-Number(x.createdAt||0));
