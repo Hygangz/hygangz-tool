@@ -3052,8 +3052,47 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         onPortalChange();
         setTimeout(syncProviderResults, 1200);
         
+        let accountStatusPollTimer = null;
+        let accountStatusCheckRunning = false;
+
+        async function checkCustomerAccountStatus() {
+            if (accountStatusCheckRunning) return;
+            const activeUser = firebaseAuth.currentUser;
+            if (!activeUser || activeUser.uid === ADMIN_UID) return;
+            accountStatusCheckRunning = true;
+            try {
+                const token = await activeUser.getIdToken();
+                const response = await fetch('/api/account-status', {
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (response.status === 403) {
+                    const data = await response.json().catch(() => ({}));
+                    if (data.code === 'ACCOUNT_DISABLED') {
+                        try { sessionStorage.setItem('hygangz_account_locked_notice', data.error || 'Tài khoản của bạn đã bị Admin khóa. Vui lòng liên hệ Admin.'); } catch (_) {}
+                        await firebaseAuth.signOut();
+                    }
+                }
+            } catch (error) {
+                console.warn('Account status check:', error);
+            } finally {
+                accountStatusCheckRunning = false;
+            }
+        }
+
+        function startCustomerAccountStatusMonitor() {
+            if (accountStatusPollTimer) clearInterval(accountStatusPollTimer);
+            checkCustomerAccountStatus();
+            accountStatusPollTimer = setInterval(checkCustomerAccountStatus, 2500);
+        }
+
         firebaseAuth.onAuthStateChanged(async (fbUser) => {
             authReady = true;
+            if (accountStatusPollTimer) {
+                clearInterval(accountStatusPollTimer);
+                accountStatusPollTimer = null;
+            }
             if (fbUser) {
                 const isAdmin = fbUser.uid === ADMIN_UID;
                 const cached = (JSON.parse(localStorage.getItem('toolnet_users')) || [])
@@ -3067,6 +3106,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     keyDuration: ''
                 };
                 if (!isAdmin) {
+                    startCustomerAccountStatusMonitor();
                     if (!cached.uid) {
                         const list = JSON.parse(localStorage.getItem('toolnet_users')) || [];
                         list.push({ uid: fbUser.uid, username: currentUser.username, email: currentUser.email, isAdmin: false, isActivated: false });
@@ -3078,6 +3118,13 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             } else {
                 currentUser = null;
                 openAuthModal('login');
+                try {
+                    const lockedNotice = sessionStorage.getItem('hygangz_account_locked_notice');
+                    if (lockedNotice) {
+                        sessionStorage.removeItem('hygangz_account_locked_notice');
+                        setTimeout(() => showToast(lockedNotice, 'error'), 250);
+                    }
+                } catch (_) {}
             }
             if (fbUser) fbUser.getIdToken().then(token=>fetch('/api/auth-event',{method:'POST',headers:{Authorization:'Bearer '+token}})).catch(e=>console.warn('Session log failed:',e));
             updateUI();
