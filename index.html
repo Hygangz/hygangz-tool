@@ -2185,7 +2185,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         }
         setInterval(refreshLicenseCountdown,1000);
         setInterval(()=>{ syncProviderResults(); }, 10000);
-        setInterval(()=>{const u=firebaseAuth.currentUser;if(u&&u.uid!==ADMIN_UID)loadCurrentLicense(u);},15000);
+        setInterval(()=>{const u=firebaseAuth.currentUser;if(u&&u.uid!==ADMIN_UID)loadCurrentLicense(u);},3000);
 
         function updateUI() {
             const byId = (id) => document.getElementById(id);
@@ -2294,7 +2294,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const customerUsers = Array.from(merged.values()).filter(u => (u.username || '').toLowerCase() !== ADMIN_USER.toLowerCase() && !u.isAdmin);
             const keyword = document.getElementById('search-user-input') ? document.getElementById('search-user-input').value.trim().toLowerCase() : '';
             const filtered = customerUsers.filter(u => (u.username || '').toLowerCase().includes(keyword) || (u.email || '').toLowerCase().includes(keyword) || (u.note || '').toLowerCase().includes(keyword));
-            const activeCount = customerUsers.filter(u => u.isActivated || u.keyStatus === 'active').length;
+            const activeCount = customerUsers.filter(u => u.keyStatus !== undefined ? u.keyStatus === 'active' : !!u.isActivated).length;
             document.getElementById('admin-stat-total-users').innerText = customerUsers.length;
             document.getElementById('admin-stat-active-users').innerText = activeCount;
             document.getElementById('admin-stat-inactive-users').innerText = customerUsers.length - activeCount;
@@ -2302,7 +2302,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             if (!tbody) return;
             if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="8">Không tìm thấy tài khoản khách hàng nào!</td></tr>'; return; }
             tbody.innerHTML = filtered.map((u, i) => {
-                const activated = !!(u.isActivated || u.keyStatus === 'active');
+                const activated = u.keyStatus !== undefined ? u.keyStatus === 'active' : !!u.isActivated;
                 const badge = activated ? '<span class="status-badge active">Đang dùng Key</span>' : '<span class="status-badge inactive">Chưa có Key</span>';
                 const accountStatus = u.disabled ? '<span class="status-badge inactive">Đã khóa</span>' : '<span class="status-badge active">Đang hoạt động</span>';
                 const accountToggle = u.uid ? `<button class="btn btn-sm ${u.disabled ? 'btn-success' : 'btn-danger'}" data-uid="${orderEscape(u.uid)}" data-username="${orderEscape(u.username || '').replace(/"/g, '&quot;')}" data-disabled="${u.disabled ? 'true' : 'false'}" onclick="adminSetCustomerStatus(this.dataset.uid,this.dataset.username,this.dataset.disabled === 'true')">${u.disabled ? '▶ Bật tài khoản' : '⏸ Khóa tài khoản'}</button>` : '<span>Không hỗ trợ</span>';
