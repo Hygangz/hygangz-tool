@@ -2673,6 +2673,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 if(currentUser){currentUser.isActivated=fbUser.uid===ADMIN_UID||valid;currentUser.keyDuration=valid?(lic.planName||''):'';}
                 updateUI();
                 refreshLicenseCountdown();
+                // KEY được xác nhận xong mới khởi tạo dữ liệu giao diện Tool.
+                if(valid)onPortalChange();
                 if(currentUser&&!valid&&fbUser.uid!==ADMIN_UID&&document.getElementById('tab-tool').classList.contains('active'))activateTab('tab-profile');
             }catch(error){if(firebaseAuth.currentUser&&firebaseAuth.currentUser.uid===fbUser.uid)showToast('Không đọc được trạng thái KEY: '+error.message,'error');}
         }
@@ -2905,6 +2907,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             }
             if (fbUser) fbUser.getIdToken().then(token=>fetch('/api/auth-event',{method:'POST',headers:{Authorization:'Bearer '+token}})).catch(e=>console.warn('Session log failed:',e));
             updateUI();
+            if(fbUser&&fbUser.uid===ADMIN_UID){licenseData=null;refreshLicenseCountdown();onPortalChange();}
             // Defer secondary screens until opened; keep login focused on identity and KEY status.
             if(fbUser&&fbUser.uid!==ADMIN_UID)loadCurrentLicense(fbUser);
             if (fbUser && fbUser.uid === ADMIN_UID) {
