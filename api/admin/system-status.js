@@ -42,6 +42,21 @@ module.exports = async (req, res) => {
 
     const db = admin.database(firebaseApp);
 
+    if (req.method === 'POST' && req.body && req.body.manualActivityRefresh === true) {
+      const now = Date.now();
+      await db.ref('activityLogs').push().set({
+        type: 'activity_log_refreshed',
+        actorUid: ADMIN_UID,
+        actorName: decoded.name || (decoded.email ? decoded.email.split('@')[0] : 'HYGANGZ'),
+        createdAt: now
+      });
+      const snapshot = await db.ref('activityLogs').limitToLast(300).get();
+      const logs = [];
+      snapshot.forEach((child) => logs.push({ id: child.key, ...(child.val() || {}) }));
+      logs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      return res.status(200).json({ ok: true, logs });
+    }
+
     if (req.method === 'POST' && req.body && req.body.manualToolVisibleOnly === true) {
       const visible = req.body.manualToolVisible === true;
       const now = Date.now();
