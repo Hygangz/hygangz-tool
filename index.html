@@ -2254,6 +2254,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             if (isAdminUser) {
                 if (typeof renderAdminCodes === 'function') renderAdminCodes();
                 if (typeof renderCustomerUsersTable === 'function') renderCustomerUsersTable();
+                // Sync legacy accounts as soon as Admin signs in, without requiring a separate tab visit.
+                if (typeof loadCustomerDirectory === 'function') loadCustomerDirectory();
             }
         }
 
