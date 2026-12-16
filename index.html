@@ -3076,11 +3076,18 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             }else if(active==='tab-admin'&&user.uid===ADMIN_UID){
                 listenForAdminOrders();
                 loadAdminOrderHistory();
-                adminLoadActivityLogs();
             }else if(active==='tab-user-manager'&&user.uid===ADMIN_UID){
                 loadCustomerDirectory();
             }
         },10000);
+        // Refresh the Admin activity log every 2 minutes while the Admin tab is visible.
+        setInterval(()=>{
+            const user=firebaseAuth.currentUser;
+            const active=document.querySelector('.panel.active')?.id;
+            if(user&&user.uid===ADMIN_UID&&document.visibilityState==='visible'&&active==='tab-admin'){
+                adminLoadActivityLogs();
+            }
+        },120000);
         onPortalChange();
         setTimeout(syncProviderResults, 1200);
         
