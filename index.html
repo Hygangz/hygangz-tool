@@ -2306,14 +2306,10 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             return data.profile;
         }
         function renderCustomerUsersTable() {
-            const localUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-            const merged = new Map();
-            localUsers.forEach(u => {
-                if (u.uid) merged.set(u.uid, { ...u, source: u.source || 'legacy' });
-                else if (u.username) merged.set('legacy:' + u.username.toLowerCase(), { ...u, source: 'legacy' });
-            });
-            customerDirectoryCache.forEach(u => merged.set(u.uid, { ...(merged.get(u.uid) || {}), ...u }));
-            const customerUsers = Array.from(merged.values()).filter(u => (u.username || '').toLowerCase() !== ADMIN_USER.toLowerCase() && !u.isAdmin);
+            // Use the server directory as the single source of truth.
+            // Browser-local legacy entries can be duplicated or differ between devices,
+            // which caused the Admin total to disagree with the public registered-member count.
+            const customerUsers = customerDirectoryCache.filter(u => (u.username || '').toLowerCase() !== ADMIN_USER.toLowerCase() && !u.isAdmin);
             const keyword = document.getElementById('search-user-input') ? document.getElementById('search-user-input').value.trim().toLowerCase() : '';
             const filtered = customerUsers.filter(u => (u.username || '').toLowerCase().includes(keyword) || (u.email || '').toLowerCase().includes(keyword) || (u.note || '').toLowerCase().includes(keyword));
             const activeCount = customerUsers.filter(u => u.keyStatus !== undefined ? u.keyStatus === 'active' : !!u.isActivated).length;
