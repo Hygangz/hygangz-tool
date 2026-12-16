@@ -2263,6 +2263,23 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 const fbUser = firebaseAuth.currentUser;
                 if (!fbUser || fbUser.uid !== ADMIN_UID) return;
                 const token = await fbUser.getIdToken();
+                // One-time safe import of old browser-only account profiles into Firebase.
+                // Passwords and other credentials are deliberately never uploaded.
+                try {
+                    const legacyUsers = (JSON.parse(localStorage.getItem('toolnet_users') || '[]') || [])
+                        .filter(u => u && typeof u === 'object' && !u.isAdmin && String(u.username || '').trim().length >= 3)
+                        .map(u => ({ username: String(u.username || '').trim(), email: String(u.email || '').trim(), createdAt: Number(u.createdAt) || 0, isAdmin: !!u.isAdmin }));
+                    if (legacyUsers.length) {
+                        await fetch('/api/legacy-account-migration', {
+                            method: 'POST',
+                            headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ users: legacyUsers }),
+                            cache: 'no-store'
+                        });
+                    }
+                } catch (migrationError) {
+                    console.warn('Legacy account migration skipped:', migrationError);
+                }
                 const response = await fetch('/api/customer-profiles', { headers: { Authorization: 'Bearer ' + token } });
                 const data = await response.json().catch(() => ({}));
                 if (!response.ok) throw new Error(data.error || 'Không tải được danh sách khách hàng.');
