@@ -3154,7 +3154,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 listenForAdminOrders(true);loadAdminOrderHistory();renderAdminCodes();adminLoadActivityLogs();loadManualToolVisibility();
             }
             if(tabId==='tab-user-manager'&&firebaseAuth.currentUser?.uid===ADMIN_UID){
-                adminLoadAuxiliaryAccounts();
+                adminLoadAuxiliaryAccounts().then(() => adminLoadPresence());
             }
         }
 
