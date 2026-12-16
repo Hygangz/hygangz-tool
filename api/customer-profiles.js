@@ -67,16 +67,45 @@ module.exports = async (req, res) => {
       if (decoded.uid !== ADMIN_UID) fail(403,'Không có quyền quản trị.');
       const [profilesSnap, auxSnap, licensesSnap] = await Promise.all([db.ref('customerProfiles').get(), db.ref('auxiliaryAccounts').get(), db.ref('licenses').get()]);
       const profiles=profilesSnap.val()||{}, auxiliary=auxSnap.val()||{}, licenses=licensesSnap.val()||{}, users=[];
+      const seenNames = new Set();
+      const seenEmails = new Set();
       let pageToken;
       do {
         const page=await auth.listUsers(1000,pageToken);
         for(const u of page.users){
           if(u.uid===ADMIN_UID)continue;
           const p=profiles[u.uid]||{}, ax=auxiliary[u.uid]||{};
-          users.push({uid:u.uid,username:p.username||u.displayName||ax.username||(u.email||'').split('@')[0],email:u.email||p.email||'',disabled:!!u.disabled,source:ax.username?'auxiliary':(p.source||'registration'),auxiliaryStatus:ax.status||'',keyStatus:licenses[u.uid]&&licenses[u.uid].status==='active'&&Number(licenses[u.uid].expiresAt)>Date.now()?'active':'inactive',keyDuration:licenses[u.uid]&&licenses[u.uid].planName||'',note:ax.note||'',createdAt:p.createdAt||u.metadata.creationTime||''});
+          const username=p.username||u.displayName||ax.username||(u.email||'').split('@')[0];
+          const email=u.email||p.email||'';
+          users.push({uid:u.uid,username,email,disabled:!!u.disabled,source:ax.username?'auxiliary':(p.source||'registration'),auxiliaryStatus:ax.status||'',keyStatus:licenses[u.uid]&&licenses[u.uid].status==='active'&&Number(licenses[u.uid].expiresAt)>Date.now()?'active':'inactive',keyDuration:licenses[u.uid]&&licenses[u.uid].planName||'',note:ax.note||'',createdAt:p.createdAt||u.metadata.creationTime||''});
+          if(username)seenNames.add(normalizeName(username));
+          if(email)seenEmails.add(String(email).trim().toLowerCase());
         }
         pageToken=page.pageToken;
       }while(pageToken);
+      // Legacy migration records are stored in auxiliaryAccounts but have no Firebase Auth UID.
+      for (const [uid, account] of Object.entries(auxiliary)) {
+        if (!account || account.source !== 'legacy_migration') continue;
+        const username = String(account.username || '').trim();
+        const email = String(account.email || '').trim();
+        const nameKey = normalizeName(username);
+        const emailKey = email.toLowerCase();
+        if (!username || seenNames.has(nameKey) || (emailKey && seenEmails.has(emailKey))) continue;
+        users.push({
+          uid,
+          username,
+          email,
+          disabled: false,
+          source: 'auxiliary',
+          auxiliaryStatus: 'not_issued',
+          keyStatus: 'inactive',
+          keyDuration: '',
+          note: account.note || '',
+          createdAt: account.createdAt || ''
+        });
+        seenNames.add(nameKey);
+        if (emailKey) seenEmails.add(emailKey);
+      }
       return res.status(200).json({users});
     }
     res.setHeader('Allow','GET, POST');
