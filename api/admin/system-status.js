@@ -58,8 +58,16 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, manualToolVisible: visible });
     }
 
-    // GET: return the latest 100 admin activity records.
+    // GET: record an explicit manual refresh, then return the latest admin activity records.
     if (req.method === 'GET') {
+      if (req.query && req.query.manual === '1') {
+        await db.ref('activityLogs').push().set({
+          type: 'activity_log_refreshed',
+          actorUid: ADMIN_UID,
+          actorName: decoded.name || (decoded.email ? decoded.email.split('@')[0] : 'HYGANGZ'),
+          createdAt: Date.now()
+        });
+      }
       // Read a bounded recent window and sort in code to avoid requiring a Firebase .indexOn rule.
       const snapshot = await db.ref('activityLogs').limitToLast(300).get();
 
