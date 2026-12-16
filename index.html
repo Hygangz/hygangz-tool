@@ -1481,6 +1481,24 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 </div>
             </div>
 
+            <div class="profile-section-box" id="admin-presence-section">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                    <h4 style="color:#7dd3fc;margin:0;">🟢 TRẠNG THÁI TÀI KHOẢN ONLINE / OFFLINE</h4>
+                    <button class="btn-custom" type="button" onclick="adminLoadPresence()">↻ Cập nhật</button>
+                </div>
+                <div class="stats-row" style="margin-bottom:12px;">
+                    <div class="stat-card"><div class="lbl">🟢 ĐANG ONLINE</div><div class="num" id="admin-presence-online">0</div></div>
+                    <div class="stat-card"><div class="lbl">⚫ ĐANG OFFLINE</div><div class="num" id="admin-presence-offline">0</div></div>
+                </div>
+                <p id="admin-presence-updated" style="font-size:.8rem;color:var(--text-muted);margin:0 0 8px;">Đang tải trạng thái...</p>
+                <div style="max-height:360px;overflow:auto;">
+                    <table class="data-table" style="min-width:520px;">
+                        <thead><tr><th>Tài khoản</th><th>Trạng thái</th><th>Hoạt động gần nhất</th></tr></thead>
+                        <tbody id="admin-presence-tbody"><tr><td colspan="3">Đang tải...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
             <div class="profile-section-box">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;flex-wrap:wrap;gap:10px;">
                     <h4 style="color:var(--warning-color);">📋 DANH SÁCH TẤT CẢ TÀI KHOẢN</h4>
@@ -2260,6 +2278,59 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         }
 
         let customerDirectoryCache = [];
+        let presenceHeartbeatTimer = null;
+        let adminPresencePollTimer = null;
+
+        async function sendPresenceHeartbeat(fbUser) {
+            if (!fbUser || fbUser.uid === ADMIN_UID) return;
+            try {
+                const token = await fbUser.getIdToken();
+                await fetch('/api/user-presence', {
+                    method: 'POST',
+                    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: currentUser && currentUser.uid === fbUser.uid ? currentUser.username : (fbUser.displayName || (fbUser.email || '').split('@')[0]) }),
+                    cache: 'no-store'
+                });
+            } catch (e) { console.warn('Presence heartbeat failed:', e); }
+        }
+
+        async function adminLoadPresence() {
+            const user = firebaseAuth.currentUser;
+            const tbody = document.getElementById('admin-presence-tbody');
+            if (!user || user.uid !== ADMIN_UID || !tbody) return;
+            try {
+                const token = await user.getIdToken();
+                const response = await fetch('/api/user-presence', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || 'Không tải được trạng thái tài khoản.');
+                const presence = data.presence || {};
+                const users = customerDirectoryCache.filter(u => u && u.uid && u.uid !== ADMIN_UID);
+                const now = Date.now();
+                const rows = users.map(u => {
+                    const p = presence[u.uid] || {};
+                    const lastSeen = Number(p.lastSeen) || 0;
+                    const online = lastSeen > 0 && now - lastSeen <= 90000;
+                    return { username: u.username || u.email || 'Không rõ', online, lastSeen };
+                }).sort((a,b) => Number(b.online)-Number(a.online) || b.lastSeen-a.lastSeen || a.username.localeCompare(b.username));
+                const onlineCount = rows.filter(x => x.online).length;
+                document.getElementById('admin-presence-online').textContent = onlineCount;
+                document.getElementById('admin-presence-offline').textContent = rows.length-onlineCount;
+                document.getElementById('admin-presence-updated').textContent = 'Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN') + ' · Online nếu có tín hiệu trong 90 giây gần nhất.';
+                tbody.innerHTML = rows.length ? rows.map(x => '<tr><td>' + orderEscape(x.username) + '</td><td><b style="color:' + (x.online ? '#4ade80' : '#94a3b8') + '">' + (x.online ? '🟢 Online' : '⚫ Offline') + '</b></td><td>' + (x.lastSeen ? orderEscape(new Date(x.lastSeen).toLocaleString('vi-VN')) : 'Chưa ghi nhận') + '</td></tr>').join('') : '<tr><td colspan="3">Chưa có tài khoản khách hàng.</td></tr>';
+            } catch (e) {
+                tbody.innerHTML = '<tr><td colspan="3" style="color:#fca5a5">' + orderEscape(e.message) + '</td></tr>';
+            }
+        }
+
+        function startAdminPresenceMonitor() {
+            if (adminPresencePollTimer) clearInterval(adminPresencePollTimer);
+            adminLoadPresence();
+            adminPresencePollTimer = setInterval(() => {
+                const active = document.querySelector('.panel.active')?.id;
+                if (firebaseAuth.currentUser?.uid === ADMIN_UID && document.visibilityState === 'visible' && active === 'tab-user-manager') adminLoadPresence();
+            }, 30000);
+        }
+
         async function loadCustomerDirectory() {
             try {
                 const fbUser = firebaseAuth.currentUser;
@@ -3128,6 +3199,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
 
         firebaseAuth.onAuthStateChanged(async (fbUser) => {
             authReady = true;
+            if (presenceHeartbeatTimer) { clearInterval(presenceHeartbeatTimer); presenceHeartbeatTimer = null; }
+            if (adminPresencePollTimer) { clearInterval(adminPresencePollTimer); adminPresencePollTimer = null; }
             if (accountStatusPollTimer) {
                 clearInterval(accountStatusPollTimer);
                 accountStatusPollTimer = null;
@@ -3145,6 +3218,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     keyDuration: ''
                 };
                 if (!isAdmin) {
+                    sendPresenceHeartbeat(fbUser);
+                    presenceHeartbeatTimer = setInterval(() => sendPresenceHeartbeat(firebaseAuth.currentUser), 30000);
                     startCustomerAccountStatusMonitor();
                     if (!cached.uid) {
                         const list = JSON.parse(localStorage.getItem('toolnet_users')) || [];
@@ -3168,6 +3243,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             if (fbUser) fbUser.getIdToken().then(token=>fetch('/api/auth-event',{method:'POST',headers:{Authorization:'Bearer '+token}})).catch(e=>console.warn('Session log failed:',e));
             updateUI();
             if(fbUser&&fbUser.uid===ADMIN_UID){licenseData=null;refreshLicenseCountdown();onPortalChange();}
+            if (fbUser && fbUser.uid === ADMIN_UID) startAdminPresenceMonitor();
             if(fbUser&&fbUser.uid!==ADMIN_UID)loadCurrentLicense(fbUser);
             if (fbUser && fbUser.uid === ADMIN_UID) {
                 if(adminOrdersRef){adminOrdersRef.off();adminOrdersRef=null;}
