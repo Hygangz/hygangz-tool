@@ -1490,6 +1490,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     <div class="stat-card"><div class="lbl">🟢 ĐANG ONLINE</div><div class="num" id="admin-presence-online">0</div></div>
                     <div class="stat-card"><div class="lbl">⚫ ĐANG OFFLINE</div><div class="num" id="admin-presence-offline">0</div></div>
                 </div>
+                <input type="search" id="admin-presence-search" placeholder="🔎 Tìm nhanh tên tài khoản..." oninput="renderAdminPresenceRows()" style="width:100%;max-width:420px;margin:0 0 12px;padding:11px;border-radius:9px;border:1px solid var(--border-color);background:#0b0e14;color:#fff;">
                 <p id="admin-presence-updated" style="font-size:.8rem;color:var(--text-muted);margin:0 0 8px;">Đang tải trạng thái...</p>
                 <div style="max-height:360px;overflow:auto;">
                     <table class="data-table" style="min-width:520px;">
@@ -2278,6 +2279,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         }
 
         let customerDirectoryCache = [];
+        let adminPresenceRows = [];
         let presenceHeartbeatTimer = null;
         let adminPresencePollTimer = null;
 
@@ -2294,6 +2296,14 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             } catch (e) { console.warn('Presence heartbeat failed:', e); }
         }
 
+        function renderAdminPresenceRows() {
+            const tbody = document.getElementById('admin-presence-tbody');
+            if (!tbody) return;
+            const query = (document.getElementById('admin-presence-search')?.value || '').trim().toLocaleLowerCase('vi');
+            const filtered = adminPresenceRows.filter(x => x.username.toLocaleLowerCase('vi').includes(query));
+            tbody.innerHTML = filtered.length ? filtered.map(x => '<tr><td>' + orderEscape(x.username) + '</td><td><b style="color:' + (x.online ? '#4ade80' : '#94a3b8') + '">' + (x.online ? '🟢 Online' : '⚫ Offline') + '</b></td><td>' + (x.lastSeen ? orderEscape(new Date(x.lastSeen).toLocaleString('vi-VN')) : 'Chưa ghi nhận') + '</td></tr>').join('') : '<tr><td colspan="3">' + (adminPresenceRows.length ? 'Không tìm thấy tài khoản phù hợp.' : 'Chưa có tài khoản khách hàng.') + '</td></tr>';
+        }
+
         async function adminLoadPresence() {
             const user = firebaseAuth.currentUser;
             const tbody = document.getElementById('admin-presence-tbody');
@@ -2306,17 +2316,17 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 const presence = data.presence || {};
                 const users = customerDirectoryCache.filter(u => u && u.uid && u.uid !== ADMIN_UID);
                 const now = Date.now();
-                const rows = users.map(u => {
+                adminPresenceRows = users.map(u => {
                     const p = presence[u.uid] || {};
                     const lastSeen = Number(p.lastSeen) || 0;
                     const online = lastSeen > 0 && now - lastSeen <= 90000;
                     return { username: u.username || u.email || 'Không rõ', online, lastSeen };
                 }).sort((a,b) => Number(b.online)-Number(a.online) || b.lastSeen-a.lastSeen || a.username.localeCompare(b.username));
-                const onlineCount = rows.filter(x => x.online).length;
+                const onlineCount = adminPresenceRows.filter(x => x.online).length;
                 document.getElementById('admin-presence-online').textContent = onlineCount;
-                document.getElementById('admin-presence-offline').textContent = rows.length-onlineCount;
+                document.getElementById('admin-presence-offline').textContent = adminPresenceRows.length-onlineCount;
                 document.getElementById('admin-presence-updated').textContent = 'Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN') + ' · Online nếu có tín hiệu trong 90 giây gần nhất.';
-                tbody.innerHTML = rows.length ? rows.map(x => '<tr><td>' + orderEscape(x.username) + '</td><td><b style="color:' + (x.online ? '#4ade80' : '#94a3b8') + '">' + (x.online ? '🟢 Online' : '⚫ Offline') + '</b></td><td>' + (x.lastSeen ? orderEscape(new Date(x.lastSeen).toLocaleString('vi-VN')) : 'Chưa ghi nhận') + '</td></tr>').join('') : '<tr><td colspan="3">Chưa có tài khoản khách hàng.</td></tr>';
+                renderAdminPresenceRows();
             } catch (e) {
                 tbody.innerHTML = '<tr><td colspan="3" style="color:#fca5a5">' + orderEscape(e.message) + '</td></tr>';
             }
