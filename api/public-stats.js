@@ -14,7 +14,7 @@ function getApp() {
 
 // Public endpoint intentionally returns only an aggregate count, never user records.
 module.exports = async (req, res) => {
-  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+  res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=60');
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
     return res.status(405).json({ error: 'Method not allowed.' });
@@ -27,7 +27,8 @@ module.exports = async (req, res) => {
     do {
       const page = await auth.listUsers(1000, pageToken);
       for (const user of page.users) {
-        if (user.uid !== ADMIN_UID && !user.disabled) memberCount++;
+        // Match the Admin directory: count every existing Firebase Auth account, including disabled accounts.
+        if (user.uid !== ADMIN_UID) memberCount++;
       }
       pageToken = page.pageToken;
     } while (pageToken);
