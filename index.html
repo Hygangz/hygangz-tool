@@ -3009,6 +3009,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             }
         }
         loadPublicMemberCount();
+        // Refresh the public account total periodically so new Admin-created accounts appear without a page reload.
+        setInterval(loadPublicMemberCount, 30000);
         loadManualToolVisibility();
         setInterval(loadManualToolVisibility, 10000);
 
