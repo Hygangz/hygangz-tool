@@ -25,8 +25,12 @@ module.exports = async (req, res) => {
   try {
     const app = getApp();
     const auth = admin.auth(app), db = admin.database(app);
-    const auxSnap = await db.ref('auxiliaryAccounts').get();
+    const [auxSnap, profilesSnap] = await Promise.all([
+      db.ref('auxiliaryAccounts').get(),
+      db.ref('customerProfiles').get()
+    ]);
     const auxiliary = auxSnap.val() || {};
+    const profiles = profilesSnap.val() || {};
     const names = new Set(), emails = new Set();
     let memberCount = 0, pageToken;
     do {
@@ -34,8 +38,11 @@ module.exports = async (req, res) => {
       for (const user of page.users) {
         if (user.uid === ADMIN_UID) continue;
         memberCount++;
-        if (user.displayName) names.add(normalize(user.displayName));
-        if (user.email) emails.add(String(user.email).trim().toLowerCase());
+        const profile = profiles[user.uid] || {};
+        const username = profile.username || user.displayName || (user.email || '').split('@')[0];
+        if (username) names.add(normalize(username));
+        const email = user.email || profile.email || '';
+        if (email) emails.add(String(email).trim().toLowerCase());
       }
       pageToken = page.pageToken;
     } while (pageToken);
