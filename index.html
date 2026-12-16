@@ -1766,6 +1766,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
 
         function fillAnnouncementAdmin(settings) {
             if (!document.getElementById('admin-announcement-input')) return;
+            const activeId = document.activeElement?.id || '';
+            if (['admin-announcement-input','admin-ann-font-size','admin-ann-speed','admin-ann-font-family'].includes(activeId)) return;
             const safe = settings || systemAnnouncement;
             document.getElementById('admin-announcement-input').value = safe.text || '';
             document.getElementById('admin-ann-font-size').value = safe.fontSize || 15;
@@ -2282,6 +2284,109 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         let adminPresenceRows = [];
         let presenceHeartbeatTimer = null;
         let adminPresencePollTimer = null;
+        let customerDirectoryLoading = false;
+        let auxiliaryAccountsLoading = false;
+        let adminPresenceLoading = false;
+        let adminCodesLoading = false;
+        let adminRealtimeController = null;
+        let adminRealtimeRetryTimer = null;
+        let adminRealtimeRefreshTimer = null;
+        let adminRealtimePending = false;
+        let adminRealtimeRefreshBusy = false;
+
+        async function refreshActiveAdminPanel() {
+            if (adminRealtimeRefreshBusy || firebaseAuth.currentUser?.uid !== ADMIN_UID) return;
+            const active = document.querySelector('.panel.active')?.id;
+            if (!['tab-user-manager', 'tab-admin'].includes(active)) return;
+            adminRealtimeRefreshBusy = true;
+            try {
+                if (active === 'tab-user-manager') {
+                    await adminLoadAuxiliaryAccounts();
+                    await adminLoadPresence();
+                } else {
+                    await Promise.all([
+                        listenForAdminOrders(),
+                        loadAdminOrderHistory(),
+                        renderAdminCodes(),
+                        adminLoadActivityLogs(),
+                        loadManualToolVisibility(),
+                        loadAnnouncement()
+                    ]);
+                }
+            } finally {
+                adminRealtimeRefreshBusy = false;
+            }
+        }
+
+        function scheduleAdminRealtimeRefresh() {
+            if (firebaseAuth.currentUser?.uid !== ADMIN_UID || document.visibilityState !== 'visible') return;
+            adminRealtimePending = true;
+            if (adminRealtimeRefreshTimer) clearTimeout(adminRealtimeRefreshTimer);
+            adminRealtimeRefreshTimer = setTimeout(() => {
+                adminRealtimeRefreshTimer = null;
+                if (!adminRealtimePending) return;
+                adminRealtimePending = false;
+                refreshActiveAdminPanel().catch(error => console.warn('Admin live refresh:', error));
+            }, 350);
+        }
+
+        function stopAdminRealtimeStream() {
+            if (adminRealtimeController) {
+                adminRealtimeController.abort();
+                adminRealtimeController = null;
+            }
+            if (adminRealtimeRetryTimer) {
+                clearTimeout(adminRealtimeRetryTimer);
+                adminRealtimeRetryTimer = null;
+            }
+        }
+
+        function startAdminRealtimeStream(fbUser) {
+            stopAdminRealtimeStream();
+            if (!fbUser || fbUser.uid !== ADMIN_UID) return;
+            const connect = async () => {
+                const controller = new AbortController();
+                adminRealtimeController = controller;
+                try {
+                    const token = await fbUser.getIdToken();
+                    const response = await fetch('/api/admin/realtime-stream', {
+                        method: 'GET',
+                        headers: { Authorization: 'Bearer ' + token },
+                        cache: 'no-store',
+                        signal: controller.signal
+                    });
+                    if (!response.ok || !response.body) throw new Error('Kênh cập nhật trực tiếp chưa sẵn sàng.');
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = '';
+                    while (true) {
+                        const part = await reader.read();
+                        if (part.done) break;
+                        buffer += decoder.decode(part.value, { stream: true });
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop() || '';
+                        for (const line of lines) {
+                            if (!line.startsWith('data:')) continue;
+                            try {
+                                const event = JSON.parse(line.slice(5).trim());
+                                if (event.type) scheduleAdminRealtimeRefresh();
+                            } catch (_) {}
+                        }
+                    }
+                    throw new Error('Kênh cập nhật trực tiếp đã ngắt.');
+                } catch (error) {
+                    if (!controller.signal.aborted) console.warn('Admin live stream:', error.message);
+                } finally {
+                    if (adminRealtimeController === controller) {
+                        adminRealtimeController = null;
+                        if (firebaseAuth.currentUser?.uid === ADMIN_UID) {
+                            adminRealtimeRetryTimer = setTimeout(connect, 4000);
+                        }
+                    }
+                }
+            };
+            connect();
+        }
 
         async function sendPresenceHeartbeat(fbUser) {
             if (!fbUser || fbUser.uid === ADMIN_UID) return;
@@ -2307,7 +2412,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         async function adminLoadPresence() {
             const user = firebaseAuth.currentUser;
             const tbody = document.getElementById('admin-presence-tbody');
-            if (!user || user.uid !== ADMIN_UID || !tbody) return;
+            if (!user || user.uid !== ADMIN_UID || !tbody || adminPresenceLoading) return;
+            adminPresenceLoading = true;
             try {
                 const token = await user.getIdToken();
                 const response = await fetch('/api/user-presence', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
@@ -2329,6 +2435,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 renderAdminPresenceRows();
             } catch (e) {
                 tbody.innerHTML = '<tr><td colspan="3" style="color:#fca5a5">' + orderEscape(e.message) + '</td></tr>';
+            } finally {
+                adminPresenceLoading = false;
             }
         }
 
@@ -2342,6 +2450,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         }
 
         async function loadCustomerDirectory() {
+            if (customerDirectoryLoading) return;
+            customerDirectoryLoading = true;
             try {
                 const fbUser = firebaseAuth.currentUser;
                 if (!fbUser || fbUser.uid !== ADMIN_UID) return;
@@ -2367,11 +2477,15 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 const data = await response.json().catch(() => ({}));
                 if (!response.ok) throw new Error(data.error || 'Không tải được danh sách khách hàng.');
                 customerDirectoryCache = Array.isArray(data.users) ? data.users : [];
-                // Clear any stale search text so a refreshed directory always shows the full account list.
-                const directorySearch = document.getElementById('search-user-input');
-                if (directorySearch) directorySearch.value = '';
+                // Preserve the Admin's search text while live updates refresh the account directory.
                 renderCustomerUsersTable();
-            } catch (e) { showToast('Không đồng bộ được danh sách tài khoản thật: ' + e.message, 'error'); }
+            } catch (e) {
+                const tbody = document.getElementById('admin-customer-users-tbody');
+                if (tbody && !customerDirectoryCache.length) tbody.innerHTML = '<tr><td colspan="8" style="color:#fca5a5">Không tải được danh sách tài khoản: ' + orderEscape(e.message) + '</td></tr>';
+                showToast('Không đồng bộ được danh sách tài khoản thật: ' + e.message, 'error');
+            } finally {
+                customerDirectoryLoading = false;
+            }
         }
         async function syncCustomerProfile(user, username, source) {
             if (!user) throw new Error('Không tìm thấy tài khoản đăng nhập.');
@@ -2430,14 +2544,20 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             return data;
         }
         async function adminLoadAuxiliaryAccounts() {
+            if (auxiliaryAccountsLoading) return;
+            auxiliaryAccountsLoading = true;
             try {
                 const data = await auxiliaryApi('GET');
                 auxiliaryAccountsCache = data.accounts || [];
-                document.getElementById('aux-progress').textContent = 'Đã đồng bộ ' + auxiliaryAccountsCache.length + ' tài khoản bổ sung vào danh sách chung.';
+                const progress = document.getElementById('aux-progress');
+                if (progress) progress.textContent = 'Đã đồng bộ ' + auxiliaryAccountsCache.length + ' tài khoản bổ sung · ' + new Date().toLocaleTimeString('vi-VN') + '.';
                 await loadCustomerDirectory();
             } catch (e) {
-                document.getElementById('aux-progress').textContent = 'Lỗi tải danh sách: ' + e.message;
-                showToast('Không tải được danh sách tài khoản: ' + e.message, 'error');
+                const progress = document.getElementById('aux-progress');
+                if (progress) progress.textContent = 'Lỗi tải danh sách: ' + e.message;
+                console.warn('Refresh auxiliary accounts:', e);
+            } finally {
+                auxiliaryAccountsLoading = false;
             }
         }
         async function saveAuxiliaryAccount(uid, status, note) {
@@ -2906,7 +3026,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
 
         async function renderAdminCodes() {
             const tbody = document.getElementById('admin-code-list');
-            if (!tbody || !firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID) return;
+            if (!tbody || !firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID || adminCodesLoading) return;
+            adminCodesLoading = true;
             try {
                 const data=await apiCustomer('admin-keys');
                 const rows=Array.isArray(data.keys)?data.keys:[];
@@ -2915,7 +3036,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     <td>${item.durationLabel || '---'}</td>
                     <td>${item.used ? '<span class="tag-tai">Đã dùng</span>' : '<span class="tag-xiu">Chưa dùng</span>'}</td>
                     <td>${item.usedByName || '---'}</td></tr>`).join('') : '<tr><td colspan="4">Chưa có KEY nào.</td></tr>';
-            } catch (e) { showToast('Không tải được danh sách KEY: ' + e.message, 'error'); }
+            } catch (e) { console.warn('Refresh Admin keys:', e); }
+            finally { adminCodesLoading = false; }
         }
 
         function getAdminKeyDuration() {
@@ -3146,7 +3268,10 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         updateAdminKeyDurationPreview();
 
         loadAnnouncement();
+        // Public announcement is refreshed for customers even when they stay on the homepage.
+        setInterval(() => { if (document.visibilityState === 'visible') loadAnnouncement(); }, 15000);
         updateUI();
+        // Fallback polling keeps the dashboard fresh if the live event stream is temporarily unavailable.
         setInterval(()=>{
             const user=firebaseAuth.currentUser;
             if(!user||document.visibilityState!=='visible')return;
@@ -3157,8 +3282,13 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             }else if(active==='tab-admin'&&user.uid===ADMIN_UID){
                 listenForAdminOrders();
                 loadAdminOrderHistory();
+                renderAdminCodes();
+                adminLoadActivityLogs();
+                loadManualToolVisibility();
+                loadAnnouncement();
             }else if(active==='tab-user-manager'&&user.uid===ADMIN_UID){
-                loadCustomerDirectory();
+                adminLoadAuxiliaryAccounts();
+                adminLoadPresence();
             }
         },10000);
         // Refresh the Admin activity log every 2 minutes while the Admin tab is visible.
@@ -3207,10 +3337,26 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             accountStatusPollTimer = setInterval(checkCustomerAccountStatus, 2500);
         }
 
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState !== 'visible') return;
+            const user = firebaseAuth.currentUser;
+            if (user?.uid === ADMIN_UID) {
+                startAdminRealtimeStream(user);
+                scheduleAdminRealtimeRefresh();
+            } else if (user) {
+                refreshCustomerCenter();
+                listenForCustomerOrders(user);
+                loadAnnouncement();
+            } else {
+                loadPublicMemberCount();
+            }
+        });
+
         firebaseAuth.onAuthStateChanged(async (fbUser) => {
             authReady = true;
             if (presenceHeartbeatTimer) { clearInterval(presenceHeartbeatTimer); presenceHeartbeatTimer = null; }
             if (adminPresencePollTimer) { clearInterval(adminPresencePollTimer); adminPresencePollTimer = null; }
+            stopAdminRealtimeStream();
             if (accountStatusPollTimer) {
                 clearInterval(accountStatusPollTimer);
                 accountStatusPollTimer = null;
@@ -3253,7 +3399,11 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             if (fbUser) fbUser.getIdToken().then(token=>fetch('/api/auth-event',{method:'POST',headers:{Authorization:'Bearer '+token}})).catch(e=>console.warn('Session log failed:',e));
             updateUI();
             if(fbUser&&fbUser.uid===ADMIN_UID){licenseData=null;refreshLicenseCountdown();onPortalChange();}
-            if (fbUser && fbUser.uid === ADMIN_UID) startAdminPresenceMonitor();
+            if (fbUser && fbUser.uid === ADMIN_UID) {
+                startAdminPresenceMonitor();
+                startAdminRealtimeStream(fbUser);
+                scheduleAdminRealtimeRefresh();
+            }
             if(fbUser&&fbUser.uid!==ADMIN_UID)loadCurrentLicense(fbUser);
             if (fbUser && fbUser.uid === ADMIN_UID) {
                 if(adminOrdersRef){adminOrdersRef.off();adminOrdersRef=null;}
