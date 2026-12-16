@@ -231,6 +231,10 @@ async function handleApi(req, res, pathname, searchParams) {
     return sendJson(res, 200, predictState);
   }
 
+  if (pathname === '/api/admin/realtime-stream' && req.method === 'GET') {
+    return handleAdminRealtimeStream(req, res);
+  }
+
   const relative = pathname.slice('/api/'.length);
   if (!relative || relative.includes('..') || !/^[a-zA-Z0-9_/-]+$/.test(relative)) {
     return sendJson(res, 404, { error: 'API không tồn tại.' });
@@ -274,6 +278,82 @@ async function handleApi(req, res, pathname, searchParams) {
     console.error('API error:', pathname, error);
     sendJson(res, 500, { error: error.message || 'Lỗi máy chủ.' });
   }
+}
+
+async function handleAdminRealtimeStream(req, res) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  if (!token) return sendJson(res, 401, { error: 'Admin login required.' });
+
+  let firebaseAdmin;
+  let firebaseApp;
+  try {
+    firebaseAdmin = require('firebase-admin');
+    if (firebaseAdmin.apps.length) {
+      firebaseApp = firebaseAdmin.app();
+    } else {
+      const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+      if (!raw) throw new Error('Missing Firebase service account.');
+      firebaseApp = firebaseAdmin.initializeApp({
+        credential: firebaseAdmin.credential.cert(JSON.parse(raw)),
+        databaseURL: process.env.FIREBASE_DATABASE_URL ||
+          'https://hygangz-tool-default-rtdb.asia-southeast1.firebasedatabase.app'
+      });
+    }
+    const decoded = await firebaseAdmin.auth(firebaseApp).verifyIdToken(token);
+    if (decoded.uid !== 'm6KaCB6Ig6ciaRRKVz1h9WMTPPD3') {
+      return sendJson(res, 403, { error: 'Admin only.' });
+    }
+  } catch (error) {
+    return sendJson(res, 401, { error: error.message || 'Invalid Admin session.' });
+  }
+
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    'Connection': 'keep-alive',
+    'X-Accel-Buffering': 'no'
+  });
+  if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+  let closed = false;
+  const send = type => {
+    if (closed || res.writableEnded || res.destroyed) return;
+    res.write('data: ' + JSON.stringify({ type, at: Date.now() }) + '\n\n');
+  };
+  const db = firebaseAdmin.database(firebaseApp);
+  const sources = [
+    ['customerProfiles', db.ref('customerProfiles')],
+    ['auxiliaryAccounts', db.ref('auxiliaryAccounts')],
+    ['licenses', db.ref('licenses')],
+    ['orders', db.ref('orders').limitToLast(300)],
+    ['keys', db.ref('keys')],
+    ['activityLogs', db.ref('activityLogs').limitToLast(100)],
+    ['system', db.ref('system')],
+    ['userPresence', db.ref('userPresence')]
+  ];
+  const subscriptions = [];
+  const cleanup = () => {
+    if (closed) return;
+    closed = true;
+    clearInterval(heartbeat);
+    subscriptions.forEach(({ ref, callback }) => ref.off('value', callback));
+  };
+  const heartbeat = setInterval(() => {
+    if (!closed && !res.writableEnded) res.write(': keep-alive\n\n');
+  }, 20000);
+
+  res.on('close', cleanup);
+  req.on('aborted', cleanup);
+  send('ready');
+  sources.forEach(([type, ref]) => {
+    const callback = () => send(type);
+    subscriptions.push({ ref, callback });
+    ref.on('value', callback, error => {
+      console.error('Admin realtime listener failed:', type, error);
+      send('stream_error');
+    });
+  });
 }
 
 const server = http.createServer(async (req, res) => {
