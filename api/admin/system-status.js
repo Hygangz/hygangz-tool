@@ -84,7 +84,12 @@ module.exports = async (req, res) => {
         });
       }
       // Read a bounded recent window and sort in code to avoid requiring a Firebase .indexOn rule.
-      const snapshot = await db.ref('activityLogs').limitToLast(300).get();
+      const [snapshot, maintenanceSnapshot, versionSnapshot, manualToolSnapshot] = await Promise.all([
+        db.ref('activityLogs').limitToLast(300).get(),
+        db.ref('system/maintenance').get(),
+        db.ref('system/version').get(),
+        db.ref('system/manualToolVisible').get()
+      ]);
 
       const logs = [];
       snapshot.forEach((child) => {
@@ -92,7 +97,12 @@ module.exports = async (req, res) => {
       });
 
       logs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      return res.status(200).json({ logs });
+      return res.status(200).json({
+        logs,
+        maintenance: maintenanceSnapshot.val() || { enabled: false, message: '' },
+        version: versionSnapshot.val() || { current: '1.0', message: '' },
+        manualToolVisible: manualToolSnapshot.val() === true
+      });
     }
 
     // POST: update maintenance and version settings.
