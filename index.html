@@ -2285,7 +2285,10 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 const response = await fetch('/api/customer-profiles', { headers: { Authorization: 'Bearer ' + token } });
                 const data = await response.json().catch(() => ({}));
                 if (!response.ok) throw new Error(data.error || 'Không tải được danh sách khách hàng.');
-                customerDirectoryCache = data.users || [];
+                customerDirectoryCache = Array.isArray(data.users) ? data.users : [];
+                // Clear any stale search text so a refreshed directory always shows the full account list.
+                const directorySearch = document.getElementById('search-user-input');
+                if (directorySearch) directorySearch.value = '';
                 renderCustomerUsersTable();
             } catch (e) { showToast('Không đồng bộ được danh sách tài khoản thật: ' + e.message, 'error'); }
         }
