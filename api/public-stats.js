@@ -11,8 +11,11 @@ function getApp() {
     databaseURL: process.env.FIREBASE_DATABASE_URL || 'https://hygangz-tool-default-rtdb.asia-southeast1.firebasedatabase.app'
   });
 }
+function normalize(value) {
+  return String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi');
+}
 
-// Public endpoint intentionally returns only an aggregate count, never user records.
+// Public endpoint returns only an aggregate total, never account records.
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=60');
   if (req.method !== 'GET') {
@@ -21,19 +24,33 @@ module.exports = async (req, res) => {
   }
   try {
     const app = getApp();
-    const auth = admin.auth(app);
-    let pageToken;
-    let memberCount = 0;
+    const auth = admin.auth(app), db = admin.database(app);
+    const auxSnap = await db.ref('auxiliaryAccounts').get();
+    const auxiliary = auxSnap.val() || {};
+    const names = new Set(), emails = new Set();
+    let memberCount = 0, pageToken;
     do {
       const page = await auth.listUsers(1000, pageToken);
       for (const user of page.users) {
-        // Match the Admin directory: count every existing Firebase Auth account, including disabled accounts.
-        if (user.uid !== ADMIN_UID) memberCount++;
+        if (user.uid === ADMIN_UID) continue;
+        memberCount++;
+        if (user.displayName) names.add(normalize(user.displayName));
+        if (user.email) emails.add(String(user.email).trim().toLowerCase());
       }
       pageToken = page.pageToken;
     } while (pageToken);
+
+    for (const account of Object.values(auxiliary)) {
+      if (!account || account.source !== 'legacy_migration') continue;
+      const name = normalize(account.username), email = String(account.email || '').trim().toLowerCase();
+      if (!name || names.has(name) || (email && emails.has(email))) continue;
+      memberCount++;
+      names.add(name);
+      if (email) emails.add(email);
+    }
     return res.status(200).json({ memberCount });
   } catch (error) {
+    console.error('public-stats:', error);
     return res.status(500).json({ error: 'Unable to load public statistics.' });
   }
 };
