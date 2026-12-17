@@ -273,7 +273,7 @@ module.exports = async (req, res) => {
           lastClaimVerifiedAt:now
         });
 
-        const key=keyBefore, duration=Number(key.durationMs);
+        const key={...keyBefore,users:claimedUsers,durationMs}, duration=Number(durationMs);
         if(!Number.isSafeInteger(duration)||duration<1000) fail(400,'Thời hạn KEY không hợp lệ.');
         const userClaim=(key.users||{})[uid];
         if(!userClaim) fail(409,'Không tìm thấy lượt kích hoạt của tài khoản. Vui lòng thử lại.');
