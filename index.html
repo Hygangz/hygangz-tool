@@ -1581,7 +1581,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     <small style="display:block;color:var(--text-muted);margin-top:8px">Ví dụ: 0 ngày · 2 giờ · 30 phút · 15 giây. Nhập ít nhất một giá trị lớn hơn 0.</small>
                     <div id="admin-key-duration-preview" style="margin-top:8px;color:#86efac;font-weight:700">Thời hạn KEY: 1 giờ</div>
                 </div>
-                <button class="btn-custom" onclick="generateNewRandomCode()">🎲 Tạo Key Mới Cho Khách Hàng</button>
+                <button id="admin-create-key-btn" class="btn-custom" onclick="generateNewRandomCode()">🎲 Tạo Key Mới Cho Khách Hàng</button>
+                <div id="admin-create-key-status" role="status" aria-live="polite" style="margin-top:10px;padding:10px;border-radius:8px;background:rgba(255,255,255,.06);color:var(--text-muted);display:none"></div>
             </div>
 
             <div class="profile-section-box">
@@ -3071,18 +3072,60 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             catch (e) { preview.textContent = e.message; preview.style.color = '#fca5a5'; }
         }
         async function generateNewRandomCode() {
-            const fbUser=firebaseAuth.currentUser;
-            if(!fbUser||fbUser.uid!==ADMIN_UID){showToast('Chỉ Admin được tạo KEY.','error');return;}
-            let duration;try{duration=getAdminKeyDuration();}catch(e){showToast(e.message,'warning');return;}
-            try{
-                const token=await fbUser.getIdToken();
-                const response=await fetch('/api/admin/create-key',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({durationMs:duration.ms,durationLabel:duration.label})});
-                const data=await response.json().catch(()=>({}));
-                if(!response.ok)throw new Error(data.error||'Không thể tạo KEY.');
-                await renderAdminCodes();adminLoadActivityLogs();
-                showToast('Đã tạo KEY: '+data.code+' ('+duration.label+').','success');
-                prompt('Sao chép KEY gửi cho khách:',data.code);
-            }catch(e){showToast('Không tạo được KEY: '+e.message,'error');}
+            const fbUser = firebaseAuth.currentUser;
+            const button = document.getElementById('admin-create-key-btn');
+            const status = document.getElementById('admin-create-key-status');
+            const setStatus = (message, ok = false) => {
+                if (status) {
+                    status.style.display = 'block';
+                    status.style.color = ok ? '#86efac' : '#fca5a5';
+                    status.textContent = message;
+                }
+            };
+            if (!fbUser || fbUser.uid !== ADMIN_UID) {
+                setStatus('Không thể tạo KEY: tài khoản hiện tại không có quyền Admin.');
+                showToast('Chỉ Admin được tạo KEY.', 'error');
+                return;
+            }
+            let duration;
+            try { duration = getAdminKeyDuration(); }
+            catch (e) { setStatus(e.message); showToast(e.message, 'warning'); return; }
+            if (button && button.disabled) return;
+            if (button) { button.disabled = true; button.dataset.originalText = button.textContent; button.textContent = 'ĐANG TẠO KEY...'; }
+            setStatus('Đang gửi yêu cầu tạo KEY đến máy chủ...', true);
+            try {
+                const token = await fbUser.getIdToken(true);
+                const response = await fetch('/api/admin/create-key', {
+                    method: 'POST',
+                    cache: 'no-store',
+                    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ durationMs: duration.ms, durationLabel: duration.label })
+                });
+                const raw = await response.text();
+                let data = {};
+                try { data = raw ? JSON.parse(raw) : {}; }
+                catch (_) { throw new Error('Máy chủ trả về dữ liệu không hợp lệ (HTTP ' + response.status + ').'); }
+                if (!response.ok || data.ok !== true || !data.code) {
+                    throw new Error(data.error || ('Máy chủ từ chối yêu cầu (HTTP ' + response.status + ').'));
+                }
+                setStatus('ĐÃ TẠO KEY: ' + data.code + ' · Thời hạn: ' + (data.durationLabel || duration.label) + '. Đang cập nhật danh sách...', true);
+                showToast('Đã tạo KEY: ' + data.code, 'success');
+                try {
+                    await renderAdminCodes();
+                    if (typeof adminLoadActivityLogs === 'function') await adminLoadActivityLogs();
+                } catch (refreshError) {
+                    console.error('Refresh after key creation:', refreshError);
+                }
+                setStatus('TẠO KEY THÀNH CÔNG: ' + data.code + ' · ' + (data.durationLabel || duration.label) + '. Nếu chưa thấy trong bảng, hãy tải lại danh sách.', true);
+                prompt('Sao chép KEY gửi cho khách:', data.code);
+            } catch (e) {
+                console.error('Create KEY request failed:', e);
+                const message = e && e.message ? e.message : String(e);
+                setStatus('TẠO KEY THẤT BẠI: ' + message + ' · Hãy chụp thông báo này gửi Admin kỹ thuật.');
+                showToast('Không tạo được KEY: ' + message, 'error');
+            } finally {
+                if (button) { button.disabled = false; button.textContent = button.dataset.originalText || '🎲 Tạo Key Mới Cho Khách Hàng'; }
+            }
         }
 
         async function loadCurrentLicense(fbUser) {
