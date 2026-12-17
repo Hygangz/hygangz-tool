@@ -2866,11 +2866,18 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 await credential.user.updateProfile({displayName:username});
                 const savedProfile=await syncCustomerProfile(credential.user,username,'registration');
                 const savedUsername=savedProfile.username||username;
-                const newUser={uid:credential.user.uid,username:savedUsername,email,isAdmin:false,isActivated:false};
+                const newUser={uid:credential.user.uid,username:savedUsername,email:credential.user.email||email,isAdmin:false,isActivated:false};
+                // Upsert by Firebase UID so the auth-state callback cannot create duplicate local rows.
                 const freshUsers=JSON.parse(localStorage.getItem('toolnet_users'))||[];
-                freshUsers.push(newUser);localStorage.setItem('toolnet_users',JSON.stringify(freshUsers));
-                currentUser=newUser;closeAuthModal();updateUI();
-                showToast('🎉 Tạo tài khoản thành công! Hãy nhập KEY kích hoạt.','success');
+                const existingIndex=freshUsers.findIndex(u=>u&&u.uid===credential.user.uid);
+                if(existingIndex>=0) freshUsers[existingIndex]={...freshUsers[existingIndex],...newUser};
+                else freshUsers.push(newUser);
+                localStorage.setItem('toolnet_users',JSON.stringify(freshUsers));
+                // Render the canonical username and Firebase email immediately; no page reload needed.
+                currentUser=newUser;
+                closeAuthModal();
+                updateUI();
+                showToast('🎉 Tạo tài khoản thành công! Tên đăng nhập và Gmail đã được đồng bộ.','success');
             }catch(error){
                 // Do not delete the Firebase Auth user on a profile-sync error; that can leave an orphaned profile and make retries fail.
                 const msg=String(error.message||'');
