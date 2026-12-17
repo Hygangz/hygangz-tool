@@ -3707,7 +3707,18 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                         list.push({ uid: fbUser.uid, username: currentUser.username, email: currentUser.email, isAdmin: false, isActivated: false });
                         localStorage.setItem('toolnet_users', JSON.stringify(list));
                     }
-                    syncCustomerProfile(fbUser, currentUser.username, 'login').catch(e=>console.warn('Profile sync:',e));
+                    // Always restore the canonical username from Firebase customerProfiles.
+                    // Auth displayName may be empty/stale after username-based custom-token login.
+                    try {
+                        const savedProfile = await syncCustomerProfile(fbUser, currentUser.username, 'login');
+                        if (savedProfile && savedProfile.username) currentUser.username = savedProfile.username;
+                        currentUser.email = fbUser.email || '';
+                        const latestUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+                        const localIndex = latestUsers.findIndex(u => u.uid === fbUser.uid);
+                        const localRecord = { ...(localIndex >= 0 ? latestUsers[localIndex] : {}), uid: fbUser.uid, username: currentUser.username, email: currentUser.email, isAdmin: false };
+                        if (localIndex >= 0) latestUsers[localIndex] = localRecord; else latestUsers.push(localRecord);
+                        localStorage.setItem('toolnet_users', JSON.stringify(latestUsers));
+                    } catch (e) { console.warn('Profile sync:', e); }
                 }
                 document.getElementById('auth-modal').classList.remove('active');
             } else {
