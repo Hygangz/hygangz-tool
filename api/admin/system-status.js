@@ -74,6 +74,19 @@ module.exports = async (req, res) => {
     }
 
     // GET: record an explicit manual refresh, then return the latest admin activity records.
+    if (req.method === 'POST' && req.body && req.body.toolAvailabilityOnly === true) {
+      const raw = req.body.toolAvailability || {};
+      const providerNames = ['Sunwin','Go88','Hitclub','B52','Rikvip','LC79'];
+      const gameNames = ['taixiu','md5','baccarat'];
+      const providers = {}, games = {};
+      providerNames.forEach(name => { providers[name] = { enabled: !(raw.providers && raw.providers[name] && raw.providers[name].enabled === false) }; });
+      gameNames.forEach(name => { games[name] = { enabled: !(raw.games && raw.games[name] && raw.games[name].enabled === false) }; });
+      const toolAvailability = { providers, games, message: String(raw.message || 'Mục này hiện đang bảo trì. Vui lòng quay lại sau.').trim().slice(0,300), updatedAt: Date.now(), updatedBy: ADMIN_UID };
+      await db.ref('system/toolAvailability').set(toolAvailability);
+      await db.ref('activityLogs').push({ type:'tool_availability_updated', actorUid:ADMIN_UID, actorName:'HYGANGZ', disabledProviders:providerNames.filter(name=>!providers[name].enabled), disabledGames:gameNames.filter(name=>!games[name].enabled), createdAt:Date.now() });
+      return res.status(200).json({ ok:true, toolAvailability });
+    }
+
     if (req.method === 'GET') {
       if (req.query && req.query.manual === '1') {
         await db.ref('activityLogs').push().set({
@@ -84,12 +97,13 @@ module.exports = async (req, res) => {
         });
       }
       // Read a bounded recent window and sort in code to avoid requiring a Firebase .indexOn rule.
-      const [snapshot, maintenanceSnapshot, versionSnapshot, manualToolSnapshot, globalNoticeSnapshot] = await Promise.all([
+      const [snapshot, maintenanceSnapshot, versionSnapshot, manualToolSnapshot, globalNoticeSnapshot, toolAvailabilitySnapshot] = await Promise.all([
         db.ref('activityLogs').limitToLast(300).get(),
         db.ref('system/maintenance').get(),
         db.ref('system/version').get(),
         db.ref('system/manualToolVisible').get(),
-        db.ref('system/globalNotice').get()
+        db.ref('system/globalNotice').get(),
+        db.ref('system/toolAvailability').get()
       ]);
 
       const globalNotice = globalNoticeSnapshot.val() || { enabled: false, title: '', message: '', type: 'info' };
@@ -104,7 +118,8 @@ module.exports = async (req, res) => {
         maintenance: maintenanceSnapshot.val() || { enabled: false, message: '' },
         version: versionSnapshot.val() || { current: '1.0', message: '' },
         manualToolVisible: manualToolSnapshot.val() === true,
-        globalNotice
+        globalNotice,
+        toolAvailability: toolAvailabilitySnapshot.val() || { providers:{}, games:{}, message:'Mục này hiện đang bảo trì. Vui lòng quay lại sau.' }
       });
     }
 
