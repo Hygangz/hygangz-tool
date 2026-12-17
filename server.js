@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
+const { startTelegramPolling } = require('./lib/telegram');
 
 const ROOT = __dirname;
 const API_ROOT = path.join(ROOT, 'api');
@@ -321,6 +322,7 @@ setInterval(pollPredictApi, 2500);
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('HYGANGZ TOOL listening on port ' + PORT);
+  startTelegramPolling().catch(error => console.error('[telegram] Bot startup failed:', error));
 });
 
 process.on('SIGTERM', () => {
