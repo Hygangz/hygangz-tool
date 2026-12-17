@@ -212,65 +212,68 @@ module.exports = async (req, res) => {
         }
 
         let legacyUsed=false, alreadyClaimed=false;
-        const claim=await keyRef.transaction(current=>{
-          if(!current) return;
-          const compatibleDurationMs=getKeyDurationMs(current);
-          if(!compatibleDurationMs) return;
-          if(Number(current.durationMs)!==compatibleDurationMs) current.durationMs=compatibleDurationMs;
-          const maxUsers=Math.max(1,Math.min(1000,Number(current.maxUsers)||1));
-          const users=(current.users && typeof current.users==='object' && !Array.isArray(current.users))?{...current.users}:{};
+        // Đọc metadata trước, sau đó khóa lượt dùng bằng transaction riêng tại /users.
+        // Cách này tránh transaction trên toàn bộ node KEY bị hủy bởi dữ liệu metadata
+        // không liên quan, đồng thời vẫn tuần tự hóa việc cấp slot giữa nhiều tài khoản.
+        const keyBefore=(await keyRef.get()).val();
+        if(!keyBefore) fail(404,'Không tìm thấy KEY.');
+        const durationMs=getKeyDurationMs(keyBefore);
+        if(!durationMs) fail(409,'KEY chưa có thời hạn hợp lệ. Admin vui lòng kiểm tra lại thời lượng KEY.');
+        const maxUsers=Math.max(1,Math.min(1000,Number(keyBefore.maxUsers)||1));
+        const initialUsers=(keyBefore.users && typeof keyBefore.users==='object' && !Array.isArray(keyBefore.users))?keyBefore.users:{};
+        const initialUserCount=Object.keys(initialUsers).length;
+        const recordedCount=Number.isSafeInteger(Number(keyBefore.usedCount))?Math.max(0,Number(keyBefore.usedCount)):0;
+        // Bảo toàn các lượt cũ chỉ có bộ đếm mà chưa có bản ghi UID tương ứng.
+        const reservedSlots=Math.max(0,recordedCount-initialUserCount);
+        if(keyBefore.used===true && initialUserCount===0 && recordedCount===0){
+          legacyUsed=true;
+          fail(409,'KEY này thuộc dạng cũ đã được sử dụng trước đây, vui lòng nhờ Admin cấp KEY mới.');
+        }
 
-          // Cho phép tài khoản đã chiếm lượt trước đó hoàn tất lại bước cấp license,
-          // nhưng không tăng bộ đếm và không gia hạn thời gian KEY.
+        const usersRef=keyRef.child('users');
+        const claim=await usersRef.transaction(currentUsers=>{
+          const users=(currentUsers && typeof currentUsers==='object' && !Array.isArray(currentUsers))?{...currentUsers}:{};
           if(users[uid]){
-            // Lượt đã được giữ trước đó: xác minh lại và ghi dấu để transaction
-            // luôn commit, nhưng tuyệt đối giữ nguyên usedAt để không reset 2 giờ.
             alreadyClaimed=true;
-            const previous=users[uid] && typeof users[uid]==='object' ? users[uid] : {};
+            const previous=users[uid] && typeof users[uid]==='object'?users[uid]:{};
+            // Giữ nguyên usedAt để không khởi động lại thời hạn 2 giờ.
             users[uid]={...previous,uid,username:String(previous.username||username),usedAt:Number(previous.usedAt)||now,lastVerifiedAt:now};
-            current.users=users;
-            current.lastClaimVerifiedAt=now;
-            return current;
+            return users;
           }
-
-          // KEY cũ chỉ có cờ used, không có danh sách tài khoản: giữ nguyên trạng thái an toàn.
-          if(current.used===true && Object.keys(users).length===0 && Number(current.usedCount||0)===0){
-            legacyUsed=true;
-            return;
-          }
-
-          const recordedCount=Number.isSafeInteger(Number(current.usedCount))?Number(current.usedCount):0;
-          const usedCount=Math.max(Object.keys(users).length,recordedCount);
-          if(usedCount>=maxUsers) return;
-
+          const totalUsed=reservedSlots+Object.keys(users).length;
+          if(totalUsed>=maxUsers) return;
           users[uid]={uid,username,usedAt:now};
-          current.users=users;
-          current.maxUsers=maxUsers;
-          current.usedCount=usedCount+1;
-          current.used=current.usedCount>=maxUsers;
-          current.usedBy=uid;
-          current.usedByName=username;
-          current.usedAt=now;
-          return current;
+          return users;
         },undefined,false);
 
         if(!claim.committed){
-          const latest=(await keyRef.get()).val()||{};
-          const usedCount=Math.max(
-            Object.keys(latest.users||{}).length,
-            Number(latest.usedCount||0),
-            latest.used===true && !Object.keys(latest.users||{}).length ? 1 : 0
-          );
-          const durationMs=getKeyDurationMs(latest);
-          const userAlreadyHasSlot=!!(latest.users && latest.users[uid]);
-          console.warn('[activate-key] Claim rejected:',{code,uid,maxUsers:latest.maxUsers||1,usedCount,legacyUsed,alreadyClaimed,userAlreadyHasSlot,durationMs,durationLabel:latest.durationLabel||latest.label||null});
-          if(legacyUsed) fail(409,'KEY này thuộc dạng cũ đã được sử dụng trước đây, vui lòng nhờ Admin cấp KEY mới.');
-          if(!durationMs) fail(409,'KEY chưa có thời hạn hợp lệ. Admin vui lòng kiểm tra lại thời lượng KEY.');
-          if(usedCount>=Math.max(1,Number(latest.maxUsers)||1) && !userAlreadyHasSlot) fail(409,'KEY đã sử dụng hết số lượt tài khoản được cấp.');
-          fail(409,'Không xác nhận được lượt kích hoạt. Vui lòng tải lại trang và thử lại.');
+          const latestUsers=(claim.snapshot && claim.snapshot.val() && typeof claim.snapshot.val()==='object')?claim.snapshot.val():{};
+          const userAlreadyHasSlot=!!latestUsers[uid];
+          const usedCount=reservedSlots+Object.keys(latestUsers).length;
+          console.warn('[activate-key] User-slot transaction not committed:',{
+            maxUsers,usedCount,reservedSlots,userCount:Object.keys(latestUsers).length,
+            userAlreadyHasSlot,durationMs,durationLabel:keyBefore.durationLabel||keyBefore.label||null
+          });
+          if(usedCount>=maxUsers && !userAlreadyHasSlot) fail(409,'KEY đã sử dụng hết số lượt tài khoản được cấp.');
+          fail(409,'Firebase chưa xác nhận được lượt kích hoạt. Vui lòng thử lại sau.');
         }
 
-        const key=claim.snapshot.val(), duration=Number(key.durationMs);
+        const claimedUsers=claim.snapshot.val()||{};
+        const userClaim=claimedUsers[uid];
+        if(!userClaim) fail(409,'Không tìm thấy lượt kích hoạt của tài khoản. Vui lòng thử lại.');
+        // Bộ đếm chỉ là metadata hiển thị; danh sách UID trong transaction mới là nguồn chuẩn.
+        const finalUsedCount=reservedSlots+Object.keys(claimedUsers).length;
+        await keyRef.update({
+          durationMs,
+          maxUsers,
+          usedCount:finalUsedCount,
+          used:finalUsedCount>=maxUsers,
+          usedBy:uid,
+          usedByName:String(userClaim.username||username),
+          lastClaimVerifiedAt:now
+        });
+
+        const key=keyBefore, duration=Number(key.durationMs);
         if(!Number.isSafeInteger(duration)||duration<1000) fail(400,'Thời hạn KEY không hợp lệ.');
         const userClaim=(key.users||{})[uid];
         if(!userClaim) fail(409,'Không tìm thấy lượt kích hoạt của tài khoản. Vui lòng thử lại.');
