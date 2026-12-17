@@ -308,6 +308,13 @@ const server = http.createServer(async (req, res) => {
     return handleApi(req, res, pathname, requestUrl.searchParams);
   }
 
+  if (pathname === '/favicon.svg') {
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return fs.createReadStream(path.join(ROOT, 'favicon.svg')).pipe(res);
+  }
+
   if (pathname === '/' || pathname === '/index.html') {
     return serveIndex(res);
   }
