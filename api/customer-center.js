@@ -268,7 +268,7 @@ module.exports = async (req, res) => {
           usedCount:finalUsedCount,
           used:finalUsedCount>=maxUsers,
           usedBy:uid,
-          usedByName:String(userClaim.username||username),
+          usedByName:String(claimedUsers[uid].username||username),
           lastClaimVerifiedAt:now
         });
 
