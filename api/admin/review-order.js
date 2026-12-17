@@ -1,6 +1,6 @@
 const admin = require('firebase-admin');
 const ADMIN_UID = 'm6KaCB6Ig6ciaRRKVz1h9WMTPPD3';
-const { notifyGroupPurchase } = require('../../lib/telegram');
+const { notifyGroupPurchase, createOrderKey, notifyCustomerKey } = require('../../lib/telegram');
 
 function app() {
   if (admin.apps.length) return admin.app();
@@ -49,8 +49,8 @@ module.exports = async (req, res) => {
       });
     }
 
-    if (status === 'approved' && (!order.uid || !Number.isFinite(Number(order.days)) || Number(order.days) <= 0)) {
-      return res.status(400).json({ error: 'Đơn hàng thiếu UID hoặc thời hạn KEY hợp lệ nên chưa thể kích hoạt.' });
+    if (status === 'approved' && ((!order.uid && !order.telegramChatId) || !Number.isFinite(Number(order.days)) || Number(order.days) <= 0)) {
+      return res.status(400).json({ error: 'Đơn hàng thiếu thông tin nhận KEY hoặc thời hạn KEY hợp lệ.' });
     }
 
     // Admin được phép xử lý đơn hết hạn; chỉ khách hàng mới bị khóa thao tác.
@@ -70,18 +70,26 @@ module.exports = async (req, res) => {
 
     updates['orders/' + id] = finalOrder;
 
+    let issuedKey = null;
     if (status === 'approved') {
-      updates['licenses/' + order.uid] = {
-        uid: order.uid,
-        username: order.username || order.email,
-        keyCode: 'ORDER-' + (order.orderCode || id),
-        planName: order.planName,
-        activatedAt: now,
-        expiresAt: now + Number(order.days) * 86400000,
-        status: 'active',
-        source: 'web_order',
-        orderId: id
-      };
+      if (order.uid) {
+        updates['licenses/' + order.uid] = {
+          uid: order.uid,
+          username: order.username || order.email,
+          keyCode: 'ORDER-' + (order.orderCode || id),
+          planName: order.planName,
+          activatedAt: now,
+          expiresAt: now + Number(order.days) * 86400000,
+          status: 'active',
+          source: 'web_order',
+          orderId: id
+        };
+      } else {
+        issuedKey = await createOrderKey(order, id);
+        finalOrder.issuedKeyCode = issuedKey.code;
+        finalOrder.keyIssuedAt = now;
+        updates['orders/' + id] = finalOrder;
+      }
     }
 
     const logRef = db.ref('activityLogs').push();
@@ -100,7 +108,11 @@ module.exports = async (req, res) => {
 
     await db.ref().update(updates);
     if (status === 'approved') {
-      await notifyGroupPurchase({ ...order, username: order.username || order.email, planName: order.planName });
+      await notifyGroupPurchase({ ...order, username: order.username || order.email || order.telegramUsername || 'Thành viên', planName: order.planName });
+      if (issuedKey) {
+        try { await notifyCustomerKey(order, issuedKey); }
+        catch (notifyError) { console.error('[admin/review-order] Customer KEY notification failed:', notifyError); }
+      }
     }
     return res.status(200).json({ ok: true, status, order: finalOrder });
   } catch (e) {
