@@ -1767,7 +1767,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         ];
 
         let users = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-        if (users.length <= 1) {
+        if (!users.length) {
             users = [...defaultCustomers];
         }
         users = users.map(u => { const safe = { ...u }; delete safe.password; return safe; });
@@ -3147,21 +3147,28 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
 
         async function handleLogin(e) {
             e.preventDefault();
-            let loginId = document.getElementById('login-username').value.trim();
+            const loginId = document.getElementById('login-username').value.trim();
             const password = document.getElementById('login-password').value;
-            if (loginId.toLowerCase() === ADMIN_USER.toLowerCase()) loginId = ADMIN_EMAIL;
-            else if (!loginId.includes('@')) {
-                const stored = (JSON.parse(localStorage.getItem('toolnet_users')) || [])
-                    .find(u => (u.username || '').toLowerCase() === loginId.toLowerCase());
-                if (stored && stored.email) loginId = stored.email;
-                else loginId = loginId.toLowerCase() + '@hygangz-tool.firebaseapp.com';
-            }
             try {
-                const credential = await firebaseAuth.signInWithEmailAndPassword(loginId.toLowerCase(), password);
-                if (loginId.toLowerCase() === ADMIN_EMAIL.toLowerCase() && credential.user.uid !== ADMIN_UID) {
-                    await firebaseAuth.signOut();
-                    showToast('Tài khoản này không khớp UID Admin được cấp quyền. Vui lòng kiểm tra đúng tài khoản Admin.', 'error');
-                    return;
+                let credential;
+                if (loginId.toLowerCase() === ADMIN_USER.toLowerCase() || loginId.includes('@')) {
+                    const email = loginId.toLowerCase() === ADMIN_USER.toLowerCase() ? ADMIN_EMAIL : loginId.toLowerCase();
+                    credential = await firebaseAuth.signInWithEmailAndPassword(email, password);
+                    if (email === ADMIN_EMAIL.toLowerCase() && credential.user.uid !== ADMIN_UID) {
+                        await firebaseAuth.signOut();
+                        showToast('Tài khoản này không khớp UID Admin được cấp quyền. Vui lòng kiểm tra đúng tài khoản Admin.', 'error');
+                        return;
+                    }
+                } else {
+                    const response = await fetch('/api/username-login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username: loginId, password }),
+                        cache: 'no-store'
+                    });
+                    const result = await response.json().catch(() => ({}));
+                    if (!response.ok || !result.customToken) throw new Error(result.error || 'Tên tài khoản hoặc mật khẩu không chính xác.');
+                    credential = await firebaseAuth.signInWithCustomToken(result.customToken);
                 }
                 const isAdmin = credential.user.uid === ADMIN_UID;
                 const cachedUser = (JSON.parse(localStorage.getItem('toolnet_users')) || [])
@@ -3179,7 +3186,6 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 showToast('Đăng nhập thành công. Đang đồng bộ dữ liệu...', 'success');
             } catch (error) { showToast(firebaseAuthErrorMessage(error), 'error'); }
         }
-
         async function handleForgotPassword(e) {
             e.preventDefault();
             const email = document.getElementById('forgot-email').value.trim().toLowerCase();
