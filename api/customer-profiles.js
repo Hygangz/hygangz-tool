@@ -33,8 +33,28 @@ module.exports = async (req, res) => {
       const source = body.source === 'auxiliary' ? 'auxiliary' : body.source === 'login' ? 'login' : 'registration';
       const profileRef = db.ref('customerProfiles/' + user.uid);
       const existingProfile = (await profileRef.get()).val() || {};
-      // Registration retries for an already-created UID must reuse its canonical username.
-      if (existingProfile.username) username = String(existingProfile.username).slice(0,64);
+      // Older records may have stored the complete Gmail address as the username.
+      // Normalize only that exact match to the part before @; preserve genuinely
+      // different usernames that customers entered during registration.
+      const emailLower = String(user.email || '').trim().toLowerCase();
+      const storedName = String(existingProfile.username || '').trim();
+      const legacyEmailAsUsername = !!emailLower && storedName.toLowerCase() === emailLower;
+      if (legacyEmailAsUsername) {
+        username = emailLower.split('@')[0].slice(0,64);
+        const indexKey = encodeURIComponent(normalizeName(username)).replace(/\\./g,'%2E');
+        const indexRef = db.ref('usernameIndex/' + indexKey);
+        const claim = await indexRef.transaction(current => {
+          if (current && current.uid !== user.uid) return;
+          return { uid:user.uid, username, createdAt:Number(existingProfile.createdAt)||Date.now() };
+        }, undefined, false);
+        if (!claim.committed) fail(409,'Không thể chuẩn hóa tên đăng nhập vì tên này đã được sử dụng. Vui lòng liên hệ Admin.');
+        if (String(user.displayName || '') !== username) {
+          await auth.updateUser(user.uid, { displayName: username });
+        }
+      } else if (existingProfile.username) {
+        // Registration retries for an already-created UID must reuse its canonical username.
+        username = storedName.slice(0,64);
+      }
       if (source === 'registration' && !existingProfile.username) {
         const [profilesSnap, auxSnap] = await Promise.all([
           db.ref('customerProfiles').get(),
