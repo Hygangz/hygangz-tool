@@ -54,39 +54,62 @@ module.exports = async (req, res) => {
     });
     if (!limit.committed) return json(res, 429, { error: 'Bạn đăng nhập quá nhiều lần. Vui lòng thử lại sau 15 phút.' });
 
-    const key = encodeURIComponent(normalizeName(username)).replace(/\./g, '%2E');
+    const key = encodeURIComponent(normalizeName(username)).replace(/\\./g, '%2E');
     let index = (await db.ref('usernameIndex/' + key).get()).val();
+    let profile = null;
+    let user = null;
 
-    // Backward-compatible lookup: older profiles may exist without a usernameIndex record.
-    if (!index?.uid) {
+    // Resolve older accounts even when the username index/profile was not created correctly.
+    if (index?.uid) {
+      const profileSnap = await db.ref('customerProfiles/' + index.uid).get();
+      profile = profileSnap.val() || null;
+      try { user = await admin.auth(app).getUser(index.uid); } catch (_) { user = null; }
+    }
+
+    const matchesUsername = value => normalizeName(value) === normalizeName(username);
+    if (!user || (!matchesUsername(profile?.username) && !matchesUsername(user.displayName))) {
       const profiles = (await db.ref('customerProfiles').get()).val() || {};
-      const match = Object.entries(profiles).find(([, profile]) =>
-        profile && normalizeName(profile.username) === normalizeName(username) && profile.email
-      );
-      if (match) {
-        index = { uid: match[0], username: match[1].username };
-        await db.ref('usernameIndex/' + key).transaction(current => {
-          if (current && current.uid !== index.uid) return;
-          return { uid: index.uid, username: index.username, createdAt: Date.now() };
-        }, undefined, false);
+      const profileMatch = Object.entries(profiles).find(([, p]) => p && matchesUsername(p.username));
+      if (profileMatch) {
+        const [uid, p] = profileMatch;
+        try {
+          user = await admin.auth(app).getUser(uid);
+          profile = p;
+          index = { uid, username: p.username };
+        } catch (_) {}
       }
     }
-    if (!index?.uid) return json(res, 401, { error: 'Tên tài khoản hoặc mật khẩu không chính xác.' });
 
-    const [profileSnap, user] = await Promise.all([
-      db.ref('customerProfiles/' + index.uid).get(),
-      admin.auth(app).getUser(index.uid)
-    ]);
-    const profile = profileSnap.val();
-    if (!profile || normalizeName(profile.username) !== normalizeName(username) ||
-        !profile.email || user.disabled || user.uid === ADMIN_UID) {
+    // Last-resort migration lookup: Firebase Auth displayName is the original registration name.
+    if (!user) {
+      let pageToken;
+      do {
+        const page = await admin.auth(app).listUsers(1000, pageToken);
+        user = page.users.find(candidate => matchesUsername(candidate.displayName));
+        pageToken = page.nextPageToken;
+      } while (!user && pageToken);
+      if (user) {
+        const snap = await db.ref('customerProfiles/' + user.uid).get();
+        profile = snap.val() || null;
+        index = { uid: user.uid, username: user.displayName };
+      }
+    }
+
+    if (!user || !index?.uid || user.uid !== index.uid || user.disabled || user.uid === ADMIN_UID) {
+      console.warn('Username login lookup miss:', { username: normalizeName(username), hasIndex: !!index?.uid, hasAuthUser: !!user, hasProfile: !!profile });
       return json(res, 401, { error: 'Tên tài khoản hoặc mật khẩu không chính xác.' });
+    }
+
+    const canonicalEmail = String(user.email || profile?.email || '').trim().toLowerCase();
+    if (!canonicalEmail) {
+      console.warn('Username login account has no email:', { uid: user.uid, username: normalizeName(username) });
+      return json(res, 401, { error: 'Tài khoản này chưa có địa chỉ email đăng nhập. Vui lòng liên hệ Admin.' });
     }
 
     const authResponse = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + WEB_API_KEY, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: profile.email, password, returnSecureToken: true })
+      body: JSON.stringify({ email: canonicalEmail, password, returnSecureToken: true })
     });
     const authResult = await authResponse.json().catch(() => ({}));
     if (!authResponse.ok || authResult.localId !== index.uid) {
