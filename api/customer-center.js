@@ -113,8 +113,9 @@ module.exports = async (req, res) => {
       const version=versionSnap.val()||{current:'1.0',message:''};
       if(maintenance.enabled) notices.push({id:'maintenance-'+(maintenance.updatedAt||'active'),type:'warning',title:'Thông báo bảo trì',message:String(maintenance.message||'Hệ thống đang bảo trì.'),createdAt:Number(maintenance.updatedAt)||now});
       if(version.message) notices.push({id:'version-'+(version.updatedAt||version.current),type:'info',title:'Cập nhật phiên bản '+String(version.current||''),message:String(version.message),createdAt:Number(version.updatedAt)||now});
-      notices.sort((x,y)=>y.createdAt-x.createdAt);
-      return res.status(200).json({ok:true,notices,license,maintenance,version,globalNotice,serverTime:now});
+      const visibleNotices=notices.filter(item=>item.global===true || Number(item.createdAt||0)>clearedAt);
+      visibleNotices.sort((x,y)=>y.createdAt-x.createdAt);
+      return res.status(200).json({ok:true,notices:visibleNotices,license,maintenance,version,globalNotice,serverTime:now});
     }
     if (req.method === 'POST') {
       const body=req.body||{}, action=String(body.action||''), now=Date.now();
