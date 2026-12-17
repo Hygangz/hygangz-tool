@@ -1548,6 +1548,28 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         <div id="tab-admin" class="panel">
             <h2 class="panel-title">⚙️ Cấu Hình Hệ Thống & Quản Lý Key (HYGANGZ)</h2>
 
+            <div class="profile-section-box" style="border:1px solid #60a5fa;">
+                <h4 style="color:#93c5fd;margin-bottom:8px;">🛠️ QUẢN LÝ NHÀ CÁI & TRÒ CHƠI</h4>
+                <p style="font-size:.84rem;color:var(--text-muted);">Tắt một nhà cái hoặc trò chơi để đưa riêng mục đó vào trạng thái bảo trì. Khách hàng sẽ thấy thông báo và không thể chọn/sử dụng mục đang khóa. Cấu hình được đồng bộ tự động.</p>
+                <div style="margin:14px 0;">
+                    <h5 style="color:#cbd5e1;font-size:.9rem;margin-bottom:10px;">🏦 NHÀ CÁI / CỔNG GAME</h5>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;">
+                        <label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-Sunwin" checked> Sunwin <small style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-Go88" checked> Go88 <small style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-Hitclub" checked> Hitclub <small style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-B52" checked> B52 <small style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-Rikvip" checked> Rikvip <small style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-LC79" checked> LC79 <small style="color:#86efac;margin-left:auto;">Hoạt động</small></label>
+                    </div>
+                </div>
+                <div style="margin:14px 0;">
+                    <h5 style="color:#cbd5e1;font-size:.9rem;margin-bottom:10px;">🎮 TRÒ CHƠI</h5>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;">
+                        <label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-game-taixiu" checked> Tài Xỉu thường</label>
+                        <label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-game-md5" checked> Tài Xỉu MD5</label>
+                        <label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-game-baccarat" checked> Baccarat</label>
+                    </div>
+                </div>
+                <input id="admin-tool-maintenance-message" maxlength="300" placeholder="Thông báo khi khách mở mục đang bảo trì..." value="Mục này hiện đang bảo trì. Vui lòng quay lại sau." style="width:100%;padding:11px;border-radius:9px;margin:4px 0 10px;background:#0b1422;color:#fff;border:1px solid var(--border-color);">
+                <button type="button" class="btn-custom" onclick="adminSaveToolAvailability()">💾 LƯU TRẠNG THÁI NHÀ CÁI & GAME</button>
+                <span id="admin-tool-availability-status" style="display:block;margin-top:8px;color:var(--text-muted);font-size:.82rem;">Đang tải cấu hình...</span>
+            </div>
+
             <div class="profile-section-box" style="border:1px solid var(--warning-color);">
                 <h4 style="color:var(--warning-color);margin-bottom:8px;">🧰 HIỂN THỊ TOOL THỦ CÔNG</h4>
                 <p style="font-size:.85rem;color:var(--text-muted);">Mặc định đang ẩn phần nhập kết quả thủ công khỏi khách hàng. Admin có thể bật lại khi cần.</p>
@@ -1891,6 +1913,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         function savePortalData(portal, data, mode = currentGameMode) { localStorage.setItem('toolnet_sessions_' + portal + '_' + mode, JSON.stringify(data)); }
         function setGameMode(mode) {
             if(!licenseIsValid()){refreshLicenseCountdown();showToast('Vui lòng kích hoạt KEY còn hạn để sử dụng Tool.','warning');return;}
+            if(!isToolGameEnabled(mode)){showToolMaintenance();return;}
             currentGameMode = mode;
             document.querySelectorAll('.game-mode-card').forEach(el => el.classList.remove('active'));
             const active = document.getElementById('mode-' + mode); if (active) active.classList.add('active');
@@ -1905,6 +1928,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const portalSelect=document.getElementById('portal-select');
             if(!portalSelect){showToast('Không tìm thấy khu vực chọn cổng game. Vui lòng tải lại trang.','error');return;}
             const portal=portalSelect.value;
+            if(!isToolProviderEnabled(portal)){showToolMaintenance();return;}
             const title=document.getElementById('portal-title-display');if(title)title.textContent=portal+' · '+gameModeLabel(currentGameMode);
             const badge=document.getElementById('displayGameBadge');if(badge)badge.textContent=portal.toUpperCase()+' · '+gameModeLabel(currentGameMode).toUpperCase();
             const nextSessionId=getNextSessionId(portal,currentGameMode);
@@ -1937,6 +1961,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.error || 'Không tải được cấu hình.');
                 applyManualToolVisibility(data.manualToolVisible === true);
+                if(data.toolAvailability) applyToolAvailability(data.toolAvailability);
             } catch (error) {
                 applyManualToolVisibility(false);
                 console.warn('Manual tool visibility:', error);
@@ -1993,6 +2018,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         }
         async function syncProviderResults() {
             if (providerSyncBusy || currentGameMode !== 'taixiu' || !licenseIsValid()) return;
+            const selectedPortal=document.getElementById('portal-select')?.value;
+            if(!isToolGameEnabled(currentGameMode)||!isToolProviderEnabled(selectedPortal)) return;
             const toolPanel = document.getElementById('tab-tool');
             if (toolPanel && !toolPanel.classList.contains('active')) return;
             providerSyncBusy = true;
@@ -3021,6 +3048,89 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             box.innerHTML='<div style="font-size:.78rem;color:var(--text-muted);margin-bottom:8px;">Cập nhật lúc '+new Date().toLocaleTimeString('vi-VN')+'</div>' +(logs.length?logs.slice(0,30).map(x=>'<div style="padding:9px 0;border-bottom:1px solid var(--border-color)"><b>'+orderEscape(x.type||'Thao tác')+'</b> · '+orderEscape(x.username||x.actorName||'Admin')+'<div style="font-size:.8rem;color:var(--text-muted)">'+orderEscape(x.orderCode||x.planName||'')+' · '+new Date(Number(x.createdAt)||Date.now()).toLocaleString('vi-VN')+'</div></div>').join(''):'Chưa có nhật ký hoạt động.');adminLogsLoaded=true;}catch(e){box.innerHTML='<span style="color:#fca5a5">Không thể làm mới nhật ký: '+orderEscape(e.message)+'</span> <button class="btn-custom" onclick="adminLoadActivityLogs(this)">Thử lại</button>';console.error('Refresh activity logs:',e);}finally{adminLogsLoading=false;if(button){button.disabled=false;button.textContent=oldButtonText||'↻ Làm mới';}}}
         async function adminSaveSystemStatus(){const user=firebaseAuth.currentUser;if(!user||user.uid!==ADMIN_UID)return;try{const token=await user.getIdToken(),payload={maintenanceEnabled:document.getElementById('admin-maintenance-enabled').checked,maintenanceMessage:document.getElementById('admin-maintenance-message').value,version:document.getElementById('admin-version').value,versionMessage:document.getElementById('admin-version-message').value,globalNoticeEnabled:document.getElementById('admin-global-notice-enabled').checked,globalNoticeTitle:document.getElementById('admin-global-notice-title').value,globalNoticeMessage:document.getElementById('admin-global-notice-message').value,globalNoticeType:document.getElementById('admin-global-notice-type').value};const r=await fetch('/api/admin/system-status',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw new Error(d.error||'Không lưu được.');showToast('Đã cập nhật cấu hình thông báo hệ thống.','success');loadPublicGlobalNotice();refreshCustomerCenter();adminLoadActivityLogs();}catch(e){showToast('Lỗi lưu cấu hình: '+e.message,'error');}}
 
+        let toolAvailability = {providers:{},games:{},message:'Mục này hiện đang bảo trì. Vui lòng quay lại sau.'};
+        const TOOL_PROVIDERS = ['Sunwin','Go88','Hitclub','B52','Rikvip','LC79'];
+        const TOOL_GAMES = ['taixiu','md5','baccarat'];
+        function isToolProviderEnabled(name){return !toolAvailability.providers || !toolAvailability.providers[name] || toolAvailability.providers[name].enabled !== false;}
+        function isToolGameEnabled(name){return !toolAvailability.games || !toolAvailability.games[name] || toolAvailability.games[name].enabled !== false;}
+        function showToolMaintenance(message){
+            showToast(message || toolAvailability.message || 'Mục này đang bảo trì.','warning');
+        }
+        function applyToolAvailability(settings){
+            toolAvailability = settings && typeof settings==='object' ? settings : {providers:{},games:{}};
+            toolAvailability.providers = toolAvailability.providers || {};
+            toolAvailability.games = toolAvailability.games || {};
+            const portal=document.getElementById('portal-select');
+            if(portal){
+                Array.from(portal.options).forEach(option=>{
+                    const enabled=isToolProviderEnabled(option.value);
+                    option.disabled=!enabled;
+                    option.textContent=option.value+(enabled?'':' · ĐANG BẢO TRÌ');
+                });
+                if(!isToolProviderEnabled(portal.value)){
+                    const next=Array.from(portal.options).find(o=>!o.disabled);
+                    if(next) portal.value=next.value;
+                }
+            }
+            TOOL_GAMES.forEach(mode=>{
+                const button=document.getElementById('mode-'+mode);
+                if(button){
+                    const enabled=isToolGameEnabled(mode);
+                    button.disabled=!enabled;
+                    button.style.opacity=enabled?'':'0.42';
+                    button.style.cursor=enabled?'':'not-allowed';
+                    const note=button.querySelector('.game-mode-desc');
+                    if(note && !button.dataset.originalDesc) button.dataset.originalDesc=note.textContent;
+                    if(note) note.textContent=enabled?(button.dataset.originalDesc||note.textContent):'ĐANG BẢO TRÌ';
+                }
+            });
+            const currentProvider=portal?.value;
+            if(currentProvider && !isToolProviderEnabled(currentProvider)) showToolMaintenance();
+            if(!isToolGameEnabled(currentGameMode)){
+                const fallback=TOOL_GAMES.find(isToolGameEnabled);
+                if(fallback) setGameMode(fallback);
+                else {
+                    const entry=document.getElementById('manual-entry-section');
+                    if(entry) entry.style.display='none';
+                }
+            }
+            const status=document.getElementById('admin-tool-availability-status');
+            if(status && firebaseAuth.currentUser?.uid===ADMIN_UID){
+                const lockedProviders=TOOL_PROVIDERS.filter(x=>!isToolProviderEnabled(x));
+                const lockedGames=TOOL_GAMES.filter(x=>!isToolGameEnabled(x));
+                status.textContent='Đang hoạt động: '+(TOOL_PROVIDERS.length-lockedProviders.length)+'/'+TOOL_PROVIDERS.length+' nhà cái, '+(TOOL_GAMES.length-lockedGames.length)+'/'+TOOL_GAMES.length+' trò chơi.';
+            }
+        }
+        async function loadToolAvailability(){
+            try{
+                const response=await fetch('/api/tool-settings?ts='+Date.now(),{cache:'no-store'});
+                const data=await response.json();
+                if(!response.ok) throw new Error(data.error||'Không tải được trạng thái tool.');
+                applyToolAvailability(data.toolAvailability||{});
+                if(firebaseAuth.currentUser?.uid===ADMIN_UID){
+                    TOOL_PROVIDERS.forEach(name=>{const el=document.getElementById('admin-provider-'+name);if(el)el.checked=isToolProviderEnabled(name);});
+                    TOOL_GAMES.forEach(name=>{const el=document.getElementById('admin-game-'+name);if(el)el.checked=isToolGameEnabled(name);});
+                    const msg=document.getElementById('admin-tool-maintenance-message');if(msg&&data.toolAvailability?.message)msg.value=data.toolAvailability.message;
+                }
+            }catch(error){console.warn('Tool availability:',error);}
+        }
+        async function adminSaveToolAvailability(){
+            const user=firebaseAuth.currentUser;
+            if(!user||user.uid!==ADMIN_UID){showToast('Chỉ Admin mới được thay đổi cấu hình tool.','error');return;}
+            const providers={},games={};
+            TOOL_PROVIDERS.forEach(name=>{providers[name]={enabled:document.getElementById('admin-provider-'+name)?.checked===true};});
+            TOOL_GAMES.forEach(name=>{games[name]={enabled:document.getElementById('admin-game-'+name)?.checked===true};});
+            const message=String(document.getElementById('admin-tool-maintenance-message')?.value||'').trim().slice(0,300);
+            try{
+                const token=await user.getIdToken();
+                const response=await fetch('/api/admin/system-status',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({toolAvailabilityOnly:true,toolAvailability:{providers,games,message}})});
+                const data=await response.json();if(!response.ok)throw new Error(data.error||'Không lưu được cấu hình.');
+                applyToolAvailability(data.toolAvailability);
+                showToast('Đã cập nhật trạng thái nhà cái và trò chơi cho khách hàng.','success');
+                adminLoadActivityLogs();
+            }catch(error){showToast('Không lưu được: '+error.message,'error');}
+        }
+
         function firebaseAuthErrorMessage(error) {
             const messages = {
                 'auth/invalid-email': 'Email không hợp lệ.',
@@ -3435,6 +3545,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         setInterval(loadPublicMemberCount, 30000);
         loadManualToolVisibility();
         setInterval(loadManualToolVisibility, 10000);
+        loadToolAvailability();
+        setInterval(loadToolAvailability, 10000);
 
         async function loadPaidKeyLeaderboard() {
             const box = document.getElementById('paid-key-leaderboard');
