@@ -1,5 +1,6 @@
 const admin = require('firebase-admin');
 const crypto = require('crypto');
+const { notifyOrder } = require('../lib/telegram');
 const ADMIN_UID = 'm6KaCB6Ig6ciaRRKVz1h9WMTPPD3';
 const PLANS = {
   day1:{name:'KEY 1 NGÀY',days:1,amount:50000},
@@ -154,6 +155,13 @@ module.exports = async (req, res) => {
         }
         const saved=await ref.get();
         if(!saved.exists()) fail(404,'Đơn hàng vừa biến mất khỏi dữ liệu. Vui lòng tải lại lịch sử.');
+        if(action==='report-transfer' && status!=='transfer_reported'){
+          try {
+            await notifyOrder({id,...(saved.val()||{})});
+          } catch(telegramError) {
+            console.error('[telegram] Could not notify Admin about order:',telegramError.message);
+          }
+        }
         return res.status(200).json({ok:true,order:{id,...(saved.val()||{})}});
       }
       if(action==='admin-grant-license'){
