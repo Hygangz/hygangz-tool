@@ -19,8 +19,12 @@ module.exports = async (req, res) => {
   }
   try {
     const firebaseApp = app();
-    const snapshot = await admin.database(firebaseApp).ref('system/manualToolVisible').get();
-    return res.status(200).json({ manualToolVisible: snapshot.val() === true });
+    const db = admin.database(firebaseApp);
+    const [manualSnapshot, availabilitySnapshot] = await Promise.all([
+      db.ref('system/manualToolVisible').get(),
+      db.ref('system/toolAvailability').get()
+    ]);
+    return res.status(200).json({ manualToolVisible: manualSnapshot.val() === true, toolAvailability: availabilitySnapshot.val() || { providers:{}, games:{}, message:'Mục này hiện đang bảo trì. Vui lòng quay lại sau.' } });
   } catch (error) {
     return res.status(500).json({ error: error.message || 'Không tải được cấu hình.' });
   }
