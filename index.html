@@ -3402,9 +3402,15 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 if(currentUser){currentUser.isActivated=fbUser.uid===ADMIN_UID||valid;currentUser.keyDuration=valid?(lic.planName||''):'';}
                 updateUI();
                 refreshLicenseCountdown();
-                if(valid)onPortalChange();
+                if(valid){
+                    try{onPortalChange();}
+                    catch(renderError){console.error('KEY đã đọc được nhưng lỗi tải giao diện Tool:',renderError);}
+                }
                 if(currentUser&&!valid&&fbUser.uid!==ADMIN_UID&&document.getElementById('tab-tool').classList.contains('active'))activateTab('tab-profile');
-            }catch(error){if(firebaseAuth.currentUser&&firebaseAuth.currentUser.uid===fbUser.uid)showToast('Không đọc được trạng thái KEY: '+error.message,'error');}
+            }catch(error){
+                console.error('Không đọc được dữ liệu trạng thái KEY từ /api/customer-center:',error);
+                if(firebaseAuth.currentUser&&firebaseAuth.currentUser.uid===fbUser.uid)showToast('Không tải được dữ liệu KEY từ máy chủ: '+(error.message||error),'error');
+            }
         }
 
         function openAuthModal(type) {
