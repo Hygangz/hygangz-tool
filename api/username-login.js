@@ -55,7 +55,22 @@ module.exports = async (req, res) => {
     if (!limit.committed) return json(res, 429, { error: 'Bạn đăng nhập quá nhiều lần. Vui lòng thử lại sau 15 phút.' });
 
     const key = encodeURIComponent(normalizeName(username)).replace(/\\./g, '%2E');
-    const index = (await db.ref('usernameIndex/' + key).get()).val();
+    let index = (await db.ref('usernameIndex/' + key).get()).val();
+
+    // Backward-compatible lookup: older profiles may exist without a usernameIndex record.
+    if (!index?.uid) {
+      const profiles = (await db.ref('customerProfiles').get()).val() || {};
+      const match = Object.entries(profiles).find(([, profile]) =>
+        profile && normalizeName(profile.username) === normalizeName(username) && profile.email
+      );
+      if (match) {
+        index = { uid: match[0], username: match[1].username };
+        await db.ref('usernameIndex/' + key).transaction(current => {
+          if (current && current.uid !== index.uid) return;
+          return { uid: index.uid, username: index.username, createdAt: Date.now() };
+        }, undefined, false);
+      }
+    }
     if (!index?.uid) return json(res, 401, { error: 'Tên tài khoản hoặc mật khẩu không chính xác.' });
 
     const [profileSnap, user] = await Promise.all([
