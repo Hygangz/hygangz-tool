@@ -37,10 +37,19 @@ module.exports = async (req, res) => {
       // Normalize only that exact match to the part before @; preserve genuinely
       // different usernames that customers entered during registration.
       const emailLower = String(user.email || '').trim().toLowerCase();
+      const emailLocalPart = emailLower.split('@')[0];
       const storedName = String(existingProfile.username || '').trim();
-      const legacyEmailAsUsername = !!emailLower && storedName.toLowerCase() === emailLower;
+      const authDisplayName = String(user.displayName || '').trim();
+      // Repair profiles that were incorrectly saved with the Gmail local-part
+      // instead of the custom username entered during registration.
+      const legacyEmailAsUsername = !!emailLower && (
+        storedName.toLowerCase() === emailLower ||
+        (storedName.toLowerCase() === emailLocalPart && !!authDisplayName &&
+          normalizeName(authDisplayName) !== normalizeName(emailLocalPart))
+      );
       if (legacyEmailAsUsername) {
-        username = emailLower.split('@')[0].slice(0,64);
+        username = (authDisplayName && normalizeName(authDisplayName) !== normalizeName(emailLocalPart)
+          ? authDisplayName : emailLocalPart).slice(0,64);
         const indexKey = encodeURIComponent(normalizeName(username)).replace(/\\./g,'%2E');
         const indexRef = db.ref('usernameIndex/' + indexKey);
         const claim = await indexRef.transaction(current => {
