@@ -60,7 +60,7 @@ module.exports = async (req, res) => {
         }
         console.info('[admin-keys] Firebase database:', a.options.databaseURL || '(missing databaseURL)', 'keysPath:', db.ref('keys').toString());
         const snap = await db.ref('keys').get(), keys=[];
-        snap.forEach(c=>keys.push({code:c.key,...(c.val()||{})}));
+        snap.forEach(c=>{ keys.push({code:c.key,...(c.val()||{})}); });
         keys.sort((x,y)=>Number(y.createdAt||0)-Number(x.createdAt||0));
         console.info('[admin-keys] Read keys:', keys.length, keys.slice(0,10).map(k=>k.code).join(','));
         return res.status(200).json({ok:true,keys});
