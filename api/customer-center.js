@@ -28,6 +28,20 @@ async function identity(req) {
   return { a, user, db: admin.database(a) };
 }
 function orderSafe(id) { return /^[A-Za-z0-9_-]{8,128}$/.test(String(id || '')); }
+function getKeyDurationMs(key) {
+  const direct = Number(key && (key.durationMs ?? key.durationInMs ?? key.duration));
+  if (Number.isSafeInteger(direct) && direct >= 1000 && direct <= 3153600000000) return direct;
+  const label = String(key && (key.durationLabel || key.label || key.timeLabel) || '').toLowerCase();
+  const re = /(\\d+(?:[.,]\\d+)?)\\s*(ngày|ngay|day|days|giờ|gio|hour|hours|phút|phut|minute|minutes|giây|giay|second|seconds)/g;
+  let total = 0, match;
+  while ((match = re.exec(label)) !== null) {
+    const amount = Number(match[1].replace(',', '.'));
+    const unit = match[2];
+    const factor = /ngày|ngay|day/.test(unit) ? 86400000 : /giờ|gio|hour/.test(unit) ? 3600000 : /phút|phut|minute/.test(unit) ? 60000 : 1000;
+    total += amount * factor;
+  }
+  return Number.isSafeInteger(total) && total >= 1000 && total <= 3153600000000 ? total : 0;
+}
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
@@ -199,7 +213,10 @@ module.exports = async (req, res) => {
 
         let legacyUsed=false, alreadyClaimed=false;
         const claim=await keyRef.transaction(current=>{
-          if(!current || !Number.isSafeInteger(Number(current.durationMs)) || Number(current.durationMs)<1000) return;
+          if(!current) return;
+          const compatibleDurationMs=getKeyDurationMs(current);
+          if(!compatibleDurationMs) return;
+          if(Number(current.durationMs)!==compatibleDurationMs) current.durationMs=compatibleDurationMs;
           const maxUsers=Math.max(1,Math.min(1000,Number(current.maxUsers)||1));
           const users=(current.users && typeof current.users==='object' && !Array.isArray(current.users))?{...current.users}:{};
 
