@@ -36,8 +36,12 @@ module.exports = async (req, res) => {
         const body = req.body || {};
         const durationMs = Number(body.durationMs);
         const durationLabel = String(body.durationLabel || '').trim().slice(0, 120);
+        const maxUsers = Number(body.maxUsers ?? 1);
         if (!Number.isSafeInteger(durationMs) || durationMs < 1000 || durationMs > 3153600000000 || !durationLabel) {
             return res.status(400).json({ ok: false, error: 'Thời hạn KEY không hợp lệ.' });
+        }
+        if (!Number.isInteger(maxUsers) || maxUsers < 1 || maxUsers > 1000) {
+            return res.status(400).json({ ok: false, error: 'Số tài khoản sử dụng phải từ 1 đến 1.000.' });
         }
 
         const db = admin.database(a);
@@ -51,6 +55,9 @@ module.exports = async (req, res) => {
             const result = await keyRef.transaction(current => current === null ? {
                 durationMs,
                 durationLabel,
+                maxUsers,
+                usedCount: 0,
+                users: {},
                 used: false,
                 createdAt: Date.now(),
                 createdBy: ADMIN_UID,
@@ -79,7 +86,7 @@ module.exports = async (req, res) => {
             console.error('[admin/create-key] Activity log write failed:', logError);
         }
 
-        return res.status(200).json({ ok: true, code, durationMs, durationLabel });
+        return res.status(200).json({ ok: true, code, durationMs, durationLabel, maxUsers });
     } catch (error) {
         console.error('[admin/create-key] FAILED:', error);
         return res.status(500).json({
