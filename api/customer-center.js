@@ -188,18 +188,31 @@ module.exports = async (req, res) => {
         const code=String(body.code||'').trim().toUpperCase();
         if(!/^HYGANGZ-[A-Z0-9]{5,10}$/.test(code)) fail(400,'Mã KEY không đúng định dạng.');
         const keyRef=db.ref('keys/'+code);
+        const username=String(body.username||user.name||user.email||'Khách hàng').slice(0,64);
         const claim=await keyRef.transaction(current=>{
-          if(!current || current.used===true || Number(current.durationMs)<=0) return;
-          current.used=true; current.usedBy=uid; current.usedByName=String(body.username||user.name||user.email||'Khách hàng').slice(0,64); current.usedAt=now;
+          if(!current || Number(current.durationMs)<=0) return;
+          const maxUsers=Math.max(1,Math.min(1000,Number(current.maxUsers)||1));
+          const users=(current.users && typeof current.users==='object')?current.users:{};
+          if(current.used===true && !Object.keys(users).length) return;
+          if(users[uid]) return;
+          const usedCount=Object.keys(users).length || (current.used===true ? 1 : 0);
+          if(usedCount>=maxUsers) return;
+          users[uid]={uid,username,usedAt:now};
+          current.users=users;
+          current.maxUsers=maxUsers;
+          current.usedCount=usedCount+1;
+          current.used=current.usedCount>=maxUsers;
+          current.usedBy=uid;
+          current.usedByName=username;
+          current.usedAt=now;
           return current;
         },undefined,false);
-        if(!claim.committed) fail(409,'KEY không hợp lệ hoặc đã được sử dụng.');
+        if(!claim.committed) fail(409,'KEY không hợp lệ, đã hết lượt sử dụng hoặc tài khoản này đã nhập KEY trước đó.');
         const key=claim.snapshot.val(), duration=Number(key.durationMs);
-        if(!Number.isSafeInteger(duration)||duration<1000){await keyRef.update({used:false,usedBy:null,usedByName:null,usedAt:null});fail(400,'Thời hạn KEY không hợp lệ.');}
-        const license={uid,username:String(body.username||user.name||user.email||'Khách hàng').slice(0,64),keyCode:code,planName:key.durationLabel||'KEY',activatedAt:now,expiresAt:now+duration,status:'active',source:'manual_key'};
-        try { await db.ref('licenses/'+uid).set(license); }
-        catch(e){ await keyRef.update({used:false,usedBy:null,usedByName:null,usedAt:null}); throw e; }
-        await db.ref('activityLogs').push({type:'key_activated',uid,username:license.username,keyCode:code,actorUid:uid,createdAt:now});
+        if(!Number.isSafeInteger(duration)||duration<1000) fail(400,'Thời hạn KEY không hợp lệ.');
+        const license={uid,username,keyCode:code,planName:key.durationLabel||'KEY',activatedAt:now,expiresAt:now+duration,status:'active',source:'manual_key'};
+        await db.ref('licenses/'+uid).set(license);
+        await db.ref('activityLogs').push({type:'key_activated',uid,username,keyCode:code,actorUid:uid,createdAt:now});
         return res.status(200).json({ok:true,license});
       }
       fail(400,'Thao tác không hợp lệ.');
