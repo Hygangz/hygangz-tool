@@ -259,8 +259,7 @@ module.exports = async (req, res) => {
         }
 
         const claimedUsers=claim.snapshot.val()||{};
-        const userClaim=claimedUsers[uid];
-        if(!userClaim) fail(409,'Không tìm thấy lượt kích hoạt của tài khoản. Vui lòng thử lại.');
+        if(!claimedUsers[uid]) fail(409,'Không tìm thấy lượt kích hoạt của tài khoản. Vui lòng thử lại.');
         // Bộ đếm chỉ là metadata hiển thị; danh sách UID trong transaction mới là nguồn chuẩn.
         const finalUsedCount=reservedSlots+Object.keys(claimedUsers).length;
         await keyRef.update({
