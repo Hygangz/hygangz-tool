@@ -1197,7 +1197,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 <p>Lựa chọn thời hạn phù hợp để trải nghiệm hệ thống. Tất cả các gói đều hỗ trợ nhiều nhà cái và trò chơi; cấp độ ưu tiên hỗ trợ sẽ tăng theo từng gói KEY.</p>
             </div>
             <div class="profile-section-box" id="customer-center" style="margin:18px 0;border:1px solid rgba(56,189,248,.45);">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><h3 style="color:#7dd3fc;margin:0;">🔔 TRUNG TÂM THÔNG BÁO</h3><button type="button" class="btn-custom" onclick="refreshCustomerCenter()">↻ Làm mới</button></div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><h3 style="color:#7dd3fc;margin:0;">🔔 TRUNG TÂM THÔNG BÁO</h3><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn-custom" onclick="refreshCustomerCenter()">↻ Làm mới</button><button type="button" class="btn-custom btn-danger-custom" onclick="clearCustomerNotificationHistory()">🗑️ Xóa lịch sử</button></div></div>
                 <div id="customer-license-summary" style="margin:12px 0;padding:12px;border-radius:10px;background:rgba(99,102,241,.10);color:var(--text-main);">Đang tải trạng thái KEY...</div>
                 <div id="customer-notification-list"><p style="color:var(--text-muted)">Đang tải thông báo...</p></div>
                 <a href="https://t.me/HYGANGZ10012010" target="_blank" rel="noopener noreferrer" class="btn-buy-key" style="margin-top:12px;">✈️ Hỗ trợ nhanh qua Telegram</a>
@@ -1536,6 +1536,17 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             <div class="profile-section-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><h4 style="color:#7dd3fc;margin:0;">📚 NHẬT KÝ HOẠT ĐỘNG QUẢN TRỊ</h4><button class="btn-custom" type="button" onclick="adminLoadActivityLogs(this)">↻ Làm mới</button></div><div id="admin-activity-list" style="margin-top:12px;color:var(--text-muted);">Đang tải nhật ký...</div></div>
             <div class="profile-section-box"><h4 style="color:var(--warning-color);">🛠️ BẢO TRÌ & PHIÊN BẢN</h4><p style="font-size:.82rem;color:var(--text-muted);">Thông tin này sẽ hiển thị trong Trung tâm thông báo của khách hàng.</p><label style="display:flex;gap:8px;align-items:center;margin:10px 0;"><input id="admin-maintenance-enabled" type="checkbox"> Bật thông báo đang bảo trì</label><textarea id="admin-maintenance-message" rows="2" maxlength="500" placeholder="Nội dung bảo trì..." style="width:100%;margin-bottom:10px;"></textarea><input id="admin-version" value="1.1" maxlength="24" placeholder="Phiên bản hiện tại" style="width:100%;margin-bottom:10px;"><textarea id="admin-version-message" rows="2" maxlength="500" placeholder="Nội dung cập nhật phiên bản..." style="width:100%;margin-bottom:10px;"></textarea><button class="btn-custom" type="button" onclick="adminSaveSystemStatus()">💾 Lưu thông báo bảo trì / phiên bản</button></div>
             
+            <div class="profile-section-box" style="border:1px solid rgba(56,189,248,.4);">
+                <h4 style="color:#7dd3fc;margin-bottom:10px;">🌐 THÔNG BÁO CHUNG CHO TẤT CẢ KHÁCH HÀNG</h4>
+                <p style="font-size:.83rem;color:var(--text-muted);">Thông báo này xuất hiện trong Trung tâm thông báo của khách hàng. Admin có thể bật/tắt, sửa tiêu đề, nội dung và kiểu hiển thị.</p>
+                <label style="display:flex;gap:8px;align-items:center;margin:10px 0;"><input id="admin-global-notice-enabled" type="checkbox"> Đang phát thông báo chung</label>
+                <input id="admin-global-notice-title" maxlength="100" placeholder="Tiêu đề thông báo" style="width:100%;margin:7px 0;padding:11px;border-radius:9px;">
+                <textarea id="admin-global-notice-message" rows="4" maxlength="2000" placeholder="Nhập nội dung thông báo gửi đến tất cả khách hàng..." style="width:100%;margin:7px 0;padding:11px;border-radius:9px;"></textarea>
+                <select id="admin-global-notice-type" class="form-control" style="width:100%;margin:7px 0;"><option value="info">ℹ️ Thông tin</option><option value="success">✅ Thành công</option><option value="warning">⚠️ Cảnh báo</option><option value="danger">🚨 Khẩn cấp</option></select>
+                <button class="btn-custom" type="button" onclick="adminSaveSystemStatus()">💾 LƯU / CẬP NHẬT THÔNG BÁO CHUNG</button>
+                <button class="btn-custom btn-danger-custom" type="button" onclick="adminDisableGlobalNotice()">TẮT THÔNG BÁO CHUNG</button>
+            </div>
+
             <!-- ADMIN CẤU HÌNH THÔNG BÁO DẠNG LOA LED CHỮ CHẠY -->
             <div class="profile-section-box" style="border: 1px solid var(--warning-color);">
                 <h4 style="color: var(--warning-color); margin-bottom: 12px;">📢 Cấu Hình Thông Báo Hệ Thống (Loa LED Chữ Chạy)</h4>
@@ -2913,10 +2924,29 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const lic=data.license,remaining=lic?Number(lic.expiresAt)-Date.now():0;
             summary.textContent=lic&&lic.status==='active'&&remaining>0?'✅ KEY '+(lic.planName||'đang hoạt động')+' · Còn '+(remaining<3600000?Math.max(1,Math.ceil(remaining/60000))+' phút':Math.ceil(remaining/3600000)+' giờ')+' · Hết hạn '+new Date(Number(lic.expiresAt)).toLocaleString('vi-VN'):'⚠️ '+(lic&&lic.status==='active'?'KEY đã hết hạn':'Tài khoản chưa có KEY đang hoạt động');
             const notices=data.notices||[];
-            box.innerHTML=notices.length?notices.map(n=>'<div style="padding:11px 12px;margin:8px 0;border-radius:9px;border:1px solid rgba(148,163,184,.18);background:rgba(148,163,184,.06)"><b>'+orderEscape(n.title)+'</b><div style="font-size:.86rem;margin-top:4px;color:var(--text-muted)">'+orderEscape(n.message)+'</div><small style="color:var(--text-muted)">'+new Date(Number(n.createdAt)||Date.now()).toLocaleString('vi-VN')+'</small></div>').join(''):'<p style="color:var(--text-muted)">Bạn chưa có thông báo mới.</p>';
+            box.innerHTML=notices.length?notices.map(n=>'<div style="padding:11px 12px;margin:8px 0;border-radius:9px;border:1px solid rgba(148,163,184,.18);background:rgba(148,163,184,.06)"><b>'+orderEscape(n.title)+'</b>'+(n.global?'<span style="margin-left:7px;font-size:.7rem;color:#7dd3fc;">THÔNG BÁO CHUNG</span>':'')+'<div style="font-size:.86rem;margin-top:4px;color:var(--text-muted)">'+orderEscape(n.message)+'</div><small style="color:var(--text-muted)">'+new Date(Number(n.createdAt)||Date.now()).toLocaleString('vi-VN')+'</small></div>').join(''):'<p style="color:var(--text-muted)">Bạn chưa có thông báo mới.</p>';
             customerCenterLoaded=true;
           }catch(e){if(!customerCenterLoaded)box.innerHTML='<p style="color:#fca5a5">Không tải được thông báo: '+orderEscape(e.message)+' <button class="btn-custom" onclick="refreshCustomerCenter()">Thử lại</button></p>';else console.warn('Refresh customer center:',e);}
           finally{customerCenterRefreshBusy=false;}
+        }
+        async function clearCustomerNotificationHistory(){
+          const user=firebaseAuth.currentUser;
+          if(!user){showToast('Vui lòng đăng nhập trước.','error');return;}
+          if(!confirm('Bạn muốn xóa toàn bộ lịch sử thông báo của tài khoản này? Thông báo mới sau thời điểm xóa vẫn sẽ xuất hiện.'))return;
+          try{
+            const token=await user.getIdToken();
+            const response=await fetch('/api/customer-center',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'clear-notifications'})});
+            const data=await response.json().catch(()=>({}));
+            if(!response.ok)throw new Error(data.error||'Không thể xóa lịch sử thông báo.');
+            customerCenterLoaded=false;
+            await refreshCustomerCenter();
+            showToast('Đã xóa lịch sử thông báo của tài khoản.','success');
+          }catch(error){showToast(error.message||'Không thể xóa lịch sử.','error');}
+        }
+        async function adminDisableGlobalNotice(){
+          const enabled=document.getElementById('admin-global-notice-enabled');
+          if(enabled)enabled.checked=false;
+          await adminSaveSystemStatus();
         }
         let adminLogsLoading=false;
         async function adminLoadActivityLogs(button=null){const box=document.getElementById('admin-activity-list'),user=firebaseAuth.currentUser;if(!box)return;if(!user||user.uid!==ADMIN_UID){box.innerHTML='<span style="color:#fca5a5">Phiên quản trị chưa sẵn sàng. Vui lòng đăng nhập lại.</span>';return;}if(adminLogsLoading){if(button)button.textContent='Đang tải...';return;}adminLogsLoading=true;const oldButtonText=button?button.textContent:'';if(button){button.disabled=true;button.textContent='Đang tải...';}if(!adminLogsLoaded||button)box.textContent='Đang tải nhật ký...';try{const token=await user.getIdToken(),r=await fetch('/api/admin/system-status',{method:button?'POST':'GET',headers:{Authorization:'Bearer '+token,...(button?{'Content-Type':'application/json'}:{})},body:button?JSON.stringify({manualActivityRefresh:true}):undefined,cache:'no-store'}),d=await r.json();if(!r.ok)throw new Error(d.error||'Không tải được nhật ký.');const logs=d.logs||[];
@@ -2925,13 +2955,22 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const maintenanceMessage=document.getElementById('admin-maintenance-message');
             const versionInput=document.getElementById('admin-version');
             const versionMessage=document.getElementById('admin-version-message');
+            const globalNotice=d.globalNotice||{};
+            const globalEnabled=document.getElementById('admin-global-notice-enabled');
+            const globalTitle=document.getElementById('admin-global-notice-title');
+            const globalMessage=document.getElementById('admin-global-notice-message');
+            const globalType=document.getElementById('admin-global-notice-type');
+            if(globalEnabled&&document.activeElement!==globalEnabled)globalEnabled.checked=globalNotice.enabled===true;
+            if(globalTitle&&document.activeElement!==globalTitle)globalTitle.value=globalNotice.title||'';
+            if(globalMessage&&document.activeElement!==globalMessage)globalMessage.value=globalNotice.message||'';
+            if(globalType&&document.activeElement!==globalType)globalType.value=globalNotice.type||'info';
             if(maintenanceEnabled&&document.activeElement!==maintenanceEnabled)maintenanceEnabled.checked=maintenance.enabled===true;
             if(maintenanceMessage&&document.activeElement!==maintenanceMessage)maintenanceMessage.value=maintenance.message||'';
             if(versionInput&&document.activeElement!==versionInput)versionInput.value=version.current||'1.0';
             if(versionMessage&&document.activeElement!==versionMessage)versionMessage.value=version.message||'';
             if(typeof d.manualToolVisible==='boolean')applyManualToolVisibility(d.manualToolVisible);
             box.innerHTML='<div style="font-size:.78rem;color:var(--text-muted);margin-bottom:8px;">Cập nhật lúc '+new Date().toLocaleTimeString('vi-VN')+'</div>' +(logs.length?logs.slice(0,30).map(x=>'<div style="padding:9px 0;border-bottom:1px solid var(--border-color)"><b>'+orderEscape(x.type||'Thao tác')+'</b> · '+orderEscape(x.username||x.actorName||'Admin')+'<div style="font-size:.8rem;color:var(--text-muted)">'+orderEscape(x.orderCode||x.planName||'')+' · '+new Date(Number(x.createdAt)||Date.now()).toLocaleString('vi-VN')+'</div></div>').join(''):'Chưa có nhật ký hoạt động.');adminLogsLoaded=true;}catch(e){box.innerHTML='<span style="color:#fca5a5">Không thể làm mới nhật ký: '+orderEscape(e.message)+'</span> <button class="btn-custom" onclick="adminLoadActivityLogs(this)">Thử lại</button>';console.error('Refresh activity logs:',e);}finally{adminLogsLoading=false;if(button){button.disabled=false;button.textContent=oldButtonText||'↻ Làm mới';}}}
-        async function adminSaveSystemStatus(){const user=firebaseAuth.currentUser;if(!user||user.uid!==ADMIN_UID)return;try{const token=await user.getIdToken(),payload={maintenanceEnabled:document.getElementById('admin-maintenance-enabled').checked,maintenanceMessage:document.getElementById('admin-maintenance-message').value,version:document.getElementById('admin-version').value,versionMessage:document.getElementById('admin-version-message').value};const r=await fetch('/api/admin/system-status',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw new Error(d.error||'Không lưu được.');showToast('Đã cập nhật thông báo bảo trì và phiên bản.','success');refreshCustomerCenter();adminLoadActivityLogs();}catch(e){showToast('Lỗi lưu cấu hình: '+e.message,'error');}}
+        async function adminSaveSystemStatus(){const user=firebaseAuth.currentUser;if(!user||user.uid!==ADMIN_UID)return;try{const token=await user.getIdToken(),payload={maintenanceEnabled:document.getElementById('admin-maintenance-enabled').checked,maintenanceMessage:document.getElementById('admin-maintenance-message').value,version:document.getElementById('admin-version').value,versionMessage:document.getElementById('admin-version-message').value,globalNoticeEnabled:document.getElementById('admin-global-notice-enabled').checked,globalNoticeTitle:document.getElementById('admin-global-notice-title').value,globalNoticeMessage:document.getElementById('admin-global-notice-message').value,globalNoticeType:document.getElementById('admin-global-notice-type').value};const r=await fetch('/api/admin/system-status',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw new Error(d.error||'Không lưu được.');showToast('Đã cập nhật cấu hình thông báo hệ thống.','success');refreshCustomerCenter();adminLoadActivityLogs();}catch(e){showToast('Lỗi lưu cấu hình: '+e.message,'error');}}
 
         function firebaseAuthErrorMessage(error) {
             const messages = {
