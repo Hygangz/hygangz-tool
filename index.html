@@ -3055,8 +3055,9 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 tbody.innerHTML = rows.length ? rows.map(item => `
                     <tr><td style="color:var(--accent-color);font-weight:bold;">${item.code}</td>
                     <td>${item.durationLabel || '---'}</td>
-                    <td>${item.used ? '<span class="tag-tai">Đã dùng</span>' : '<span class="tag-xiu">Chưa dùng</span>'}</td>
-                    <td>${item.usedByName || '---'}</td></tr>`).join('') : '<tr><td colspan="4">Chưa có KEY nào.</td></tr>';
+                    <td>${Number(item.usedCount || (item.used ? 1 : 0))} / ${Number(item.maxUsers || 1)}</td>
+                    <td>${Number(item.usedCount || (item.used ? 1 : 0)) >= Number(item.maxUsers || 1) ? '<span class="tag-tai">Đã đủ lượt</span>' : '<span class="tag-xiu">Còn lượt</span>'}</td>
+                    <td>${item.users ? Object.values(item.users).map(u => u.username || u.uid).join(', ') : (item.usedByName || '---')}</td></tr>`).join('') : '<tr><td colspan="5">Chưa có KEY nào.</td></tr>';
             } catch (e) {
                 console.warn('Refresh Admin keys:', e);
                 tbody.innerHTML = '<tr><td colspan="4" style="color:#fca5a5;">Không tải được danh sách KEY: ' + String(e.message || e).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])) + '</td></tr>';
