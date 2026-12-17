@@ -1,5 +1,6 @@
 const admin = require('firebase-admin');
 const ADMIN_UID = 'm6KaCB6Ig6ciaRRKVz1h9WMTPPD3';
+const { notifyGroupPurchase } = require('../../lib/telegram');
 
 function app() {
   if (admin.apps.length) return admin.app();
@@ -98,6 +99,9 @@ module.exports = async (req, res) => {
     };
 
     await db.ref().update(updates);
+    if (status === 'approved') {
+      await notifyGroupPurchase({ ...order, username: order.username || order.email, planName: order.planName });
+    }
     return res.status(200).json({ ok: true, status, order: finalOrder });
   } catch (e) {
     console.error('admin/review-order:', e);
