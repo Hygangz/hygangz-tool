@@ -141,7 +141,7 @@ module.exports = async (req, res) => {
         const profile=(await db.ref('customerProfiles/'+uid).get()).val()||{};
         const orderCode='HG'+now.toString().slice(-8)+crypto.randomBytes(2).toString('hex').toUpperCase();
         const ref=db.ref('orders').push();
-        const order={uid,email:user.email||'',username:String(profile.username||user.name||(user.email||'').split('@')[0]||'Khách hàng').slice(0,64),planId:String(body.planId),planName:plan.name,days:plan.days,amount:plan.amount,orderCode,status:'pending',createdAt:now,expiresAt:now+300000};
+        const loginUsername=String(profile.username||user.name||'Khách hàng').trim().slice(0,64);\n        const order={uid,email:user.email||'',loginUsername,username:loginUsername,planId:String(body.planId),planName:plan.name,days:plan.days,amount:plan.amount,orderCode,status:'pending',createdAt:now,expiresAt:now+300000};
         await ref.set(order);
         return res.status(201).json({ok:true,order:{id:ref.key,...order}});
       }
