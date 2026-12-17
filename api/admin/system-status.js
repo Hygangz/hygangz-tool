@@ -51,6 +51,9 @@ module.exports = async (req, res) => {
         createdAt: now
       });
       const snapshot = await db.ref('activityLogs').limitToLast(300).get();
+      const globalNoticeSnapshot = await db.ref('system/globalNotice').get();
+      const globalNotice = globalNoticeSnapshot.val() || { enabled: false, title: '', message: '', type: 'info' };
+
       const logs = [];
       snapshot.forEach((child) => logs.push({ id: child.key, ...(child.val() || {}) }));
       logs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -88,7 +91,8 @@ module.exports = async (req, res) => {
         db.ref('activityLogs').limitToLast(300).get(),
         db.ref('system/maintenance').get(),
         db.ref('system/version').get(),
-        db.ref('system/manualToolVisible').get()
+        db.ref('system/manualToolVisible').get(),
+        db.ref('system/globalNotice').get()
       ]);
 
       const logs = [];
@@ -101,7 +105,8 @@ module.exports = async (req, res) => {
         logs,
         maintenance: maintenanceSnapshot.val() || { enabled: false, message: '' },
         version: versionSnapshot.val() || { current: '1.0', message: '' },
-        manualToolVisible: manualToolSnapshot.val() === true
+        manualToolVisible: manualToolSnapshot.val() === true,
+        globalNotice
       });
     }
 
@@ -122,16 +127,29 @@ module.exports = async (req, res) => {
       updatedAt: now,
       updatedBy: ADMIN_UID
     };
+    const globalNotice = {
+      enabled: body.globalNoticeEnabled === true,
+      title: String(body.globalNoticeTitle || '').trim().slice(0, 100) || 'Thông báo từ Admin',
+      message: String(body.globalNoticeMessage || '').trim().slice(0, 2000),
+      type: ['info','success','warning','danger'].includes(String(body.globalNoticeType || 'info')) ? String(body.globalNoticeType || 'info') : 'info',
+      updatedAt: now,
+      updatedBy: ADMIN_UID
+    };
+    if (globalNotice.enabled && !globalNotice.message) {
+      return res.status(400).json({ error: 'Vui lòng nhập nội dung thông báo chung.' });
+    }
 
     await db.ref().update({
       'system/maintenance': maintenance,
       'system/version': version,
+      'system/globalNotice': globalNotice,
       ['activityLogs/system-' + now]: {
         type: 'system_status_updated',
         actorUid: ADMIN_UID,
         actorName: 'HYGANGZ',
         maintenanceEnabled: maintenance.enabled,
         version: version.current,
+        globalNoticeEnabled: globalNotice.enabled,
         createdAt: now
       }
     });
@@ -139,7 +157,8 @@ module.exports = async (req, res) => {
     return res.status(200).json({
       ok: true,
       maintenance,
-      version
+      version,
+      globalNotice
     });
   } catch (error) {
     return res.status(500).json({
