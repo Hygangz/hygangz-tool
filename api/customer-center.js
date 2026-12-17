@@ -198,6 +198,40 @@ module.exports = async (req, res) => {
         await db.ref('activityLogs').push({type:'license_revoked',uid:targetUid,actorUid:ADMIN_UID,actorName:'HYGANGZ',createdAt:now});
         return res.status(200).json({ok:true,alreadyInactive:false,license:result.snapshot.val()});
       }
+      if(action==='admin-manage-key'){
+        if(uid!==ADMIN_UID) fail(403,'Chỉ Admin được phép quản lý KEY.');
+        const code=String(body.code||'').trim().toUpperCase();
+        const operation=String(body.operation||'');
+        if(!/^HYGANGZ-[A-Z0-9]{5,10}$/.test(code)) fail(400,'Mã KEY không hợp lệ.');
+        if(!['revoke','delete'].includes(operation)) fail(400,'Thao tác KEY không hợp lệ.');
+        const keyRef=db.ref('keys/'+code);
+        const keySnap=await keyRef.get();
+        if(!keySnap.exists()) fail(404,'Không tìm thấy KEY.');
+        const key=keySnap.val()||{};
+        const users=key.users&&typeof key.users==='object'?key.users:{};
+        const affected=[];
+        for(const targetUid of Object.keys(users)){
+          const licenseRef=db.ref('licenses/'+targetUid);
+          const result=await licenseRef.transaction(current=>{
+            if(!current || current.keyCode!==code || current.status!=='active') return;
+            current.status='revoked';current.revokedAt=now;current.revokedBy=ADMIN_UID;
+            current.revokeReason=operation==='delete'?'key_deleted':'key_revoked';
+            return current;
+          },undefined,false);
+          if(result.committed) affected.push(targetUid);
+        }
+        if(operation==='delete'){
+          await keyRef.remove();
+        } else {
+          await keyRef.update({status:'revoked',revokedAt:now,revokedBy:ADMIN_UID});
+        }
+        await db.ref('activityLogs').push({
+          type:operation==='delete'?'key_deleted':'key_revoked',
+          keyCode:code,affectedAccounts:affected.length,
+          actorUid:ADMIN_UID,actorName:'HYGANGZ',createdAt:now
+        });
+        return res.status(200).json({ok:true,operation,code,affectedAccounts:affected.length});
+      }
       if(action==='activate-key'){
         const code=String(body.code||'').trim().toUpperCase();
         if(!/^HYGANGZ-[A-Z0-9]{5,10}$/.test(code)) fail(400,'Mã KEY không đúng định dạng.');
@@ -217,6 +251,7 @@ module.exports = async (req, res) => {
         // không liên quan, đồng thời vẫn tuần tự hóa việc cấp slot giữa nhiều tài khoản.
         const keyBefore=(await keyRef.get()).val();
         if(!keyBefore) fail(404,'Không tìm thấy KEY.');
+        if(keyBefore.status==='revoked') fail(409,'KEY này đã bị Admin thu hồi.');
         const durationMs=getKeyDurationMs(keyBefore);
         if(!durationMs) fail(409,'KEY chưa có thời hạn hợp lệ. Admin vui lòng kiểm tra lại thời lượng KEY.');
         const maxUsers=Math.max(1,Math.min(1000,Number(keyBefore.maxUsers)||1));
@@ -279,6 +314,8 @@ module.exports = async (req, res) => {
         if(alreadyClaimed && existingLicense && existingLicense.keyCode===code && Number(existingLicense.expiresAt)<=now){
           fail(409,'KEY này đã được tài khoản của bạn kích hoạt trước đây và đã hết hạn.');
         }
+        const latestKey=(await keyRef.get()).val();
+        if(!latestKey || latestKey.status==='revoked') fail(409,'KEY này đã bị Admin thu hồi.');
         const activatedAt=Number(userClaim.usedAt)||now;
         const license={uid,username:String(userClaim.username||username),keyCode:code,planName:key.durationLabel||'KEY',activatedAt,expiresAt:activatedAt+duration,status:'active',source:'manual_key'};
         await licenseRef.set(license);
