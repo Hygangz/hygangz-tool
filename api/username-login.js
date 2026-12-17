@@ -54,7 +54,7 @@ module.exports = async (req, res) => {
     });
     if (!limit.committed) return json(res, 429, { error: 'Bạn đăng nhập quá nhiều lần. Vui lòng thử lại sau 15 phút.' });
 
-    const key = encodeURIComponent(normalizeName(username)).replace(/\\./g, '%2E');
+    const key = encodeURIComponent(normalizeName(username)).replace(/\./g, '%2E');
     let index = (await db.ref('usernameIndex/' + key).get()).val();
     let profile = null;
     let user = null;
