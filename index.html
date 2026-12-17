@@ -1581,6 +1581,11 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     <small style="display:block;color:var(--text-muted);margin-top:8px">Ví dụ: 0 ngày · 2 giờ · 30 phút · 15 giây. Nhập ít nhất một giá trị lớn hơn 0.</small>
                     <div id="admin-key-duration-preview" style="margin-top:8px;color:#86efac;font-weight:700">Thời hạn KEY: 1 giờ</div>
                 </div>
+                <div class="form-group">
+                    <label for="admin-key-max-users">👥 Số tài khoản tối đa được nhập KEY:</label>
+                    <input type="number" id="admin-key-max-users" class="form-control bg-dark text-white border-secondary" min="1" max="1000" value="1" step="1">
+                    <small style="display:block;color:var(--text-muted);margin-top:8px">Chọn từ 1 đến 1.000 tài khoản. Mỗi tài khoản chỉ được sử dụng KEY này một lần.</small>
+                </div>
                 <button id="admin-create-key-btn" class="btn-custom" onclick="generateNewRandomCode()">🎲 Tạo Key Mới Cho Khách Hàng</button>
                 <div id="admin-create-key-status" role="status" aria-live="polite" style="margin-top:10px;padding:10px;border-radius:8px;background:rgba(255,255,255,.06);color:var(--text-muted);display:none"></div>
             </div>
@@ -1592,6 +1597,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                         <tr>
                             <th>Mã Key</th>
                             <th>Thời Hạn</th>
+                            <th>Lượt Đã Dùng / Giới Hạn</th>
                             <th>Trạng Thái</th>
                             <th>Tài Khoản Sử Dụng</th>
                         </tr>
@@ -3101,6 +3107,11 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             let duration;
             try { duration = getAdminKeyDuration(); }
             catch (e) { setStatus(e.message); showToast(e.message, 'warning'); return; }
+            const maxUsers = Number(document.getElementById('admin-key-max-users')?.value || 1);
+            if (!Number.isInteger(maxUsers) || maxUsers < 1 || maxUsers > 1000) {
+                const message = 'Số tài khoản sử dụng phải từ 1 đến 1.000.';
+                setStatus(message); showToast(message, 'warning'); return;
+            }
             if (button && button.disabled) return;
             if (button) { button.disabled = true; button.dataset.originalText = button.textContent; button.textContent = 'ĐANG TẠO KEY...'; }
             setStatus('Đang gửi yêu cầu tạo KEY đến máy chủ...', true);
@@ -3110,7 +3121,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     method: 'POST',
                     cache: 'no-store',
                     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ durationMs: duration.ms, durationLabel: duration.label })
+                    body: JSON.stringify({ durationMs: duration.ms, durationLabel: duration.label, maxUsers })
                 });
                 const raw = await response.text();
                 let data = {};
