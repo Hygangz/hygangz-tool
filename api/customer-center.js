@@ -32,7 +32,7 @@ function getKeyDurationMs(key) {
   const direct = Number(key && (key.durationMs ?? key.durationInMs ?? key.duration));
   if (Number.isSafeInteger(direct) && direct >= 1000 && direct <= 3153600000000) return direct;
   const label = String(key && (key.durationLabel || key.label || key.timeLabel) || '').toLowerCase();
-  const re = /(\\d+(?:[.,]\\d+)?)\\s*(ngày|ngay|day|days|giờ|gio|hour|hours|phút|phut|minute|minutes|giây|giay|second|seconds)/g;
+  const re = /(\d+(?:[.,]\d+)?)\s*(ngày|ngay|day|days|giờ|gio|hour|hours|phút|phut|minute|minutes|giây|giay|second|seconds)/g;
   let total = 0, match;
   while ((match = re.exec(label)) !== null) {
     const amount = Number(match[1].replace(',', '.'));
