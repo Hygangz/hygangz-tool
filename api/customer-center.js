@@ -58,6 +58,7 @@ module.exports = async (req, res) => {
           orders.sort((x,y)=>Number(y.createdAt||0)-Number(x.createdAt||0));
           return res.status(200).json({ok:true,orders});
         }
+        console.info('[admin-keys] Firebase database:', a.options.databaseURL || '(missing databaseURL)', 'keysPath:', db.ref('keys').toString());
         const snap = await db.ref('keys').get(), keys=[];
         snap.forEach(c=>keys.push({code:c.key,...(c.val()||{})}));
         keys.sort((x,y)=>Number(y.createdAt||0)-Number(x.createdAt||0));
