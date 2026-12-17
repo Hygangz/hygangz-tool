@@ -2289,6 +2289,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         let auxiliaryAccountsLoading = false;
         let adminPresenceLoading = false;
         let adminCodesLoading = false;
+        let adminCodesRefreshPending = false;
         let adminRealtimeController = null;
         let adminRealtimeRetryTimer = null;
         let adminRealtimeRefreshTimer = null;
@@ -3038,18 +3039,28 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
 
         async function renderAdminCodes() {
             const tbody = document.getElementById('admin-code-list');
-            if (!tbody || !firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID || adminCodesLoading) return;
+            if (!tbody || !firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== ADMIN_UID) return;
+            // Nếu đang tải mà có yêu cầu làm mới mới, ghi nhận để chạy lại ngay sau lượt hiện tại.
+            if (adminCodesLoading) { adminCodesRefreshPending = true; return; }
             adminCodesLoading = true;
             try {
-                const data=await apiCustomer('admin-keys');
-                const rows=Array.isArray(data.keys)?data.keys:[];
+                const data = await apiCustomer('admin-keys');
+                const rows = Array.isArray(data.keys) ? data.keys : [];
                 tbody.innerHTML = rows.length ? rows.map(item => `
                     <tr><td style="color:var(--accent-color);font-weight:bold;">${item.code}</td>
                     <td>${item.durationLabel || '---'}</td>
                     <td>${item.used ? '<span class="tag-tai">Đã dùng</span>' : '<span class="tag-xiu">Chưa dùng</span>'}</td>
                     <td>${item.usedByName || '---'}</td></tr>`).join('') : '<tr><td colspan="4">Chưa có KEY nào.</td></tr>';
-            } catch (e) { console.warn('Refresh Admin keys:', e); }
-            finally { adminCodesLoading = false; }
+            } catch (e) {
+                console.warn('Refresh Admin keys:', e);
+                tbody.innerHTML = '<tr><td colspan="4" style="color:#fca5a5;">Không tải được danh sách KEY: ' + String(e.message || e).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])) + '</td></tr>';
+            } finally {
+                adminCodesLoading = false;
+                if (adminCodesRefreshPending) {
+                    adminCodesRefreshPending = false;
+                    queueMicrotask(() => renderAdminCodes());
+                }
+            }
         }
 
         function getAdminKeyDuration() {
