@@ -41,6 +41,7 @@ module.exports = async (req, res) => {
         }
 
         const db = admin.database(a);
+        console.info('[admin/create-key] Firebase database:', a.options.databaseURL || '(missing databaseURL)');
         let code = '';
         let created = false;
 
@@ -61,7 +62,8 @@ module.exports = async (req, res) => {
         if (!created) throw new Error('Không tạo được mã KEY duy nhất, vui lòng thử lại.');
 
         // KEY đã được lưu thành công; nhật ký phụ không được phép làm thất bại giao dịch tạo KEY.
-        console.info('[admin/create-key] KEY saved:', code);
+        const verifySaved = await db.ref('keys/' + code).get();
+        console.info('[admin/create-key] KEY saved:', code, 'readBackExists:', verifySaved.exists(), 'keysPath:', db.ref('keys').toString());
         try {
             const log = db.ref('activityLogs').push();
             await log.set({
