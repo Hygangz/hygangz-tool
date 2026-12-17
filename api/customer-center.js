@@ -81,19 +81,28 @@ module.exports = async (req, res) => {
         return res.status(200).json({ok:true,keys});
       }
       if (action !== 'center') fail(400, 'Yêu cầu không hợp lệ.');
-      const [ordersSnap, licenseSnap, maintenanceSnap, versionSnap] = await Promise.all([
+      const [ordersSnap, licenseSnap, maintenanceSnap, versionSnap, globalNoticeSnap, notificationClearSnap] = await Promise.all([
         db.ref('orders').limitToLast(1000).get(),
         db.ref('licenses/'+uid).get(),
         db.ref('system/maintenance').get(),
-        db.ref('system/version').get()
+        db.ref('system/version').get(),
+        db.ref('system/globalNotice').get(),
+        db.ref('notificationClears/'+uid).get()
       ]);
       const notices=[];
+      const clearedAt=Number(notificationClearSnap.val()||0);
+
       ordersSnap.forEach(child=>{
         const o=child.val()||{};
         if(o.uid!==uid) return;
+        if(Number(o.reviewedAt||o.createdAt||0)<=clearedAt) return;
         if(o.status==='approved') notices.push({id:'order-'+child.key,type:'success',title:'Đơn hàng đã được duyệt',message:'Đơn '+(o.orderCode||child.key)+' · '+(o.planName||'KEY')+' đã được duyệt và kích hoạt.',createdAt:Number(o.reviewedAt||o.createdAt)||Date.now()});
         else if(o.status==='cancelled') notices.push({id:'order-'+child.key,type:'warning',title:'Đơn hàng đã bị hủy',message:'Đơn '+(o.orderCode||child.key)+' đã bị hủy. Liên hệ Admin nếu cần hỗ trợ.',createdAt:Number(o.reviewedAt||o.createdAt)||Date.now()});
       });
+      const globalNotice=globalNoticeSnap.val()||{enabled:false};
+      if(globalNotice.enabled===true && String(globalNotice.message||'').trim()){
+        notices.push({id:'global-'+(globalNotice.updatedAt||'active'),type:String(globalNotice.type||'info'),title:String(globalNotice.title||'Thông báo từ Admin'),message:String(globalNotice.message),createdAt:Number(globalNotice.updatedAt)||Date.now(),global:true});
+      }
       const license=licenseSnap.val()||null, now=Date.now();
       if(license && license.status==='active'){
         const remaining=Number(license.expiresAt)-now;
@@ -105,10 +114,26 @@ module.exports = async (req, res) => {
       if(maintenance.enabled) notices.push({id:'maintenance-'+(maintenance.updatedAt||'active'),type:'warning',title:'Thông báo bảo trì',message:String(maintenance.message||'Hệ thống đang bảo trì.'),createdAt:Number(maintenance.updatedAt)||now});
       if(version.message) notices.push({id:'version-'+(version.updatedAt||version.current),type:'info',title:'Cập nhật phiên bản '+String(version.current||''),message:String(version.message),createdAt:Number(version.updatedAt)||now});
       notices.sort((x,y)=>y.createdAt-x.createdAt);
-      return res.status(200).json({ok:true,notices,license,maintenance,version,serverTime:now});
+      return res.status(200).json({ok:true,notices,license,maintenance,version,globalNotice,serverTime:now});
     }
     if (req.method === 'POST') {
       const body=req.body||{}, action=String(body.action||''), now=Date.now();
+      if(action==='clear-notifications'){
+        await db.ref('notificationClears/'+uid).set(now);
+        return res.status(200).json({ok:true,clearedAt:now});
+      }
+      if(action==='admin-set-global-notice'){
+        if(uid!==ADMIN_UID) fail(403,'Chỉ Admin được quản lý thông báo toàn hệ thống.');
+        const title=String(body.title||'').trim().slice(0,100);
+        const message=String(body.message||'').trim().slice(0,2000);
+        const enabled=body.enabled===true;
+        const type=['info','success','warning','danger'].includes(String(body.type||''))?String(body.type):'info';
+        if(enabled && !message) fail(400,'Vui lòng nhập nội dung thông báo.');
+        const value={enabled,title:title||'Thông báo từ Admin',message,type,updatedAt:now,updatedBy:ADMIN_UID};
+        await db.ref('system/globalNotice').set(value);
+        await db.ref('activityLogs').push({type:'global_notice_updated',title:value.title,enabled,actorUid:ADMIN_UID,actorName:'HYGANGZ',createdAt:now});
+        return res.status(200).json({ok:true,globalNotice:value});
+      }
       if(action==='create-order'){
         const plan=PLANS[String(body.planId||'')];
         if(!plan) fail(400,'Gói KEY không hợp lệ.');
