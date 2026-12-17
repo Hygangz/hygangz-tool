@@ -51,9 +51,6 @@ module.exports = async (req, res) => {
         createdAt: now
       });
       const snapshot = await db.ref('activityLogs').limitToLast(300).get();
-      const globalNoticeSnapshot = await db.ref('system/globalNotice').get();
-      const globalNotice = globalNoticeSnapshot.val() || { enabled: false, title: '', message: '', type: 'info' };
-
       const logs = [];
       snapshot.forEach((child) => logs.push({ id: child.key, ...(child.val() || {}) }));
       logs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -87,7 +84,7 @@ module.exports = async (req, res) => {
         });
       }
       // Read a bounded recent window and sort in code to avoid requiring a Firebase .indexOn rule.
-      const [snapshot, maintenanceSnapshot, versionSnapshot, manualToolSnapshot] = await Promise.all([
+      const [snapshot, maintenanceSnapshot, versionSnapshot, manualToolSnapshot, globalNoticeSnapshot] = await Promise.all([
         db.ref('activityLogs').limitToLast(300).get(),
         db.ref('system/maintenance').get(),
         db.ref('system/version').get(),
@@ -95,6 +92,7 @@ module.exports = async (req, res) => {
         db.ref('system/globalNotice').get()
       ]);
 
+      const globalNotice = globalNoticeSnapshot.val() || { enabled: false, title: '', message: '', type: 'info' };
       const logs = [];
       snapshot.forEach((child) => {
         logs.push({ id: child.key, ...(child.val() || {}) });
