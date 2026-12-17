@@ -1600,6 +1600,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                             <th>Lượt Đã Dùng / Giới Hạn</th>
                             <th>Trạng Thái</th>
                             <th>Tài Khoản Sử Dụng</th>
+                            <th>Thao Tác</th>
                         </tr>
                     </thead>
                     <tbody id="admin-code-list"></tbody>
@@ -3056,8 +3057,12 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     <tr><td style="color:var(--accent-color);font-weight:bold;">${item.code}</td>
                     <td>${item.durationLabel || '---'}</td>
                     <td>${Number(item.usedCount || (item.used ? 1 : 0))} / ${Number(item.maxUsers || 1)}</td>
-                    <td>${Number(item.usedCount || (item.used ? 1 : 0)) >= Number(item.maxUsers || 1) ? '<span class="tag-tai">Đã đủ lượt</span>' : '<span class="tag-xiu">Còn lượt</span>'}</td>
-                    <td>${item.users ? Object.values(item.users).map(u => u.username || u.uid).join(', ') : (item.usedByName || '---')}</td></tr>`).join('') : '<tr><td colspan="5">Chưa có KEY nào.</td></tr>';
+                    <td>${item.status === 'revoked' ? '<span class="tag-tai">Đã thu hồi</span>' : (Number(item.usedCount || (item.used ? 1 : 0)) >= Number(item.maxUsers || 1) ? '<span class="tag-tai">Đã đủ lượt</span>' : '<span class="tag-xiu">Còn lượt</span>')}</td>
+                    <td>${item.users ? Object.values(item.users).map(u => u.username || u.uid).join(', ') : (item.usedByName || '---')}</td>
+                    <td style="white-space:nowrap">
+                      ${item.status === 'revoked' ? '<button class="btn-custom btn-danger-custom" disabled>Đã thu hồi</button>' : '<button class="btn-custom" style="background:#b45309;margin:2px" onclick="adminManageKey(\'' + item.code + '\',\'revoke\')">Thu quyền</button>'}
+                      <button class="btn-custom btn-danger-custom" style="margin:2px" onclick="adminManageKey(\'' + item.code + '\',\'delete\')">Xóa</button>
+                    </td></tr>`).join('') : '<tr><td colspan="5">Chưa có KEY nào.</td></tr>';
             } catch (e) {
                 console.warn('Refresh Admin keys:', e);
                 tbody.innerHTML = '<tr><td colspan="4" style="color:#fca5a5;">Không tải được danh sách KEY: ' + String(e.message || e).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])) + '</td></tr>';
@@ -3067,6 +3072,34 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     adminCodesRefreshPending = false;
                     queueMicrotask(() => renderAdminCodes());
                 }
+            }
+        }
+
+        async function adminManageKey(code, operation) {
+            const actionLabel = operation === 'delete' ? 'XÓA VĨNH VIỄN' : 'THU HỒI';
+            const warning = operation === 'delete'
+                ? 'Xóa KEY ' + code + '? Các tài khoản đang sử dụng KEY này cũng sẽ bị thu hồi quyền.'
+                : 'Thu hồi KEY ' + code + '? Tất cả tài khoản đang sử dụng KEY này sẽ mất quyền ngay lập tức.';
+            if (!confirm(warning)) return;
+            const fbUser = firebaseAuth.currentUser;
+            if (!fbUser || fbUser.uid !== ADMIN_UID) { showToast('Chỉ Admin được quản lý KEY.', 'error'); return; }
+            try {
+                const token = await fbUser.getIdToken(true);
+                const response = await fetch('/api/customer-center', {
+                    method: 'POST', cache: 'no-store',
+                    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'admin-manage-key', code, operation })
+                });
+                const raw = await response.text();
+                let data = {};
+                try { data = raw ? JSON.parse(raw) : {}; }
+                catch (_) { throw new Error('Máy chủ trả về dữ liệu không hợp lệ.'); }
+                if (!response.ok || data.ok !== true) throw new Error(data.error || ('Không thể ' + actionLabel.toLowerCase() + ' KEY.'));
+                showToast((operation === 'delete' ? 'Đã xóa' : 'Đã thu hồi') + ' KEY ' + code + '. Đã thu hồi quyền của ' + Number(data.affectedAccounts || 0) + ' tài khoản.', 'success');
+                await renderAdminCodes();
+                if (typeof adminLoadActivityLogs === 'function') await adminLoadActivityLogs();
+            } catch (error) {
+                showToast('Không thể xử lý KEY: ' + (error.message || error), 'error');
             }
         }
 
