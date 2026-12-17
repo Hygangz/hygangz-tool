@@ -188,15 +188,38 @@ module.exports = async (req, res) => {
         const code=String(body.code||'').trim().toUpperCase();
         if(!/^HYGANGZ-[A-Z0-9]{5,10}$/.test(code)) fail(400,'Mã KEY không đúng định dạng.');
         const keyRef=db.ref('keys/'+code);
+        const licenseRef=db.ref('licenses/'+uid);
         const username=String(body.username||user.name||user.email||'Khách hàng').slice(0,64);
+
+        // Nếu tài khoản đã kích hoạt đúng KEY này và còn hạn, trả lại license hiện tại.
+        const existingLicense=(await licenseRef.get()).val();
+        if(existingLicense && existingLicense.keyCode===code && existingLicense.status==='active' && Number(existingLicense.expiresAt)>now){
+          return res.status(200).json({ok:true,license:existingLicense,alreadyActivated:true});
+        }
+
+        let legacyUsed=false, alreadyClaimed=false;
         const claim=await keyRef.transaction(current=>{
-          if(!current || Number(current.durationMs)<=0) return;
+          if(!current || !Number.isSafeInteger(Number(current.durationMs)) || Number(current.durationMs)<1000) return;
           const maxUsers=Math.max(1,Math.min(1000,Number(current.maxUsers)||1));
-          const users=(current.users && typeof current.users==='object')?current.users:{};
-          if(current.used===true && !Object.keys(users).length) return;
-          if(users[uid]) return;
-          const usedCount=Object.keys(users).length || (current.used===true ? 1 : 0);
+          const users=(current.users && typeof current.users==='object' && !Array.isArray(current.users))?{...current.users}:{};
+
+          // Cho phép tài khoản đã chiếm lượt trước đó hoàn tất lại bước cấp license,
+          // nhưng không tăng bộ đếm và không gia hạn thời gian KEY.
+          if(users[uid]){
+            alreadyClaimed=true;
+            return current;
+          }
+
+          // KEY cũ chỉ có cờ used, không có danh sách tài khoản: giữ nguyên trạng thái an toàn.
+          if(current.used===true && Object.keys(users).length===0 && Number(current.usedCount||0)===0){
+            legacyUsed=true;
+            return;
+          }
+
+          const recordedCount=Number.isSafeInteger(Number(current.usedCount))?Number(current.usedCount):0;
+          const usedCount=Math.max(Object.keys(users).length,recordedCount);
           if(usedCount>=maxUsers) return;
+
           users[uid]={uid,username,usedAt:now};
           current.users=users;
           current.maxUsers=maxUsers;
@@ -207,13 +230,31 @@ module.exports = async (req, res) => {
           current.usedAt=now;
           return current;
         },undefined,false);
-        if(!claim.committed) fail(409,'KEY không hợp lệ, đã hết lượt sử dụng hoặc tài khoản này đã nhập KEY trước đó.');
+
+        if(!claim.committed){
+          const latest=(await keyRef.get()).val()||{};
+          const usedCount=Math.max(
+            Object.keys(latest.users||{}).length,
+            Number(latest.usedCount||0),
+            latest.used===true && !Object.keys(latest.users||{}).length ? 1 : 0
+          );
+          console.warn('[activate-key] Claim rejected:',{code,uid,maxUsers:latest.maxUsers||1,usedCount,legacyUsed,alreadyClaimed});
+          if(legacyUsed) fail(409,'KEY này thuộc dạng cũ đã được sử dụng trước đây, vui lòng nhờ Admin cấp KEY mới.');
+          fail(409,'KEY đã hết lượt sử dụng hoặc tài khoản này không còn lượt kích hoạt.');
+        }
+
         const key=claim.snapshot.val(), duration=Number(key.durationMs);
         if(!Number.isSafeInteger(duration)||duration<1000) fail(400,'Thời hạn KEY không hợp lệ.');
-        const license={uid,username,keyCode:code,planName:key.durationLabel||'KEY',activatedAt:now,expiresAt:now+duration,status:'active',source:'manual_key'};
-        await db.ref('licenses/'+uid).set(license);
-        await db.ref('activityLogs').push({type:'key_activated',uid,username,keyCode:code,actorUid:uid,createdAt:now});
-        return res.status(200).json({ok:true,license});
+        const userClaim=(key.users||{})[uid];
+        if(!userClaim) fail(409,'Không tìm thấy lượt kích hoạt của tài khoản. Vui lòng thử lại.');
+        if(alreadyClaimed && existingLicense && existingLicense.keyCode===code && Number(existingLicense.expiresAt)<=now){
+          fail(409,'KEY này đã được tài khoản của bạn kích hoạt trước đây và đã hết hạn.');
+        }
+        const activatedAt=Number(userClaim.usedAt)||now;
+        const license={uid,username:String(userClaim.username||username),keyCode:code,planName:key.durationLabel||'KEY',activatedAt,expiresAt:activatedAt+duration,status:'active',source:'manual_key'};
+        await licenseRef.set(license);
+        await db.ref('activityLogs').push({type:'key_activated',uid,username:license.username,keyCode:code,actorUid:uid,createdAt:now});
+        return res.status(200).json({ok:true,license,alreadyActivated:alreadyClaimed});
       }
       fail(400,'Thao tác không hợp lệ.');
     }
