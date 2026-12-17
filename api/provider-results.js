@@ -1,6 +1,6 @@
 // Proxy API kết quả Tài Xỉu của nhà cung cấp; chạy server-side để tránh CORS trên trình duyệt.
-const TX_URL = process.env.PROVIDER_TX_URL || 'https://context-builder-trace-soup.trycloudflare.com/api/tx';
-const TX_HISTORY_URL = process.env.PROVIDER_TX_HISTORY_URL || 'https://context-builder-trace-soup.trycloudflare.com/api/tx/history';
+const TX_URL = process.env.PROVIDER_TX_URL || 'https://exceptions-configurations-cycle-directory.trycloudflare.com/api/tx';
+const TX_HISTORY_URL = process.env.PROVIDER_TX_HISTORY_URL || 'https://exceptions-configurations-cycle-directory.trycloudflare.com/api/tx/history';
 
 async function fetchJson(url) {
   const controller = new AbortController();
@@ -28,9 +28,16 @@ function normalizeRow(row) {
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed.' });
   try {
-    const [currentRaw, historyRaw] = await Promise.all([fetchJson(TX_URL), fetchJson(TX_HISTORY_URL)]);
+    const [currentResponse, historyRaw] = await Promise.all([fetchJson(TX_URL), fetchJson(TX_HISTORY_URL)]);
+    const currentRaw = currentResponse?.data || currentResponse?.result || currentResponse;
     const current = normalizeRow(currentRaw);
-    const history = Array.isArray(historyRaw?.history) ? historyRaw.history.map(normalizeRow).filter(Boolean) : [];
+    let historySource = [];
+    if (Array.isArray(historyRaw)) historySource = historyRaw;
+    else if (Array.isArray(historyRaw?.data)) historySource = historyRaw.data;
+    else if (Array.isArray(historyRaw?.history)) historySource = historyRaw.history;
+    else if (Array.isArray(historyRaw?.records)) historySource = historyRaw.records;
+    else if (Array.isArray(historyRaw?.result)) historySource = historyRaw.result;
+    const history = historySource.map(normalizeRow).filter(Boolean);
     if (!current && !history.length) throw new Error('API không trả về kết quả hợp lệ.');
     const merged = new Map();
     history.forEach(item => merged.set(item.phien, item));
