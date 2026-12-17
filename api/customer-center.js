@@ -223,7 +223,13 @@ module.exports = async (req, res) => {
           // Cho phép tài khoản đã chiếm lượt trước đó hoàn tất lại bước cấp license,
           // nhưng không tăng bộ đếm và không gia hạn thời gian KEY.
           if(users[uid]){
+            // Lượt đã được giữ trước đó: xác minh lại và ghi dấu để transaction
+            // luôn commit, nhưng tuyệt đối giữ nguyên usedAt để không reset 2 giờ.
             alreadyClaimed=true;
+            const previous=users[uid] && typeof users[uid]==='object' ? users[uid] : {};
+            users[uid]={...previous,uid,username:String(previous.username||username),usedAt:Number(previous.usedAt)||now,lastVerifiedAt:now};
+            current.users=users;
+            current.lastClaimVerifiedAt=now;
             return current;
           }
 
@@ -255,9 +261,13 @@ module.exports = async (req, res) => {
             Number(latest.usedCount||0),
             latest.used===true && !Object.keys(latest.users||{}).length ? 1 : 0
           );
-          console.warn('[activate-key] Claim rejected:',{code,uid,maxUsers:latest.maxUsers||1,usedCount,legacyUsed,alreadyClaimed});
+          const durationMs=getKeyDurationMs(latest);
+          const userAlreadyHasSlot=!!(latest.users && latest.users[uid]);
+          console.warn('[activate-key] Claim rejected:',{code,uid,maxUsers:latest.maxUsers||1,usedCount,legacyUsed,alreadyClaimed,userAlreadyHasSlot,durationMs,durationLabel:latest.durationLabel||latest.label||null});
           if(legacyUsed) fail(409,'KEY này thuộc dạng cũ đã được sử dụng trước đây, vui lòng nhờ Admin cấp KEY mới.');
-          fail(409,'KEY đã hết lượt sử dụng hoặc tài khoản này không còn lượt kích hoạt.');
+          if(!durationMs) fail(409,'KEY chưa có thời hạn hợp lệ. Admin vui lòng kiểm tra lại thời lượng KEY.');
+          if(usedCount>=Math.max(1,Number(latest.maxUsers)||1) && !userAlreadyHasSlot) fail(409,'KEY đã sử dụng hết số lượt tài khoản được cấp.');
+          fail(409,'Không xác nhận được lượt kích hoạt. Vui lòng tải lại trang và thử lại.');
         }
 
         const key=claim.snapshot.val(), duration=Number(key.durationMs);
