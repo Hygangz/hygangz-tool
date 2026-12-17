@@ -3608,69 +3608,298 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             hgRenderTracker();
         }
     </script>
+<!-- HYGANGZ AUTO PREDICTOR MỚI -->
+<style>
+  #hygangz-realtime-predictor {
+    margin-bottom: 22px;
+    padding: 18px 22px;
+    border-radius: 16px;
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    background: linear-gradient(135deg, rgba(20, 32, 54, 0.96), rgba(10, 16, 28, 0.98));
+    color: #f1f5f9;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  }
+  .hg-rt-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .hg-rt-brand {
+    font-size: 15px;
+    letter-spacing: 0.6px;
+    font-weight: 800;
+  }
+  .hg-rt-brand span {
+    color: #38bdf8;
+  }
+  #hg-rt-status {
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .hg-rt-main {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .hg-rt-label {
+    font-size: 11px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .hg-rt-next-session {
+    color: #38bdf8;
+    margin-left: 4px;
+  }
+  #hg-rt-pred {
+    font-size: 30px;
+    font-weight: 900;
+    margin-top: 2px;
+    color: #f1f5f9;
+  }
+  .hg-rt-stats {
+    text-align: right;
+  }
+  #hg-rt-conf {
+    font-size: 20px;
+    font-weight: 800;
+    color: #38bdf8;
+  }
+  #hg-rt-pat {
+    font-size: 13px;
+    color: #cbd5e1;
+  }
+  #hg-rt-session {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  #hg-rt-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .hg-rt-chip {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .hg-rt-chip.is-tai {
+    background: rgba(34, 197, 94, 0.18);
+    color: #22c55e;
+  }
+  .hg-rt-chip.is-xiu {
+    background: rgba(239, 68, 68, 0.18);
+    color: #ef4444;
+  }
+  .hg-rt-chip.is-other {
+    background: rgba(148, 163, 184, 0.18);
+    color: #cbd5e1;
+  }
+  @media (max-width: 600px) {
+    .hg-rt-stats {
+      text-align: left;
+    }
+  }
+</style>
 
-    <!-- KHUNG DỰ ĐOÁN TỰ ĐỘNG REALTIME (/api/predict MỖI 2 GIÂY) -->
-    <script>
-    (function () {
-        const host = document.querySelector('.container-custom') || document.body;
-        if (!document.body || document.getElementById('hygangz-realtime-predictor')) return;
+<section id="hygangz-realtime-predictor">
+  <div class="hg-rt-header">
+    <strong class="hg-rt-brand">⚡ HYGANGZ <span>AUTO PREDICTOR</span></strong>
+    <span id="hg-rt-status">Đang tự động cập nhật mỗi 2s</span>
+  </div>
 
-        const section = document.createElement('section');
-        section.id = 'hygangz-realtime-predictor';
-        section.style.cssText = 'margin-bottom:22px;padding:18px 22px;border-radius:16px;border:1px solid rgba(96,165,250,.35);background:linear-gradient(135deg,rgba(20,32,54,.96),rgba(10,16,28,.98));color:#f1f5f9;box-shadow:0 12px 28px rgba(0,0,0,.28);';
-        section.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-                <strong style="font-size:15px;letter-spacing:.6px;">⚡ HYGANGZ <span style="color:#38bdf8;">AUTO PREDICTOR</span></strong>
-                <span id="hg-rt-status" style="font-size:12px;color:#94a3b8;">Đang tự động cập nhật mỗi 2s</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:16px;flex-wrap:wrap;">
-                <div>
-                    <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:700;">Dự đoán phiên tiếp theo</div>
-                    <div id="hg-rt-pred" style="font-size:30px;font-weight:900;margin-top:2px;">CHỜ</div>
-                </div>
-                <div style="text-align:right;">
-                    <div id="hg-rt-conf" style="font-size:20px;font-weight:800;color:#38bdf8;">--%</div>
-                    <div id="hg-rt-pat" style="font-size:13px;color:#cbd5e1;">Đang phân tích...</div>
-                </div>
-            </div>
-            <div id="hg-rt-session" style="margin-top:10px;font-size:12px;color:#94a3b8;">Phiên gần nhất: --</div>
-            <div id="hg-rt-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;"></div>
-        `;
-        host.prepend(section);
+  <div class="hg-rt-main">
+    <div>
+      <div class="hg-rt-label">
+        Dự đoán phiên tiếp theo <span id="hg-rt-next-session" class="hg-rt-next-session">(#--)</span>
+      </div>
+      <div id="hg-rt-pred">CHỜ</div>
+    </div>
+    <div class="hg-rt-stats">
+      <div id="hg-rt-conf">--%</div>
+      <div id="hg-rt-pat">Đang phân tích...</div>
+    </div>
+  </div>
 
-        async function pollRealtimePredict() {
-            try {
-                const res = await fetch('/api/predict', { cache: 'no-store' });
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const d = await res.json();
+  <div id="hg-rt-session">Phiên gần nhất: --</div>
+  <div id="hg-rt-chips"></div>
+</section>
 
-                const predEl = document.getElementById('hg-rt-pred');
-                const p = d.prediction || 'CHỜ';
-                predEl.textContent = p;
-                predEl.style.color = p === 'TÀI' ? '#22c55e' : p === 'XỈU' ? '#ef4444' : '#f1f5f9';
+<script>
+  (function () {
+    const API_HISTORY_URL = "https://exceptions-configurations-cycle-directory.trycloudflare.com/api/tx/history";
+    const API_LATEST_URL = "https://exceptions-configurations-cycle-directory.trycloudflare.com/api/tx";
 
-                document.getElementById('hg-rt-conf').textContent = (d.confidence ?? 50) + '%';
-                document.getElementById('hg-rt-pat').textContent = d.pattern || '--';
+    const host = document.querySelector(".container-custom");
+    const section = document.getElementById("hygangz-realtime-predictor");
+    if (host && section && section.parentElement !== host) {
+      host.prepend(section);
+    }
 
-                const latest = d.latestRecord;
-                document.getElementById('hg-rt-session').textContent = latest
-                    ? `Phiên gần nhất: #${latest.phien} (${latest.ket_qua}, tổng ${latest.tong})`
-                    : `Phiên gần nhất: ${d.lastSession ? '#' + d.lastSession : '--'}`;
+    function normalizeKq(kq) {
+      const s = String(kq || "").trim().toLowerCase();
+      if (s.includes("tài") || s === "tai" || s === "t") return "TÀI";
+      if (s.includes("xỉu") || s === "xiu" || s === "x") return "XỈU";
+      return String(kq || "");
+    }
 
-                document.getElementById('hg-rt-chips').innerHTML = (d.history || []).slice(-15).map(c =>
-                    `<span style="padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700;background:${c==='T'?'rgba(34,197,94,0.18)':'rgba(239,68,68,0.18)'};color:${c==='T'?'#22c55e':'#ef4444'};">${c}</span>`
-                ).join('');
+    function getNextSessionLabel(latestPhien) {
+      if (latestPhien == null || String(latestPhien).trim() === "") return "(#--)";
+      const raw = String(latestPhien).trim();
+      if (/^\d+$/.test(raw)) {
+        try {
+          return `(#${(BigInt(raw) + 1n).toString()})`;
+        } catch (_) {
+          return `(#${Number(raw) + 1})`;
+        }
+      }
+      const match = raw.match(/^(.*?)(\d+)$/);
+      if (match) {
+        const prefix = match[1];
+        const numStr = match[2];
+        const nextNum = (BigInt(numStr) + 1n).toString().padStart(numStr.length, "0");
+        return `(#${prefix}${nextNum})`;
+      }
+      return `(#${raw} + 1)`;
+    }
 
-                document.getElementById('hg-rt-status').textContent = d.error ? 'Lỗi API nguồn' : 'Đang tự động cập nhật mỗi 2s';
-            } catch (_) {
-                const st = document.getElementById('hg-rt-status');
-                if (st) st.textContent = 'Đang kết nối lại...';
-            }
+    function analyzeRecords(records) {
+      const ordered = records
+        .filter((r) => r && r.phien != null)
+        .slice()
+        .sort((a, b) => Number(a.phien) - Number(b.phien));
+
+      const labels = ordered.map((r) => normalizeKq(r.ket_qua));
+      const chips = labels.map((l) => (l === "TÀI" ? "T" : l === "XỈU" ? "X" : "?"));
+
+      if (!labels.length) {
+        return { prediction: "CHỜ", confidence: 50, pattern: "Chưa có dữ liệu", chips: [] };
+      }
+
+      const taiCount = labels.filter((x) => x === "TÀI").length;
+      const xiuCount = labels.filter((x) => x === "XỈU").length;
+      const total = taiCount + xiuCount || 1;
+
+      const last = labels[labels.length - 1];
+      let streak = 1;
+      for (let i = labels.length - 2; i >= 0; i--) {
+        if (labels[i] === last) streak++;
+        else break;
+      }
+
+      let prediction = last === "TÀI" ? "XỈU" : "TÀI";
+      let pattern = `Cầu đảo (${last} → ${prediction})`;
+      let confidence = 55;
+
+      if (streak >= 3) {
+        prediction = last;
+        pattern = `Cầu bệt ${last} (${streak} phiên)`;
+        confidence = Math.min(82, 58 + streak * 5);
+      } else if (
+        labels.length >= 3 &&
+        labels[labels.length - 1] !== labels[labels.length - 2] &&
+        labels[labels.length - 2] !== labels[labels.length - 3]
+      ) {
+        prediction = labels[labels.length - 1] === "TÀI" ? "XỈU" : "TÀI";
+        pattern = "Cầu 1-1";
+        confidence = 62;
+      } else {
+        const taiRatio = Math.round((taiCount / total) * 100);
+        pattern = `Tỷ lệ Tài ${taiRatio}% / Xỉu ${100 - taiRatio}%`;
+        confidence = Math.max(52, Math.min(75, Math.abs(taiRatio - 50) + 52));
+      }
+
+      return { prediction, confidence, pattern, chips };
+    }
+
+    async function pollRealtimePredict() {
+      try {
+        const [resHist, resLatest] = await Promise.all([
+          fetch(API_HISTORY_URL + "?ts=" + Date.now(), { cache: "no-store" }),
+          fetch(API_LATEST_URL + "?ts=" + Date.now(), { cache: "no-store" })
+        ]);
+
+        if (!resHist.ok && !resLatest.ok) {
+          throw new Error("HTTP " + resHist.status + " / " + resLatest.status);
         }
 
-        setInterval(pollRealtimePredict, 2000);
-        pollRealtimePredict();
-    })();
-    </script>
+        const histJson = resHist.ok ? await resHist.json() : {};
+        const latestJson = resLatest.ok ? await resLatest.json() : null;
+
+        const list = Array.isArray(histJson.history) ? histJson.history.slice() : [];
+        if (latestJson && latestJson.phien != null) {
+          const idx = list.findIndex((item) => String(item.phien) === String(latestJson.phien));
+          if (idx >= 0) list[idx] = latestJson;
+          else list.push(latestJson);
+        }
+
+        const latestRecord =
+          latestJson ||
+          list.slice().sort((a, b) => Number(b.phien) - Number(a.phien))[0] ||
+          null;
+        const analysis = analyzeRecords(list);
+
+        const nextSessionEl = document.getElementById("hg-rt-next-session");
+        if (nextSessionEl) {
+          nextSessionEl.textContent = getNextSessionLabel(latestRecord ? latestRecord.phien : null);
+        }
+
+        const predEl = document.getElementById("hg-rt-pred");
+        const p = analysis.prediction || "CHỜ";
+        if (predEl) {
+          predEl.textContent = p;
+          predEl.style.color = p === "TÀI" ? "#22c55e" : p === "XỈU" ? "#ef4444" : "#f1f5f9";
+        }
+
+        const confEl = document.getElementById("hg-rt-conf");
+        const patEl = document.getElementById("hg-rt-pat");
+        if (confEl) confEl.textContent = analysis.confidence + "%";
+        if (patEl) patEl.textContent = analysis.pattern;
+
+        const latestKq = latestRecord ? normalizeKq(latestRecord.ket_qua) : "";
+        const diceInfo =
+          latestRecord && latestRecord.xuc_xac_1 != null
+            ? ` [${latestRecord.xuc_xac_1}-${latestRecord.xuc_xac_2}-${latestRecord.xuc_xac_3}]`
+            : "";
+
+        const sessionEl = document.getElementById("hg-rt-session");
+        if (sessionEl) {
+          sessionEl.textContent = latestRecord
+            ? `Phiên gần nhất: #${latestRecord.phien} (${latestKq}, tổng ${latestRecord.tong}${diceInfo}) · ${latestRecord.thoi_gian || ""}`
+            : "Phiên gần nhất: --";
+        }
+
+        const chipsEl = document.getElementById("hg-rt-chips");
+        if (chipsEl) {
+          chipsEl.innerHTML = analysis.chips
+            .slice(-15)
+            .map((c) => {
+              const cls = c === "T" ? "is-tai" : c === "X" ? "is-xiu" : "is-other";
+              return `<span class="hg-rt-chip ${cls}">${c}</span>`;
+            })
+            .join("");
+        }
+
+        const statusEl = document.getElementById("hg-rt-status");
+        if (statusEl) statusEl.textContent = "Đang tự động cập nhật mỗi 2s";
+      } catch (_) {
+        const st = document.getElementById("hg-rt-status");
+        if (st) st.textContent = "Đang kết nối lại API...";
+      }
+    }
+
+    setInterval(pollRealtimePredict, 2000);
+    pollRealtimePredict();
+  })();
+</script>
+
 </body>
 </html>
