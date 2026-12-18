@@ -75,9 +75,31 @@ module.exports = async (req, res) => {
         }
         console.info('[admin-keys] Firebase database:', a.options.databaseURL || '(missing databaseURL)', 'keysPath:', db.ref('keys').toString());
         const snap = await db.ref('keys').get(), keys=[];
-        snap.forEach(c=>{ keys.push({code:c.key,...(c.val()||{})}); });
+        snap.forEach(c=>{
+          const raw=c.val()||{};
+          const rawUsers=raw.users&&typeof raw.users==='object'&&!Array.isArray(raw.users)?raw.users:{};
+          // The per-UID users map is the source of truth. Repair a stale/missing
+          // denormalized usedCount so the Admin table reflects actual redemptions.
+          const actualUsers=Object.fromEntries(Object.entries(rawUsers).map(([usedUid,record])=>{
+            const item=record&&typeof record==='object'?record:{};
+            return [usedUid,{...item,uid:usedUid,username:String(item.username||item.displayName||usedUid)}];
+          }));
+          const actualCount=Object.keys(actualUsers).length;
+          const storedCount=Number.isSafeInteger(Number(raw.usedCount))?Math.max(0,Number(raw.usedCount)):0;
+          const usedCount=Math.max(actualCount,storedCount);
+          const maxUsers=Math.max(1,Math.min(1000,Number(raw.maxUsers)||1));
+          keys.push({
+            code:c.key,
+            ...raw,
+            users:actualUsers,
+            usedCount,
+            maxUsers,
+            used:usedCount>=maxUsers,
+            usedByName:Object.values(actualUsers).map(item=>item.username).join(', ')||raw.usedByName||''
+          });
+        });
         keys.sort((x,y)=>Number(y.createdAt||0)-Number(x.createdAt||0));
-        console.info('[admin-keys] Read keys:', keys.length, keys.slice(0,10).map(k=>k.code).join(','));
+        console.info('[admin-keys] Read keys:', keys.length, keys.slice(0,10).map(k=>k.code+':'+k.usedCount+'/'+k.maxUsers).join(','));
         return res.status(200).json({ok:true,keys});
       }
       if (action !== 'center') fail(400, 'Yêu cầu không hợp lệ.');
