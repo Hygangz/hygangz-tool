@@ -1777,6 +1777,9 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
 
         let currentUser = null;
         let authReady = false;
+        // Prevent the automatic Firebase auth callback from creating a Gmail-based
+        // profile while the registration handler is saving the customer's chosen username.
+        let registrationInProgress = false;
 
         let generatedCodes = [];
         let licenseRef = null;
@@ -2863,6 +2866,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             if(username.length<3){showToast('Tên đăng nhập phải có ít nhất 3 ký tự.','warning');return;}
             if(password.length<6){showToast('Mật khẩu phải có ít nhất 6 ký tự.','warning');return;}
             let credential=null;
+            registrationInProgress = true;
             try{
                 credential=await firebaseAuth.createUserWithEmailAndPassword(email,password);
                 await credential.user.updateProfile({displayName:username});
@@ -2886,6 +2890,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 if(error.code==='auth/email-already-in-use')showToast('Gmail này đã được đăng ký. Vui lòng đăng nhập hoặc dùng Gmail khác.','error');
                 else if(/đã có người sử dụng|đã được sử dụng/i.test(msg))showToast(msg,'error');
                 else showToast(firebaseAuthErrorMessage(error),'error');
+            } finally {
+                registrationInProgress = false;
             }
         }
 
@@ -3711,23 +3717,25 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     sendPresenceHeartbeat(fbUser);
                     presenceHeartbeatTimer = setInterval(() => sendPresenceHeartbeat(firebaseAuth.currentUser), 30000);
                     startCustomerAccountStatusMonitor();
-                    if (!cached.uid) {
+                    if (!cached.uid && !registrationInProgress) {
                         const list = JSON.parse(localStorage.getItem('toolnet_users')) || [];
                         list.push({ uid: fbUser.uid, username: currentUser.username, email: currentUser.email, isAdmin: false, isActivated: false });
                         localStorage.setItem('toolnet_users', JSON.stringify(list));
                     }
-                    // Always restore the canonical username from Firebase customerProfiles.
-                    // Auth displayName may be empty/stale after username-based custom-token login.
-                    try {
-                        const savedProfile = await syncCustomerProfile(fbUser, currentUser.username, 'login');
-                        if (savedProfile && savedProfile.username) currentUser.username = savedProfile.username;
-                        currentUser.email = fbUser.email || '';
-                        const latestUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
-                        const localIndex = latestUsers.findIndex(u => u.uid === fbUser.uid);
-                        const localRecord = { ...(localIndex >= 0 ? latestUsers[localIndex] : {}), uid: fbUser.uid, username: currentUser.username, email: currentUser.email, isAdmin: false };
-                        if (localIndex >= 0) latestUsers[localIndex] = localRecord; else latestUsers.push(localRecord);
-                        localStorage.setItem('toolnet_users', JSON.stringify(latestUsers));
-                    } catch (e) { console.warn('Profile sync:', e); }
+                    // During sign-up, handleRegister owns profile creation and writes the
+                    // exact username entered by the customer. Do not race it with a login sync.
+                    if (!registrationInProgress) {
+                        try {
+                            const savedProfile = await syncCustomerProfile(fbUser, currentUser.username, 'login');
+                            if (savedProfile && savedProfile.username) currentUser.username = savedProfile.username;
+                            currentUser.email = fbUser.email || '';
+                            const latestUsers = JSON.parse(localStorage.getItem('toolnet_users')) || [];
+                            const localIndex = latestUsers.findIndex(u => u.uid === fbUser.uid);
+                            const localRecord = { ...(localIndex >= 0 ? latestUsers[localIndex] : {}), uid: fbUser.uid, username: currentUser.username, email: currentUser.email, isAdmin: false };
+                            if (localIndex >= 0) latestUsers[localIndex] = localRecord; else latestUsers.push(localRecord);
+                            localStorage.setItem('toolnet_users', JSON.stringify(latestUsers));
+                        } catch (e) { console.warn('Profile sync:', e); }
+                    }
                 }
                 document.getElementById('auth-modal').classList.remove('active');
             } else {
