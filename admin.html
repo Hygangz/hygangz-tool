@@ -1,0 +1,53 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin - Cau hinh API BCR</title>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; background: #0b0f17; color: #e6edf7; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+    .box { width: min(520px, 92vw); background: #121826; border: 1px solid #263249; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    input, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #263249; background: #182032; color: #e6edf7; font-size: 14px; }
+    button { background: #0284c7; border-color: #0284c7; font-weight: 700; cursor: pointer; }
+    .msg { font-size: 13px; color: #86efac; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2 style="margin:0;">Quan tri API BCR</h2>
+    <input id="pass" type="password" placeholder="Mat khau admin" />
+    <button id="loginBtn" type="button">Dang nhap</button>
+    <hr style="border:0;border-top:1px solid #263249;width:100%;" />
+    <input id="upstreamUrl" type="text" placeholder="URL API nguon" />
+    <input id="upstreamToken" type="password" placeholder="Token/Bearer API nguon" />
+    <label><input id="enabled" type="checkbox" checked /> Bat cap du lieu cho khach</label>
+    <button id="saveBtn" type="button">Luu cau hinh</button>
+    <div id="msg" class="msg"></div>
+  </div>
+  <script>
+    const msg = document.getElementById("msg");
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const r = await fetch("/admin/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: document.getElementById("pass").value })
+      });
+      if (!r.ok) { msg.style.color = "#fca5a5"; msg.textContent = "Sai mat khau"; return; }
+      msg.style.color = "#86efac"; msg.textContent = "Da dang nhap";
+      const cfg = await (await fetch("/admin/config")).json();
+      document.getElementById("upstreamUrl").value = cfg.upstreamUrl || "";
+      document.getElementById("enabled").checked = cfg.enabled !== false;
+    });
+    document.getElementById("saveBtn").addEventListener("click", async () => {
+      const r = await fetch("/admin/config", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          upstreamUrl: document.getElementById("upstreamUrl").value.trim(),
+          upstreamToken: document.getElementById("upstreamToken").value.trim(),
+          enabled: document.getElementById("enabled").checked
+        })
+      });
+      msg.style.color = r.ok ? "#86efac" : "#fca5a5";
+      msg.textContent = r.ok ? "Da luu cau hinh API" : "Chua dang nhap admin";
+    });
+  </script>
+</body>
+</html>
