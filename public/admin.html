@@ -1,14 +1,20 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Admin - Cau hinh API BCR</title>
   <style>
-    body { font-family: Inter, system-ui, sans-serif; background: #0b0f17; color: #e6edf7; display: grid; place-items: center; min-height: 100vh; margin: 0; }
-    .box { width: min(520px, 92vw); background: #121826; border: 1px solid #263249; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    body { font-family: Inter, system-ui, sans-serif; background: #0b0f17; color: #e6edf7; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 16px; }
+    .box { width: min(540px, 94vw); background: #121826; border: 1px solid #263249; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
     input, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #263249; background: #182032; color: #e6edf7; font-size: 14px; }
     button { background: #0284c7; border-color: #0284c7; font-weight: 700; cursor: pointer; }
-    .msg { font-size: 13px; color: #86efac; min-height: 18px; }
+    button.secondary { background: #1e293b; border-color: #334155; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row > button { flex: 1; min-width: 130px; }
+    label { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+    .hint { font-size: 12px; color: #94a3b8; }
+    .msg { font-size: 13px; color: #86efac; min-height: 18px; white-space: pre-wrap; }
   </style>
 </head>
 <body>
@@ -17,37 +23,119 @@
     <input id="pass" type="password" placeholder="Mat khau admin" />
     <button id="loginBtn" type="button">Dang nhap</button>
     <hr style="border:0;border-top:1px solid #263249;width:100%;" />
-    <input id="upstreamUrl" type="text" placeholder="URL API nguon" />
+
+    <input id="upstreamUrl" type="text" placeholder="URL API nguon chinh (Primary)" />
+    <input id="fallbackUrl" type="text" placeholder="URL API du phong (Fallback, tuy chon)" />
     <input id="upstreamToken" type="password" placeholder="Token/Bearer API nguon" />
+    <input id="timeoutMs" type="number" min="1500" max="15000" step="100" value="5000" placeholder="Timeout (ms, 1500-15000)" />
+    <div id="tokenHint" class="hint">Chua tai trang thai token.</div>
+
     <label><input id="enabled" type="checkbox" checked /> Bat cap du lieu cho khach</label>
+
+    <div class="row">
+      <button id="testPrimaryBtn" class="secondary" type="button">Test Primary</button>
+      <button id="testFallbackBtn" class="secondary" type="button">Test Fallback</button>
+    </div>
     <button id="saveBtn" type="button">Luu cau hinh</button>
     <div id="msg" class="msg"></div>
   </div>
+
   <script>
     const msg = document.getElementById("msg");
+    const tokenHint = document.getElementById("tokenHint");
+
+    function setMsg(text, ok = true) {
+      msg.style.color = ok ? "#86efac" : "#fca5a5";
+      msg.textContent = text;
+    }
+
+    async function loadConfig() {
+      const r = await fetch("/admin/config", { credentials: "include" });
+      if (!r.ok) return false;
+      const cfg = await r.json();
+      document.getElementById("upstreamUrl").value = cfg.upstreamUrl || "";
+      document.getElementById("fallbackUrl").value = cfg.fallbackUrl || "";
+      document.getElementById("timeoutMs").value = cfg.timeoutMs || 5000;
+      document.getElementById("enabled").checked = cfg.enabled !== false;
+      document.getElementById("upstreamToken").value = "";
+      tokenHint.textContent = cfg.hasToken
+        ? "Da co token tren server (de trong neu giu nguyen)."
+        : "Chua co token tren server.";
+      return true;
+    }
+
     document.getElementById("loginBtn").addEventListener("click", async () => {
       const r = await fetch("/admin/login", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ password: document.getElementById("pass").value })
       });
-      if (!r.ok) { msg.style.color = "#fca5a5"; msg.textContent = "Sai mat khau"; return; }
-      msg.style.color = "#86efac"; msg.textContent = "Da dang nhap";
-      const cfg = await (await fetch("/admin/config")).json();
-      document.getElementById("upstreamUrl").value = cfg.upstreamUrl || "";
-      document.getElementById("enabled").checked = cfg.enabled !== false;
+      if (!r.ok) {
+        setMsg("Sai mat khau", false);
+        return;
+      }
+      document.getElementById("pass").value = "";
+      const loaded = await loadConfig();
+      setMsg(loaded ? "Da dang nhap va tai cau hinh" : "Da dang nhap", true);
     });
-    document.getElementById("saveBtn").addEventListener("click", async () => {
-      const r = await fetch("/admin/config", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          upstreamUrl: document.getElementById("upstreamUrl").value.trim(),
-          upstreamToken: document.getElementById("upstreamToken").value.trim(),
-          enabled: document.getElementById("enabled").checked
-        })
+
+    async function testEndpoint(url, label) {
+      const target = (url || "").trim();
+      if (!target) {
+        setMsg(`Chua nhap URL cho ${label}`, false);
+        return;
+      }
+      setMsg(`Dang test ${label}...`, true);
+      const token = document.getElementById("upstreamToken").value.trim();
+      const r = await fetch("/admin/config/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ url: target, token: token || undefined })
       });
-      msg.style.color = r.ok ? "#86efac" : "#fca5a5";
-      msg.textContent = r.ok ? "Da luu cau hinh API" : "Chua dang nhap admin";
+      const data = await r.json().catch(() => ({}));
+      if (r.ok && data.ok) {
+        setMsg(`${label} OK (HTTP ${data.status}, ${data.latencyMs}ms)`, true);
+      } else {
+        setMsg(`${label} FAIL (HTTP ${data.status || "ERR"}, ${data.latencyMs || 0}ms): ${data.error || ""}`, false);
+      }
+    }
+
+    document.getElementById("testPrimaryBtn").addEventListener("click", () => {
+      testEndpoint(document.getElementById("upstreamUrl").value, "Primary");
     });
+
+    document.getElementById("testFallbackBtn").addEventListener("click", () => {
+      testEndpoint(document.getElementById("fallbackUrl").value, "Fallback");
+    });
+
+    document.getElementById("saveBtn").addEventListener("click", async () => {
+      const payload = {
+        upstreamUrl: document.getElementById("upstreamUrl").value.trim(),
+        fallbackUrl: document.getElementById("fallbackUrl").value.trim(),
+        timeoutMs: Number(document.getElementById("timeoutMs").value) || 5000,
+        enabled: document.getElementById("enabled").checked
+      };
+      const token = document.getElementById("upstreamToken").value.trim();
+      if (token) payload.upstreamToken = token;
+
+      const r = await fetch("/admin/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(payload)
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setMsg(data.error || "Chua dang nhap admin", false);
+        return;
+      }
+      await loadConfig();
+      setMsg("Da luu cau hinh API", true);
+    });
+
+    loadConfig();
   </script>
 </body>
 </html>
