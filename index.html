@@ -4416,18 +4416,20 @@ window.addEventListener("beforeunload", function () {
   const STORAGE_KEY = "hg_tool_enabled_for_customers";
   let toolEnabledForCustomers = true;
 
-  function isCurrentUserAdmin() {
-    const user = window.currentUser || {};
-    const authUser = window.firebaseAuth?.currentUser || {};
-    const uid = authUser.uid || user.uid || "";
-    const username = String(user.username || authUser.displayName || "").trim().toUpperCase();
-    const role = String(user.role || "").trim().toLowerCase();
+ function isCurrentUserAdmin() {
+  const user = window.currentUser || {};
+  const authUser = window.firebaseAuth?.currentUser || {};
+  const uid = authUser.uid || user.uid || "";
+  const username = String(user.username || authUser.displayName || "").trim().toUpperCase();
+  const role = String(user.role || "").trim().toLowerCase();
+  const headerText = (document.body.innerText || "").toUpperCase();
 
-    if (user.isAdmin === true || role === "admin") return true;
-    if (username === "HYGANGZ") return true;
-    if (window.ADMIN_UID && uid && uid === window.ADMIN_UID) return true;
-    return false;
-  }
+  if (user.isAdmin === true || role === "admin") return true;
+  if (username === "HYGANGZ") return true;
+  if (window.ADMIN_UID && uid && uid === window.ADMIN_UID) return true;
+  if (headerText.includes("HYGANGZ (ADMIN)")) return true;
+  return false;
+}
 
   function applyToolVisibility() {
     const isAdmin = isCurrentUserAdmin();
@@ -4458,24 +4460,16 @@ window.addEventListener("beforeunload", function () {
     }
   }
 
-  async function loadToolVisibility() {
-    try {
-      const res = await fetch("/api/customer-center?action=tool-visibility", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        if (typeof data.enabled === "boolean") {
-          toolEnabledForCustomers = data.enabled;
-          localStorage.setItem(STORAGE_KEY, String(data.enabled));
-          applyToolVisibility();
-          return;
-        }
-      }
-    } catch (_) {}
-
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved !== null) toolEnabledForCustomers = saved !== "false";
+ async function loadToolVisibility() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved !== null) {
+    toolEnabledForCustomers = saved !== "false";
     applyToolVisibility();
+    return;
   }
+  toolEnabledForCustomers = true;
+  applyToolVisibility();
+}
 
   window.setToolVisibilityForCustomers = async function (enabled) {
     if (!isCurrentUserAdmin()) {
