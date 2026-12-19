@@ -9,6 +9,8 @@ const ROOT = __dirname;
 const API_ROOT = path.join(ROOT, 'api');
 const DATA_DIR = path.join(ROOT, 'data');
 const BCR_CFG_FILE = path.join(DATA_DIR, 'bcr-config.json');
+const DEFAULT_BCR_PRIMARY_URL = 'https://prohibited-chain-ghz-florists.trycloudflare.com/api/bcr';
+const bcrPrimaryTestState = { ok: null, status: null, latencyMs: null, testedAt: null, error: 'Chưa kiểm tra' };
 const PORT = Number(process.env.PORT || 10000);
 const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -44,7 +46,7 @@ function loadBcrConfig() {
   } catch {}
   return {
     enabled: saved.enabled !== false,
-    upstreamUrl: saved.upstreamUrl || process.env.UPSTREAM_BCR_URL || '',
+    upstreamUrl: saved.upstreamUrl || process.env.UPSTREAM_BCR_URL || DEFAULT_BCR_PRIMARY_URL,
     fallbackUrl: saved.fallbackUrl || process.env.FALLBACK_BCR_URL || '',
     upstreamToken: saved.upstreamToken || process.env.UPSTREAM_BCR_TOKEN || '',
     timeoutMs: Math.min(15000, Math.max(1500, Number(saved.timeoutMs) || 5000))
@@ -237,6 +239,21 @@ function parseBody(req) {
 }
 
 let bcrLastGood = { data: [], updatedAt: null, source: null };
+
+async function testBcrPrimary() {
+  const cfg = loadBcrConfig();
+  if (!cfg.upstreamUrl) {
+    Object.assign(bcrPrimaryTestState, { ok: false, status: null, latencyMs: 0, testedAt: Date.now(), error: 'Chưa cấu hình Primary' });
+    return;
+  }
+  const started = Date.now();
+  try {
+    await fetchBcrOnce(cfg.upstreamUrl, cfg.upstreamToken, cfg.timeoutMs);
+    Object.assign(bcrPrimaryTestState, { ok: true, status: 200, latencyMs: Date.now() - started, testedAt: Date.now(), error: null });
+  } catch (err) {
+    Object.assign(bcrPrimaryTestState, { ok: false, status: 502, latencyMs: Date.now() - started, testedAt: Date.now(), error: err.message || 'Lỗi kết nối Primary' });
+  }
+}
 
 async function fetchBcrOnce(url, token, timeoutMs) {
   const controller = new AbortController();
@@ -458,7 +475,8 @@ const server = http.createServer(async (req, res) => {
       upstreamUrl: cfg.upstreamUrl,
       fallbackUrl: cfg.fallbackUrl,
       timeoutMs: cfg.timeoutMs,
-      hasToken: Boolean(cfg.upstreamToken)
+      hasToken: Boolean(cfg.upstreamToken),
+      primaryTest: bcrPrimaryTestState
     });
   }
 
@@ -545,6 +563,9 @@ const server = http.createServer(async (req, res) => {
 
 pollPredictApi();
 setInterval(pollPredictApi, 2500);
+// Tự động kiểm tra API BCR Primary khi khởi động và lặp lại mỗi 60 phút.
+testBcrPrimary();
+setInterval(testBcrPrimary, 60 * 60 * 1000);
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('HYGANGZ TOOL listening on port ' + PORT);
