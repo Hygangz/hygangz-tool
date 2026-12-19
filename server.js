@@ -35,7 +35,8 @@ const predictState = {
   error: null
 };
 
-function loadBcrConfig() {
+
+  function loadBcrConfig() {
   let saved = {};
   try {
     if (fs.existsSync(BCR_CFG_FILE)) {
@@ -44,9 +45,12 @@ function loadBcrConfig() {
   } catch {}
   return {
     enabled: saved.enabled !== false,
-    upstreamUrl: process.env.UPSTREAM_BCR_URL || saved.upstreamUrl || '',
-    upstreamToken: process.env.UPSTREAM_BCR_TOKEN || saved.upstreamToken || ''
+    upstreamUrl: saved.upstreamUrl || process.env.UPSTREAM_BCR_URL || '',
+    fallbackUrl: saved.fallbackUrl || process.env.FALLBACK_BCR_URL || '',
+    upstreamToken: saved.upstreamToken || process.env.UPSTREAM_BCR_TOKEN || '',
+    timeoutMs: Math.min(15000, Math.max(1500, Number(saved.timeoutMs) || 5000))
   };
+}
 }
 
 function saveBcrConfig(next) {
@@ -234,6 +238,21 @@ function parseBody(req) {
   });
 }
 
+let bcrLastGood = { data: [], updatedAt: null, source: null };
+
+async function fetchBcrOnce(url, token, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const headers = { Accept: 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const r = await fetch(url, { headers, signal: controller.signal, cache: 'no-store' });
+    if (!r.ok) throw new Error(`Upstream HTTP ${r.status}`);
+    const json = await r.json();
+    return Array.isArray(json) ? { data: json } : json;
+  } finally {
+    clearTimeout(timer);
+  }
 async function handleApi(req, res, pathname, searchParams) {
   if (pathname === '/api/predict') {
     return sendJson(res, 200, predictState);
@@ -241,23 +260,39 @@ async function handleApi(req, res, pathname, searchParams) {
 
   if (pathname === '/api/bcr' && req.method === 'GET') {
     const cfg = loadBcrConfig();
-    if (!cfg.enabled) return sendJson(res, 503, { error: 'Tạm dừng cấp dữ liệu BCR', data: [] });
-    if (!cfg.upstreamUrl) return sendJson(res, 503, { error: 'Chưa cấu hình API nguồn BCR', data: [] });
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-    try {
-      const headers = { Accept: 'application/json' };
-      if (cfg.upstreamToken) headers.Authorization = `Bearer ${cfg.upstreamToken}`;
-      const r = await fetch(cfg.upstreamUrl, { headers, signal: controller.signal, cache: 'no-store' });
-      if (!r.ok) return sendJson(res, 502, { error: `Upstream HTTP ${r.status}`, data: [] });
-      const data = await r.json();
-      return sendJson(res, 200, Array.isArray(data) ? { data } : data);
-    } catch (err) {
-      return sendJson(res, 502, { error: err.message || 'Lỗi kết nối nguồn BCR', data: [] });
-    } finally {
-      clearTimeout(timer);
+    if (!cfg.enabled) {
+      return sendJson(res, 503, { error: 'Tạm dừng cấp dữ liệu BCR', data: bcrLastGood.data, stale: true });
     }
+    const targets = [cfg.upstreamUrl, cfg.fallbackUrl].filter(Boolean);
+    if (!targets.length) {
+      return sendJson(res, 503, { error: 'Chưa cấu hình API nguồn BCR', data: [], stale: true });
+    }
+
+    let lastError = 'Lỗi kết nối nguồn BCR';
+    for (const url of targets) {
+      try {
+        const payload = await fetchBcrOnce(url, cfg.upstreamToken, cfg.timeoutMs);
+        bcrLastGood = {
+          data: Array.isArray(payload?.data) ? payload.data : payload,
+          updatedAt: Date.now(),
+          source: url
+        };
+        return sendJson(res, 200, { ...payload, stale: false, updatedAt: bcrLastGood.updatedAt });
+      } catch (err) {
+        lastError = err.message || lastError;
+      }
+    }
+
+    if (bcrLastGood.updatedAt) {
+      return sendJson(res, 200, {
+        data: bcrLastGood.data,
+        stale: true,
+        warning: lastError,
+        updatedAt: bcrLastGood.updatedAt
+      });
+    }
+    return sendJson(res, 502, { error: lastError, data: [], stale: true });
+  }
   }
 
   if (pathname === '/api/admin/realtime-stream' && req.method === 'GET') {
@@ -422,6 +457,8 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, {
       enabled: cfg.enabled,
       upstreamUrl: cfg.upstreamUrl,
+      fallbackUrl: cfg.fallbackUrl,
+      timeoutMs: cfg.timeoutMs,
       hasToken: Boolean(cfg.upstreamToken)
     });
   }
@@ -434,10 +471,12 @@ const server = http.createServer(async (req, res) => {
       const next = {
         enabled: body?.enabled !== false,
         upstreamUrl: typeof body?.upstreamUrl === 'string' ? body.upstreamUrl.trim() : current.upstreamUrl,
+        fallbackUrl: typeof body?.fallbackUrl === 'string' ? body.fallbackUrl.trim() : current.fallbackUrl,
         upstreamToken:
           typeof body?.upstreamToken === 'string' && body.upstreamToken.trim()
             ? body.upstreamToken.trim()
-            : current.upstreamToken
+            : current.upstreamToken,
+        timeoutMs: Math.min(15000, Math.max(1500, Number(body?.timeoutMs) || current.timeoutMs || 5000))
       };
       saveBcrConfig(next);
       return sendJson(res, 200, { ok: true });
@@ -445,7 +484,33 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 400, { error: err.message || 'Body không hợp lệ' });
     }
   }
-
+if (pathname === '/admin/config/test' && req.method === 'POST') {
+    if (!isBcrAdmin(req)) return sendJson(res, 401, { error: 'Unauthorized' });
+    try {
+      const body = await parseBody(req);
+      const cfg = loadBcrConfig();
+      const targetUrl = String(body?.url || cfg.upstreamUrl || '').trim();
+      if (!/^https?:\/\//i.test(targetUrl)) {
+        return sendJson(res, 400, { ok: false, error: 'URL không hợp lệ' });
+      }
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), cfg.timeoutMs);
+      const started = Date.now();
+      try {
+        const headers = { Accept: 'application/json' };
+        const token = String(body?.token || cfg.upstreamToken || '').trim();
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const r = await fetch(targetUrl, { headers, signal: controller.signal, cache: 'no-store' });
+        return sendJson(res, 200, { ok: r.ok, status: r.status, latencyMs: Date.now() - started });
+      } catch (err) {
+        return sendJson(res, 200, { ok: false, status: 502, latencyMs: Date.now() - started, error: err.message });
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message || 'Body không hợp lệ' });
+    }
+  }
   if (pathname === '/api' || pathname.startsWith('/api/')) {
     return handleApi(req, res, pathname, requestUrl.searchParams);
   }
