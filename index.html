@@ -1214,8 +1214,35 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             <button class="tab-btn" id="btn-tab-tool" onclick="switchTab(event, 'tab-tool')">🎯 TOOL GAME - HYGANGZ Analytics & Dự Đoán Tự Động</button>
             <button class="tab-btn active" id="btn-tab-profile" onclick="switchTab(event, 'tab-profile')">🔑 Kích Hoạt Key & Tài Khoản</button>
             <button class="tab-btn" id="btn-tab-pricing" onclick="switchTab(event, 'tab-pricing')">💎 Bảng Giá KEY</button>
+            <button class="tab-btn" id="btn-tab-music" onclick="switchTab(event, 'tab-music')">🎵 HYGANGZ MUSIC</button>
             <button class="tab-btn admin-tab" id="btn-tab-user-manager" onclick="switchTab(event, 'tab-user-manager')">👥 Quản Lý Tài Khoản (Admin)</button>
             <button class="tab-btn admin-tab" id="btn-tab-admin" onclick="switchTab(event, 'tab-admin')">⚙️ Cấu Hình Hệ Thống & Key</button>
+        </div>
+
+        <!-- TAB HYGANGZ MUSIC -->
+        <div id="tab-music" class="panel">
+            <div class="hg-music-header">
+                <div><div class="hg-music-kicker">HYGANGZ · ENTERTAINMENT</div><h2 class="panel-title" style="margin:5px 0 8px;border:0;padding:0;">🎵 HYGANGZ MUSIC</h2><p style="color:var(--text-muted);margin:0;">Nghe nhạc trong lúc sử dụng website. Dán link YouTube hoặc chọn tệp âm thanh từ thiết bị của bạn.</p></div>
+                <span class="hg-music-live">● MUSIC PLAYER</span>
+            </div>
+            <div class="hg-music-grid">
+                <section class="hg-music-card">
+                    <div class="hg-music-card-title"><span>▶️</span><div><h3>Phát từ YouTube</h3><p>Dán link video hoặc link youtu.be</p></div></div>
+                    <label class="hg-music-label" for="hg-music-youtube-url">Đường dẫn YouTube</label>
+                    <div class="hg-music-input-row"><input id="hg-music-youtube-url" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="url"><button type="button" class="btn-custom" onclick="hgMusicPlayYoutube()">PHÁT</button></div>
+                    <div id="hg-music-youtube-status" class="hg-music-status" aria-live="polite">Chưa chọn video.</div>
+                    <div id="hg-music-youtube-frame" class="hg-music-video"><div class="hg-music-empty">🎬 Video YouTube sẽ xuất hiện tại đây</div></div>
+                </section>
+                <section class="hg-music-card">
+                    <div class="hg-music-card-title"><span>🎧</span><div><h3>Phát file từ thiết bị</h3><p>MP3, WAV, M4A, OGG, AAC, FLAC, WebM</p></div></div>
+                    <label class="hg-music-upload" for="hg-music-file"><span style="font-size:1.8rem">☁️</span><strong>Chọn file nhạc</strong><small>Chọn tệp âm thanh từ máy tính hoặc điện thoại (tối đa 100 MB)</small></label>
+                    <input id="hg-music-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac,.webm" hidden onchange="hgMusicLoadFile(event)">
+                    <div id="hg-music-file-name" class="hg-music-status">Chưa chọn file.</div>
+                    <audio id="hg-music-audio" controls preload="metadata" class="hg-music-audio" hidden></audio>
+                    <div class="hg-music-actions"><button type="button" class="btn-custom" onclick="document.getElementById('hg-music-file').click()">📁 CHỌN NHẠC</button><button type="button" class="btn-custom btn-danger-custom" onclick="hgMusicStopFile()">DỪNG FILE</button></div>
+                </section>
+            </div>
+            <div class="hg-music-footnote">Lưu ý: file được phát trực tiếp trên trình duyệt của thiết bị hiện tại, không tải lên máy chủ và không tự chia sẻ cho tài khoản khác. YouTube cần Internet và có thể bị giới hạn nhúng theo cài đặt video.</div>
         </div>
 
         <!-- TAB BẢNG GIÁ KEY HYGANGZ -->
@@ -3475,6 +3502,12 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         function switchTab(evt, tabId) {
             const isAdminUser = currentUser && (currentUser.username.toLowerCase() === ADMIN_USER.toLowerCase() || currentUser.isAdmin === true);
 
+            if (tabId === 'tab-music' && !currentUser) {
+                showToast('Vui lòng đăng nhập để sử dụng HYGANGZ MUSIC.', 'warning');
+                openAuthModal('login');
+                return;
+            }
+
             if (tabId === 'tab-tool') {
                 if (!currentUser) {
                     showToast('Bạn phải Đăng ký / Đăng nhập tài khoản trước!', 'warning');
@@ -3970,6 +4003,33 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
       text-align: left;
     }
   }
+
+/* HYGANGZ MUSIC PLAYER */
+.hg-music-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.hg-music-kicker{font-size:.7rem;font-weight:850;letter-spacing:.16em;color:#93c5fd}
+.hg-music-live{padding:7px 11px;border:1px solid rgba(52,211,153,.3);border-radius:30px;background:rgba(16,185,129,.09);color:#86efac;font-size:.7rem;font-weight:850;white-space:nowrap}
+.hg-music-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.hg-music-card{min-width:0;padding:19px;border:1px solid rgba(96,165,250,.2);border-radius:15px;background:linear-gradient(145deg,rgba(20,34,55,.96),rgba(12,20,34,.96))}
+.hg-music-card-title{display:flex;align-items:center;gap:11px;margin-bottom:18px}
+.hg-music-card-title>span{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:rgba(59,130,246,.14);font-size:1.25rem}
+.hg-music-card-title h3{margin:0;color:#f1f5f9;font-size:1rem;font-weight:850}
+.hg-music-card-title p{margin:3px 0 0;color:#94a3b8;font-size:.78rem}
+.hg-music-label{display:block;margin-bottom:7px;color:#cbd5e1;font-size:.82rem;font-weight:700}
+.hg-music-input-row{display:flex;gap:8px}
+.hg-music-input-row input{flex:1;min-width:0;padding:11px 12px;border:1px solid #2b405a;border-radius:10px;background:#091321;color:#f8fafc;outline:none}
+.hg-music-input-row input:focus{border-color:#60a5fa}
+.hg-music-status{margin-top:10px;color:#9eabc3;font-size:.78rem;overflow-wrap:anywhere}
+.hg-music-video{display:grid;place-items:center;min-height:210px;margin-top:13px;overflow:hidden;border:1px solid rgba(148,163,184,.15);border-radius:12px;background:#050a12}
+.hg-music-video iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
+.hg-music-empty{padding:30px 12px;color:#64748b;text-align:center;font-size:.85rem}
+.hg-music-upload{display:flex;min-height:145px;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:18px;border:1px dashed rgba(96,165,250,.5);border-radius:12px;background:rgba(59,130,246,.06);cursor:pointer;text-align:center}
+.hg-music-upload:hover{border-color:#93c5fd;background:rgba(59,130,246,.12)}
+.hg-music-upload strong{color:#e2e8f0;font-size:.9rem}
+.hg-music-upload small{color:#94a3b8;font-size:.75rem}
+.hg-music-audio{width:100%;margin-top:15px}
+.hg-music-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.hg-music-footnote{margin-top:17px;padding:13px 15px;border:1px solid rgba(148,163,184,.14);border-radius:11px;background:rgba(148,163,184,.05);color:#94a3b8;font-size:.78rem;line-height:1.65}
+@media(max-width:760px){.hg-music-grid{grid-template-columns:1fr}.hg-music-card{padding:15px}.hg-music-input-row{flex-wrap:wrap}.hg-music-input-row input{flex-basis:100%}.hg-music-input-row button{width:100%}.hg-music-video{min-height:180px}}
 </style>
 
 <section id="hygangz-realtime-predictor">
@@ -4161,6 +4221,80 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
     setInterval(pollRealtimePredict, 2000);
     pollRealtimePredict();
   })();
+
+        // HYGANGZ MUSIC: YouTube embed + local audio playback (no server upload).
+        let hgMusicObjectUrl = null;
+        function hgMusicExtractYoutubeId(rawUrl) {
+            try {
+                const url = new URL(String(rawUrl || '').trim());
+                const host = url.hostname.toLowerCase().replace(/^www\\./, '');
+                let id = '';
+                if (host === 'youtu.be') id = url.pathname.split('/').filter(Boolean)[0] || '';
+                else if (['youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com'].includes(host)) {
+                    if (url.pathname === '/watch') id = url.searchParams.get('v') || '';
+                    else if (/^\\/(embed|shorts|live)\\//.test(url.pathname)) id = url.pathname.split('/')[2] || '';
+                }
+                return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
+            } catch (_) { return ''; }
+        }
+        function hgMusicPlayYoutube() {
+            const input = document.getElementById('hg-music-youtube-url');
+            const frame = document.getElementById('hg-music-youtube-frame');
+            const status = document.getElementById('hg-music-youtube-status');
+            const videoId = hgMusicExtractYoutubeId(input && input.value);
+            if (!videoId) {
+                if (status) status.textContent = 'Link YouTube chưa hợp lệ. Hãy dán link video hoặc youtu.be.';
+                showToast('Không nhận diện được link YouTube.', 'warning');
+                return;
+            }
+            hgMusicStopFile(false);
+            const iframe = document.createElement('iframe');
+            iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(videoId) + '?autoplay=1&rel=0';
+            iframe.title = 'HYGANGZ Music YouTube Player';
+            iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+            iframe.allowFullscreen = true;
+            iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+            frame.replaceChildren(iframe);
+            if (status) status.textContent = 'Đang tải video YouTube · ' + videoId;
+        }
+        function hgMusicLoadFile(event) {
+            const file = event && event.target && event.target.files && event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('audio/') && !/\\.(mp3|wav|m4a|ogg|aac|flac|webm)$/i.test(file.name)) {
+                showToast('Vui lòng chọn một file âm thanh hợp lệ.', 'warning');
+                event.target.value = '';
+                return;
+            }
+            if (file.size > 100 * 1024 * 1024) {
+                showToast('File nhạc vượt quá giới hạn 100 MB.', 'warning');
+                event.target.value = '';
+                return;
+            }
+            if (hgMusicObjectUrl) URL.revokeObjectURL(hgMusicObjectUrl);
+            hgMusicObjectUrl = URL.createObjectURL(file);
+            const audio = document.getElementById('hg-music-audio');
+            const frame = document.getElementById('hg-music-youtube-frame');
+            const status = document.getElementById('hg-music-file-name');
+            const ytStatus = document.getElementById('hg-music-youtube-status');
+            if (frame) frame.innerHTML = '<div class="hg-music-empty">🎬 Video YouTube sẽ xuất hiện tại đây</div>';
+            if (ytStatus) ytStatus.textContent = 'Chưa chọn video.';
+            if (audio) { audio.src = hgMusicObjectUrl; audio.hidden = false; audio.load(); audio.play().catch(() => {}); }
+            if (status) status.textContent = file.name + ' · ' + (file.size / (1024 * 1024)).toFixed(1) + ' MB';
+            showToast('Đã mở file nhạc trên thiết bị này.', 'success');
+        }
+        function hgMusicStopFile(showMessage = true) {
+            const audio = document.getElementById('hg-music-audio');
+            if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); audio.hidden = true; }
+            if (hgMusicObjectUrl) { URL.revokeObjectURL(hgMusicObjectUrl); hgMusicObjectUrl = null; }
+            const picker = document.getElementById('hg-music-file');
+            if (picker) picker.value = '';
+            const status = document.getElementById('hg-music-file-name');
+            if (status) status.textContent = 'Chưa chọn file.';
+            if (showMessage) showToast('Đã dừng file nhạc.', 'info');
+        }
+        window.addEventListener('beforeunload', () => {
+            if (hgMusicObjectUrl) URL.revokeObjectURL(hgMusicObjectUrl);
+        });
 </script>
 
     <!-- Public global notice is served by /api/public-notice. -->
