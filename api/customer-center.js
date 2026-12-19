@@ -145,6 +145,25 @@ module.exports = async (req, res) => {
         await db.ref('notificationClears/'+uid).set(now);
         return res.status(200).json({ok:true,clearedAt:now});
       }
+      if(action==='admin-set-key-promotion'){
+        if(uid!==ADMIN_UID) fail(403,'Chỉ Admin được tạo hoặc tắt khuyến mãi.');
+        const enabled=body.enabled===true;
+        let value={enabled:false,updatedAt:now,updatedBy:ADMIN_UID};
+        if(enabled){
+          const title=String(body.title||'').trim().slice(0,80);
+          const percent=Number(body.percent);
+          const planId=String(body.planId||'all');
+          const endsAt=Number(body.endsAt||0);
+          if(!title) fail(400,'Vui lòng nhập tên chương trình.');
+          if(!Number.isInteger(percent)||percent<1||percent>90) fail(400,'Mức giảm phải từ 1% đến 90%.');
+          if(!['all','day1','day3','day7','day15','day30','day45','day60'].includes(planId)) fail(400,'Gói áp dụng không hợp lệ.');
+          if(endsAt && (!Number.isFinite(endsAt)||endsAt<=now)) fail(400,'Thời điểm kết thúc phải ở tương lai.');
+          value={enabled:true,title,percent,planId,endsAt,updatedAt:now,updatedBy:ADMIN_UID};
+        }
+        await db.ref('system/keyPromotion').set(value);
+        await db.ref('activityLogs').push({type:'key_promotion_updated',title:value.title||'Tắt khuyến mãi',enabled,percent:value.percent||0,actorUid:ADMIN_UID,actorName:'HYGANGZ',createdAt:now});
+        return res.status(200).json({ok:true,promotion:value});
+      }
       if(action==='admin-set-global-notice'){
         if(uid!==ADMIN_UID) fail(403,'Chỉ Admin được quản lý thông báo toàn hệ thống.');
         const title=String(body.title||'').trim().slice(0,100);
@@ -160,11 +179,17 @@ module.exports = async (req, res) => {
       if(action==='create-order'){
         const plan=PLANS[String(body.planId||'')];
         if(!plan) fail(400,'Gói KEY không hợp lệ.');
+        const promotion=(await db.ref('system/keyPromotion').get()).val()||null;
+        let amount=plan.amount,discountAmount=0,promotionTitle='',promotionPercent=0;
+        if(promotion&&promotion.enabled===true&&(!Number(promotion.endsAt)||now<Number(promotion.endsAt))&&(!promotion.planId||promotion.planId==='all'||promotion.planId===String(body.planId))){
+          promotionPercent=Math.max(0,Math.min(90,Number(promotion.percent)||0));
+          if(promotionPercent){amount=Math.max(1000,Math.round(plan.amount*(100-promotionPercent)/100/1000)*1000);discountAmount=plan.amount-amount;promotionTitle=String(promotion.title||'Khuyến mãi HYGANGZ');}
+        }
         const profile=(await db.ref('customerProfiles/'+uid).get()).val()||{};
         const orderCode='HG'+now.toString().slice(-8)+crypto.randomBytes(2).toString('hex').toUpperCase();
         const ref=db.ref('orders').push();
         const loginUsername=String(profile.username||user.name||'Khách hàng').trim().slice(0,64);
-        const order={uid,email:user.email||'',loginUsername,username:loginUsername,planId:String(body.planId),planName:plan.name,days:plan.days,amount:plan.amount,orderCode,status:'pending',createdAt:now,expiresAt:now+300000};
+        const order={uid,email:user.email||'',loginUsername,username:loginUsername,planId:String(body.planId),planName:plan.name,days:plan.days,baseAmount:plan.amount,discountAmount,promotionTitle,promotionPercent,amount,orderCode,status:'pending',createdAt:now,expiresAt:now+300000};
         await ref.set(order);
         return res.status(201).json({ok:true,order:{id:ref.key,...order}});
       }
