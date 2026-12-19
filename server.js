@@ -35,8 +35,7 @@ const predictState = {
   error: null
 };
 
-
-  function loadBcrConfig() {
+function loadBcrConfig() {
   let saved = {};
   try {
     if (fs.existsSync(BCR_CFG_FILE)) {
@@ -51,7 +50,6 @@ const predictState = {
     timeoutMs: Math.min(15000, Math.max(1500, Number(saved.timeoutMs) || 5000))
   };
 }
-
 
 function saveBcrConfig(next) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -253,6 +251,8 @@ async function fetchBcrOnce(url, token, timeoutMs) {
   } finally {
     clearTimeout(timer);
   }
+}
+
 async function handleApi(req, res, pathname, searchParams) {
   if (pathname === '/api/predict') {
     return sendJson(res, 200, predictState);
@@ -292,7 +292,6 @@ async function handleApi(req, res, pathname, searchParams) {
       });
     }
     return sendJson(res, 502, { error: lastError, data: [], stale: true });
-  }
   }
 
   if (pathname === '/api/admin/realtime-stream' && req.method === 'GET') {
@@ -430,7 +429,7 @@ const server = http.createServer(async (req, res) => {
     return res.end('ok');
   }
 
-  if (pathname === '/admin' && req.method === 'GET') {
+  if ((pathname === '/admin' || pathname === '/admin.html') && req.method === 'GET') {
     return serveHtmlFile(res, 'admin.html');
   }
 
@@ -484,7 +483,8 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 400, { error: err.message || 'Body không hợp lệ' });
     }
   }
-if (pathname === '/admin/config/test' && req.method === 'POST') {
+
+  if (pathname === '/admin/config/test' && req.method === 'POST') {
     if (!isBcrAdmin(req)) return sendJson(res, 401, { error: 'Unauthorized' });
     try {
       const body = await parseBody(req);
@@ -511,6 +511,7 @@ if (pathname === '/admin/config/test' && req.method === 'POST') {
       return sendJson(res, 400, { error: err.message || 'Body không hợp lệ' });
     }
   }
+
   if (pathname === '/api' || pathname.startsWith('/api/')) {
     return handleApi(req, res, pathname, requestUrl.searchParams);
   }
@@ -522,10 +523,11 @@ if (pathname === '/admin/config/test' && req.method === 'POST') {
     return fs.createReadStream(path.join(ROOT, 'favicon.svg')).pipe(res);
   }
 
-  if (pathname === '/tool' || pathname === '/bcr-client.html') {
+  if (pathname === '/tool' || pathname === '/tool.html' || pathname === '/bcr-client.html') {
     return serveHtmlFile(res, 'tool.html');
   }
-if (pathname === '/' || pathname === '/index.html') {
+
+  if (pathname === '/' || pathname === '/index.html') {
     const indexFile = path.join(ROOT, 'index.html');
     return fs.readFile(indexFile, (error, data) => {
       if (error) return sendJson(res, 500, { error: 'Không tải được giao diện.' });
