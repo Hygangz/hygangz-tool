@@ -4355,26 +4355,46 @@ window.addEventListener("beforeunload", function () {
   setInterval(sync, 2000);
 })();
 </script>
-    <script>
+   <script>
 (() => {
-  function pinPredictorToTop() {
+  function movePredictorBelowAnnouncement() {
     const card = document.getElementById("hg-auto-predictor");
     if (!card) return;
-    const anchor =
-      document.querySelector(".announcement-bar, #announcement-bar, .main-container, main") ||
-      document.body;
-    if (anchor === document.body) {
-      if (document.body.firstElementChild !== card) {
-        document.body.prepend(card);
+
+    // Tìm thanh THÔNG BÁO HỆ THỐNG (hoặc header nếu chưa có)
+    const candidates = Array.from(document.querySelectorAll("header, nav, div, section"));
+    const announcementBar =
+      document.querySelector("#system-announcement-bar, .announcement-bar, .marquee-bar") ||
+      candidates.find(el =>
+        el !== card &&
+        !el.contains(card) &&
+        /THÔNG BÁO HỆ THỐNG/i.test(el.textContent || "") &&
+        el.offsetHeight > 0 &&
+        el.offsetHeight < 140
+      );
+
+    const headerBar = document.querySelector("header") || card.previousElementSibling;
+    const anchor = announcementBar || headerBar;
+
+    if (anchor && anchor.parentNode) {
+      if (anchor.nextElementSibling !== card) {
+        anchor.insertAdjacentElement("afterend", card);
       }
-    } else if (anchor.nextElementSibling !== card) {
-      anchor.insertAdjacentElement("afterend", card);
+      card.style.margin = "12px auto 16px";
+      card.style.maxWidth = "1280px";
     }
   }
+
+  function run() {
+    movePredictorBelowAnnouncement();
+    setTimeout(movePredictorBelowAnnouncement, 300);
+    setTimeout(movePredictorBelowAnnouncement, 1200);
+  }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", pinPredictorToTop);
+    document.addEventListener("DOMContentLoaded", run);
   } else {
-    pinPredictorToTop();
+    run();
   }
 })();
 </script>
