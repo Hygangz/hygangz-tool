@@ -29,6 +29,7 @@
     <input id="upstreamToken" type="password" placeholder="Token/Bearer API nguon" />
     <input id="timeoutMs" type="number" min="1500" max="15000" step="100" value="5000" placeholder="Timeout (ms, 1500-15000)" />
     <div id="tokenHint" class="hint">Chua tai trang thai token.</div>
+    <div id="primaryAutoStatus" class="hint">Kiểm tra Primary tự động mỗi 60 phút.</div>
 
     <label><input id="enabled" type="checkbox" checked /> Bat cap du lieu cho khach</label>
 
@@ -61,8 +62,29 @@
       tokenHint.textContent = cfg.hasToken
         ? "Da co token tren server (de trong neu giu nguyen)."
         : "Chua co token tren server.";
+      renderPrimaryAutoStatus(cfg.primaryTest);
       return true;
     }
+
+    function renderPrimaryAutoStatus(test) {
+      const el = document.getElementById("primaryAutoStatus");
+      if (!test || !test.testedAt) {
+        el.textContent = "Primary: đang chờ lần kiểm tra tự động đầu tiên.";
+        return;
+      }
+      const when = new Date(test.testedAt).toLocaleString("vi-VN");
+      el.textContent = test.ok
+        ? `Primary tự động: OK · HTTP ${test.status} · ${test.latencyMs}ms · ${when} · lặp lại sau 60 phút.`
+        : `Primary tự động: FAIL · ${test.error || "Không kết nối được"} · ${when} · sẽ thử lại sau 60 phút.`;
+      el.style.color = test.ok ? "#86efac" : "#fca5a5";
+    }
+
+    setInterval(async () => {
+      try {
+        const r = await fetch("/admin/config", { credentials: "include", cache: "no-store" });
+        if (r.ok) renderPrimaryAutoStatus((await r.json()).primaryTest);
+      } catch {}
+    }, 60 * 1000);
 
     document.getElementById("loginBtn").addEventListener("click", async () => {
       const r = await fetch("/admin/login", {
