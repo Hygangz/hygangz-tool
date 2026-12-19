@@ -83,7 +83,9 @@
     .ins-card .v { font-size: 18px; font-weight: 800; margin-top: 4px; }
     table.hist { width: 100%; border-collapse: collapse; font-size: 12px; background: #0d1320; margin-top: 10px; }
     table.hist th, table.hist td { padding: 7px 10px; border-bottom: 1px solid rgba(38,50,73,.7); text-align: left; }
-    .hit-ok { color: #86efac; font-weight: 800; } .hit-miss { color: #fca5a5; font-weight: 800; }
+    .hit-ok { color: #86efac; font-weight: 800; }
+    .hit-miss { color: #fca5a5; font-weight: 800; }
+    .hit-tie { color: #fcd34d; font-weight: 800; }
   </style>
 </head>
 <body>
@@ -172,7 +174,7 @@
     }
 
     function computeSignalV2(results = "", goodRoad = "") {
-      const raw = String(results).toUpperCase();
+      const raw = String(results).toUpperCase().replace(/[^BPT]/g, "");
       const bp = raw.replace(/[^BP]/g, "");
       const ties = (raw.match(/T/g) || []).length;
       const tieRate = raw.length ? ties / raw.length : 0;
@@ -222,29 +224,62 @@
       return { pick, confidence: pick === "T" ? tPct : confidence, bPct, pPct, tPct, nextHand, sessionLabel, regime, reason: `${reason}${goodRoad ? ` • ${goodRoad}` : ""}`, action, actionLabel, actionNote, streak, alt11, ties, tieRate };
     }
 
+    // Dựng lịch sử walk-forward đầy đủ theo từng ván (không lookahead, giữ nguyên T để không mất ván)
+    function buildTableHistory(results = "", goodRoad = "") {
+      const raw = String(results).toUpperCase().replace(/[^BPT]/g, "");
+      const rows = [];
+      let evalTotal = 0;
+      let evalHits = 0;
+
+      for (let i = 0; i < raw.length; i++) {
+        const prefix = raw.slice(0, i);
+        const actual = raw[i];
+        const sig = computeSignalV2(prefix, goodRoad);
+        const hand = i + 1;
+
+        if (actual === "T") {
+          rows.push({ hand, pick: sig.pick, confidence: sig.confidence, actual, status: "tie", label: "HÒA" });
+          continue;
+        }
+
+        const hit = sig.pick === actual;
+        evalTotal += 1;
+        if (hit) evalHits += 1;
+        rows.push({
+          hand,
+          pick: sig.pick,
+          confidence: sig.confidence,
+          actual,
+          status: hit ? "ok" : "miss",
+          label: hit ? "TRÚNG" : "TRƯỢT"
+        });
+      }
+
+      return { rows: rows.reverse(), evalHits, evalTotal };
+    }
+
     function updateBacktest(tables) {
-      let changed = false;
+      let totalHits = 0;
+      let totalEval = 0;
+      const historyByBan = {};
+      const pending = {};
+
       for (const t of tables) {
         const ban = String(t.ban ?? "");
-        const res = String(t.results || "").toUpperCase();
-        const bp = res.replace(/[^BP]/g, "");
-        const sig = computeSignalV2(res, t.good_road || "");
-        const prev = state.backtest.pending[ban];
-        if (prev && bp.length > prev.len && (prev.pick === "B" || prev.pick === "P")) {
-          const actual = bp[bp.length - 1];
-          const hit = prev.pick === actual;
-          state.backtest.total += 1; if (hit) state.backtest.hits += 1;
-          const hist = state.backtest.historyByBan[ban] || [];
-          hist.unshift({ hand: bp.length, pick: prev.pick, confidence: prev.confidence, actual, hit });
-          state.backtest.historyByBan[ban] = hist.slice(0, 20);
-          changed = true;
-        }
-        if (bp.length > 0 && (sig.pick === "B" || sig.pick === "P")) {
-          state.backtest.pending[ban] = { len: bp.length, pick: sig.pick, confidence: sig.confidence };
-          changed = true;
+        const raw = String(t.results || "").toUpperCase().replace(/[^BPT]/g, "");
+        const hist = buildTableHistory(raw, t.good_road || "");
+        historyByBan[ban] = hist.rows.slice(0, 30);
+        totalHits += hist.evalHits;
+        totalEval += hist.evalTotal;
+
+        const sig = computeSignalV2(raw, t.good_road || "");
+        if (raw.length > 0) {
+          pending[ban] = { len: raw.length, pick: sig.pick, confidence: sig.confidence };
         }
       }
-      if (changed) saveBt();
+
+      state.backtest = { pending, historyByBan, hits: totalHits, total: totalEval };
+      saveBt();
     }
 
     function buildBigRoad(results = "") {
@@ -329,9 +364,12 @@
       const t = state.tables.find(x => String(x.ban) === String(ban));
       if (!t) return;
       const sig = computeSignalV2(t.results || "", t.good_road || "");
-      const hist = state.backtest.historyByBan[String(ban)] || [];
+      const histPack = buildTableHistory(t.results || "", t.good_road || "");
+      const hist = histPack.rows.slice(0, 30);
+      const rate = histPack.evalTotal ? `${((histPack.evalHits / histPack.evalTotal) * 100).toFixed(1)}% (${histPack.evalHits}/${histPack.evalTotal})` : "--";
+
       document.getElementById("inspectorTitle").textContent = `Chi tiết Bàn ${t.ban}`;
-      document.getElementById("inspectorSub").textContent = `Áp dụng cho ${sig.sessionLabel}`;
+      document.getElementById("inspectorSub").textContent = `Áp dụng cho ${sig.sessionLabel} • Tỷ lệ: ${rate}`;
       document.getElementById("inspectorBody").innerHTML = `
         <div class="ins-grid">
           <div class="ins-card"><div class="meta">Dự đoán</div><div class="v"><span class="pick ${sig.pick}">${sig.pick}</span></div></div>
@@ -339,7 +377,10 @@
           <div class="ins-card"><div class="meta">3 cửa</div><div class="v" style="font-size:14px;">B ${sig.bPct}% • P ${sig.pPct}% • T ${sig.tPct}%</div></div>
         </div>
         <table class="hist"><thead><tr><th>Ván</th><th>Dự đoán</th><th>Thực tế</th><th>Kết quả</th></tr></thead><tbody>
-          ${hist.map(h => `<tr><td>#${h.hand}</td><td>${h.pick} (${h.confidence}%)</td><td>${h.actual}</td><td class="${h.hit ? "hit-ok" : "hit-miss"}">${h.hit ? "TRÚNG" : "TRƯỢT"}</td></tr>`).join("") || `<tr><td colspan="4" class="meta">Chưa có lịch sử đối chiếu</td></tr>`}
+          ${hist.map(h => {
+            const cls = h.status === "ok" ? "hit-ok" : h.status === "tie" ? "hit-tie" : "hit-miss";
+            return `<tr><td>#${h.hand}</td><td>${h.pick} (${h.confidence}%)</td><td>${h.actual}</td><td class="${cls}">${h.label}</td></tr>`;
+          }).join("") || `<tr><td colspan="4" class="meta">Chưa có lịch sử đối chiếu</td></tr>`}
         </tbody></table>`;
       document.getElementById("inspectorModal").classList.add("open");
     }
@@ -353,8 +394,8 @@
         state.tables = rows;
         updateBacktest(rows);
         render();
-        document.getElementById("statusPill").textContent = "Live";
-        document.getElementById("statusPill").className = "pill ok";
+        document.getElementById("statusPill").textContent = payload?.stale ? "Cache (Stale)" : "Live";
+        document.getElementById("statusPill").className = payload?.stale ? "pill warn" : "pill ok";
         document.getElementById("errorBanner").classList.add("hidden");
       } catch (e) {
         document.getElementById("statusPill").textContent = "Mất kết nối";
