@@ -26,6 +26,7 @@
     .pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); }
     .pill.ok { color: #86efac; border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.12); }
     .pill.warn { color: #fcd34d; border-color: rgba(245,158,11,.35); background: rgba(245,158,11,.12); }
+    .pill.fast { color: #7dd3fc; border-color: rgba(56,189,248,.4); background: rgba(56,189,248,.14); }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     button, input, select {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
@@ -48,11 +49,13 @@
     .grid { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
     .card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
-      display: flex; flex-direction: column; gap: 10px; cursor: pointer;
+      display: flex; flex-direction: column; gap: 10px; cursor: pointer; transition: border-color .15s, box-shadow .2s;
     }
     .card:hover { border-color: var(--accent); }
+    .card.fresh { border-color: #22c55e; box-shadow: 0 0 0 1px rgba(34,197,94,.45), 0 0 18px rgba(34,197,94,.16); }
+    .fresh-pill { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: rgba(34,197,94,.2); color: #86efac; border: 1px solid rgba(34,197,94,.5); margin-left: 6px; }
     .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .table-name { font-size: 16px; font-weight: 800; }
+    .table-name { font-size: 16px; font-weight: 800; display: flex; align-items: center; flex-wrap: wrap; }
     .meta { font-size: 12px; color: var(--muted); }
     .tag { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 700; background: rgba(56,189,248,.14); color: #7dd3fc; border: 1px solid rgba(56,189,248,.3); }
     .tag.streak { background: rgba(245,158,11,.16); color: #fcd34d; border-color: rgba(245,158,11,.35); }
@@ -68,6 +71,11 @@
     .action-badge.PLAY { background: rgba(34,197,94,.18); color: #86efac; border: 1px solid rgba(34,197,94,.45); }
     .action-badge.LIGHT { background: rgba(245,158,11,.18); color: #fcd34d; border: 1px solid rgba(245,158,11,.45); }
     .action-badge.SKIP { background: rgba(239,68,68,.16); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+    .sure-badge { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; display: inline-block; }
+    .sure-badge.B { background: rgba(239,68,68,.24); color: #fecaca; border: 1px solid rgba(239,68,68,.55); }
+    .sure-badge.P { background: rgba(59,130,246,.24); color: #bfdbfe; border: 1px solid rgba(59,130,246,.55); }
+    .sure-badge.T { background: rgba(16,185,129,.26); color: #a7f3d0; border: 1px solid rgba(16,185,129,.55); }
+    .sure-badge.WAIT { background: rgba(148,163,184,.14); color: #cbd5e1; border: 1px solid rgba(148,163,184,.3); }
     .road-wrap { background: #0d1320; border: 1px solid var(--border); border-radius: 10px; padding: 8px; overflow-x: auto; }
     .road { display: grid; grid-auto-flow: column; grid-template-rows: repeat(6, 16px); gap: 3px; width: max-content; }
     .cell { width: 16px; height: 16px; border-radius: 999px; font-size: 9px; font-weight: 800; display: grid; place-items: center; border: 1.5px solid transparent; }
@@ -97,6 +105,7 @@
           <div class="title">
             Baccarat Live Monitor v7
             <span id="statusPill" class="pill warn">Đang kết nối</span>
+            <span id="speedPill" class="pill fast">Turbo 1.5s</span>
             <span id="countdownPill" class="pill">Cập nhật sau: --s</span>
           </div>
           <div id="subStatus" class="meta">Dữ liệu đồng bộ trực tiếp từ hệ thống</div>
@@ -105,10 +114,12 @@
       <div class="controls">
         <input id="searchInput" type="text" placeholder="Tìm bàn (VD: 7, C01...)" />
         <select id="intervalSelect">
-          <option value="3000" selected>3s</option>
+          <option value="1500" selected>1.5s (Nhanh)</option>
+          <option value="3000">3s</option>
           <option value="5000">5s</option>
           <option value="10000">10s</option>
         </select>
+        <button id="refreshNowBtn" type="button">Quét ngay</button>
         <button id="soundBtn" type="button">Âm báo: Tắt</button>
         <button id="resetBtBtn" type="button">Reset Backtest</button>
       </div>
@@ -150,13 +161,42 @@
 
   <script>
     const BT_KEY = "bcr_client_backtest_v7";
-    const state = { pollMs: 3000, sound: false, filter: "all", search: "", tables: [], countdown: 3, backtest: loadBt() };
+    const state = {
+      pollMs: 1500,
+      sound: false,
+      filter: "all",
+      search: "",
+      tables: [],
+      countdown: 1.5,
+      backtest: loadBt(),
+      prevResultsByBan: {},
+      freshUntilByBan: {},
+      inFlight: null,
+      activeBan: null,
+      lastLatencyMs: null
+    };
 
     function loadBt() {
       try { return JSON.parse(localStorage.getItem(BT_KEY)) || { pending: {}, historyByBan: {}, hits: 0, total: 0 }; }
       catch { return { pending: {}, historyByBan: {}, hits: 0, total: 0 }; }
     }
     function saveBt() { localStorage.setItem(BT_KEY, JSON.stringify(state.backtest)); }
+
+    function playBeep() {
+      if (!state.sound) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = 780;
+        gain.gain.value = 0.04;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.08);
+      } catch {}
+    }
 
     function getStreakInfo(results = "") {
       const bp = String(results).toUpperCase().replace(/[^BP]/g, "");
@@ -182,9 +222,10 @@
       const alt11 = isAlt11(raw);
       const nextHand = raw.length + 1;
       const sessionLabel = `Phiên #${nextHand} (sau ${raw.length} ván)`;
+      const waitSure = { surePick: null, sureLabel: "CHƯA CHẮC", sureReason: "Chưa đủ ngưỡng xác nhận" };
 
       if (bp.length < 8) {
-        return { pick: "B", confidence: 52, bPct: 47, pPct: 43, tPct: 10, nextHand, sessionLabel, regime: "EARLY", reason: `Ít dữ liệu (${bp.length}v)`, action: "SKIP", actionLabel: "KHÔNG ĐÁNH", actionNote: "Chờ thêm dữ liệu", streak, alt11, ties, tieRate };
+        return { pick: "B", confidence: 52, bPct: 47, pPct: 43, tPct: 10, nextHand, sessionLabel, regime: "EARLY", reason: `Ít dữ liệu (${bp.length}v)`, action: "SKIP", actionLabel: "KHÔNG ĐÁNH", actionNote: "Chờ thêm dữ liệu", streak, alt11, ties, tieRate, ...waitSure };
       }
 
       let ewmaB = 0, wSum = 0;
@@ -211,6 +252,7 @@
       const tPct = Math.max(1, 100 - bPct - pPct);
 
       let pick = scoreB >= 0.5 ? "B" : "P";
+      const tieSpike = (raw.endsWith("TT") && raw.length >= 8) || (tail10Ties >= 4 && tPct >= 18);
       if ((tail10Ties >= 3 && Math.abs(scoreB - 0.5) < 0.04) || (raw.endsWith("TT") && raw.length >= 6)) {
         pick = "T"; regime = "TIE_ALERT"; reason = `Mật độ Hòa cao (${tail10Ties}T/10v)`;
       }
@@ -221,15 +263,22 @@
       else if (confidence >= 57) { action = "PLAY"; actionLabel = "NÊN ĐÁNH"; actionNote = `Tín hiệu rõ (${confidence}%)`; }
       else if (confidence >= 54) { action = "LIGHT"; actionLabel = "ĐÁNH NHẸ"; actionNote = "Cân nhắc nhẹ tay"; }
 
-      return { pick, confidence: pick === "T" ? tPct : confidence, bPct, pPct, tPct, nextHand, sessionLabel, regime, reason: `${reason}${goodRoad ? ` • ${goodRoad}` : ""}`, action, actionLabel, actionNote, streak, alt11, ties, tieRate };
+      let sure = waitSure;
+      if (tieSpike) {
+        sure = { surePick: "T", sureLabel: "CHẮC HÒA (T)", sureReason: `Hòa dồn ${tail10Ties}T/10v (${tPct}%)` };
+      } else if (action === "PLAY" && tieRate < 0.22 && (confidence >= 58 || (streak.count >= 4 && confidence >= 56))) {
+        sure = pick === "B"
+          ? { surePick: "B", sureLabel: "CHẮC CÁI (B)", sureReason: `Độ tin cậy ${confidence}% • ${regime}` }
+          : { surePick: "P", sureLabel: "CHẮC CON (P)", sureReason: `Độ tin cậy ${confidence}% • ${regime}` };
+      }
+
+      return { pick, confidence: pick === "T" ? tPct : confidence, bPct, pPct, tPct, nextHand, sessionLabel, regime, reason: `${reason}${goodRoad ? ` • ${goodRoad}` : ""}`, action, actionLabel, actionNote, streak, alt11, ties, tieRate, ...sure };
     }
 
-    // Dựng lịch sử walk-forward đầy đủ theo từng ván (không lookahead, giữ nguyên T để không mất ván)
     function buildTableHistory(results = "", goodRoad = "") {
       const raw = String(results).toUpperCase().replace(/[^BPT]/g, "");
       const rows = [];
-      let evalTotal = 0;
-      let evalHits = 0;
+      let evalTotal = 0, evalHits = 0;
 
       for (let i = 0; i < raw.length; i++) {
         const prefix = raw.slice(0, i);
@@ -241,29 +290,17 @@
           rows.push({ hand, pick: sig.pick, confidence: sig.confidence, actual, status: "tie", label: "HÒA" });
           continue;
         }
-
         const hit = sig.pick === actual;
         evalTotal += 1;
         if (hit) evalHits += 1;
-        rows.push({
-          hand,
-          pick: sig.pick,
-          confidence: sig.confidence,
-          actual,
-          status: hit ? "ok" : "miss",
-          label: hit ? "TRÚNG" : "TRƯỢT"
-        });
+        rows.push({ hand, pick: sig.pick, confidence: sig.confidence, actual, status: hit ? "ok" : "miss", label: hit ? "TRÚNG" : "TRƯỢT" });
       }
-
       return { rows: rows.reverse(), evalHits, evalTotal };
     }
 
     function updateBacktest(tables) {
-      let totalHits = 0;
-      let totalEval = 0;
-      const historyByBan = {};
-      const pending = {};
-
+      let totalHits = 0, totalEval = 0;
+      const historyByBan = {}, pending = {};
       for (const t of tables) {
         const ban = String(t.ban ?? "");
         const raw = String(t.results || "").toUpperCase().replace(/[^BPT]/g, "");
@@ -271,15 +308,29 @@
         historyByBan[ban] = hist.rows.slice(0, 30);
         totalHits += hist.evalHits;
         totalEval += hist.evalTotal;
-
         const sig = computeSignalV2(raw, t.good_road || "");
-        if (raw.length > 0) {
-          pending[ban] = { len: raw.length, pick: sig.pick, confidence: sig.confidence };
-        }
+        if (raw.length > 0) pending[ban] = { len: raw.length, pick: sig.pick, confidence: sig.confidence };
       }
-
       state.backtest = { pending, historyByBan, hits: totalHits, total: totalEval };
       saveBt();
+    }
+
+    function trackFreshTables(tables) {
+      const now = Date.now();
+      let changedTables = 0;
+      const hasPrev = Object.keys(state.prevResultsByBan).length > 0;
+      for (const t of tables) {
+        const ban = String(t.ban ?? "");
+        const res = String(t.results || "").toUpperCase();
+        const prev = state.prevResultsByBan[ban];
+        if (hasPrev && prev !== undefined && prev !== res) {
+          state.freshUntilByBan[ban] = now + 12000;
+          changedTables += 1;
+        }
+        state.prevResultsByBan[ban] = res;
+      }
+      if (changedTables > 0) playBeep();
+      return changedTables;
     }
 
     function buildBigRoad(results = "") {
@@ -303,6 +354,7 @@
     }
 
     function render() {
+      const now = Date.now();
       const all = state.tables;
       const totalHands = all.reduce((s, t) => s + String(t.results || "").length, 0);
       const goodCount = all.filter(t => String(t.good_road || "").trim()).length;
@@ -330,13 +382,16 @@
 
       const grid = document.getElementById("grid");
       grid.innerHTML = list.map(({ t, sig }) => {
+        const banStr = String(t.ban);
+        const isFresh = (state.freshUntilByBan[banStr] || 0) > now;
         const res = String(t.results || "").toUpperCase();
         const b = (res.match(/B/g) || []).length, p = (res.match(/P/g) || []).length, tc = (res.match(/T/g) || []).length, tot = Math.max(1, res.length);
         const pickText = sig.pick === "B" ? "CÁI (B)" : sig.pick === "P" ? "CON (P)" : "HÒA (T)";
+        const sureCls = sig.surePick || "WAIT";
         return `
-          <div class="card" data-ban="${encodeURIComponent(String(t.ban))}">
+          <div class="card ${isFresh ? "fresh" : ""}" data-ban="${encodeURIComponent(banStr)}">
             <div class="card-top">
-              <div><div class="table-name">Bàn ${t.ban}</div><div class="meta">${res.length} ván • ${t.update_at || "--"}</div></div>
+              <div><div class="table-name">Bàn ${t.ban}${isFresh ? `<span class="fresh-pill">MỚI</span>` : ""}</div><div class="meta">${res.length} ván • ${t.update_at || "--"}</div></div>
               <span class="tag ${sig.streak.count >= 4 ? "streak" : ""}">${t.good_road || sig.regime}</span>
             </div>
             <div class="bar"><div class="b" style="width:${b/tot*100}%"></div><div class="p" style="width:${p/tot*100}%"></div><div class="t" style="width:${tc/tot*100}%"></div></div>
@@ -353,6 +408,10 @@
               <span class="action-badge ${sig.action}">${sig.actionLabel}</span>
               <span class="meta">${sig.actionNote}</span>
             </div>
+            <div class="signal-box" style="padding:6px 10px;">
+              <span class="sure-badge ${sureCls}">${sig.sureLabel}</span>
+              <span class="meta">${sig.sureReason}</span>
+            </div>
             <div class="road-wrap">${buildBigRoad(res)}</div>
           </div>`;
       }).join("");
@@ -361,18 +420,21 @@
     }
 
     function openInspector(ban) {
+      state.activeBan = String(ban);
       const t = state.tables.find(x => String(x.ban) === String(ban));
       if (!t) return;
       const sig = computeSignalV2(t.results || "", t.good_road || "");
       const histPack = buildTableHistory(t.results || "", t.good_road || "");
       const hist = histPack.rows.slice(0, 30);
       const rate = histPack.evalTotal ? `${((histPack.evalHits / histPack.evalTotal) * 100).toFixed(1)}% (${histPack.evalHits}/${histPack.evalTotal})` : "--";
+      const sureCls = sig.surePick || "WAIT";
 
       document.getElementById("inspectorTitle").textContent = `Chi tiết Bàn ${t.ban}`;
       document.getElementById("inspectorSub").textContent = `Áp dụng cho ${sig.sessionLabel} • Tỷ lệ: ${rate}`;
       document.getElementById("inspectorBody").innerHTML = `
         <div class="ins-grid">
           <div class="ins-card"><div class="meta">Dự đoán</div><div class="v"><span class="pick ${sig.pick}">${sig.pick}</span></div></div>
+          <div class="ins-card"><div class="meta">Gợi ý chắc</div><div class="v"><span class="sure-badge ${sureCls}">${sig.sureLabel}</span></div><div class="meta" style="margin-top:4px;">${sig.sureReason}</div></div>
           <div class="ins-card"><div class="meta">Gợi ý</div><div class="v"><span class="action-badge ${sig.action}">${sig.actionLabel}</span></div></div>
           <div class="ins-card"><div class="meta">3 cửa</div><div class="v" style="font-size:14px;">B ${sig.bPct}% • P ${sig.pPct}% • T ${sig.tPct}%</div></div>
         </div>
@@ -386,39 +448,62 @@
     }
 
     async function pollOnce() {
-      try {
-        const r = await fetch(`/api/bcr?t=${Date.now()}`, { cache: "no-store" });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const payload = await r.json();
-        const rows = Array.isArray(payload?.data) ? payload.data : [];
-        state.tables = rows;
-        updateBacktest(rows);
-        render();
-        document.getElementById("statusPill").textContent = payload?.stale ? "Cache (Stale)" : "Live";
-        document.getElementById("statusPill").className = payload?.stale ? "pill warn" : "pill ok";
-        document.getElementById("errorBanner").classList.add("hidden");
-      } catch (e) {
-        document.getElementById("statusPill").textContent = "Mất kết nối";
-        document.getElementById("statusPill").className = "pill warn";
-        document.getElementById("errorText").textContent = `Tạm gián đoạn đồng bộ (${e.message}).`;
-        document.getElementById("errorBanner").classList.remove("hidden");
-      } finally {
-        state.countdown = Math.round(state.pollMs / 1000);
-      }
+      if (state.inFlight) return state.inFlight;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 4500);
+      const started = performance.now();
+
+      state.inFlight = (async () => {
+        try {
+          const r = await fetch(`/api/bcr?_=${Date.now()}`, { cache: "no-store", signal: controller.signal });
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const payload = await r.json();
+          const rows = Array.isArray(payload?.data) ? payload.data : [];
+          state.lastLatencyMs = Math.round(performance.now() - started);
+          state.tables = rows;
+          const changed = trackFreshTables(rows);
+          updateBacktest(rows);
+          render();
+          if (state.activeBan && document.getElementById("inspectorModal").classList.contains("open")) {
+            openInspector(state.activeBan);
+          }
+          const isStale = Boolean(payload?.stale);
+          document.getElementById("statusPill").textContent = isStale ? "Cache (Stale)" : `Live · ${state.lastLatencyMs}ms`;
+          document.getElementById("statusPill").className = isStale ? "pill warn" : "pill ok";
+          document.getElementById("subStatus").textContent = changed
+            ? `Vừa cập nhật ${changed} bàn mới · ${state.lastLatencyMs}ms`
+            : `Đồng bộ trực tiếp · ${state.lastLatencyMs}ms`;
+          document.getElementById("errorBanner").classList.add("hidden");
+        } catch (e) {
+          document.getElementById("statusPill").textContent = "Mất kết nối";
+          document.getElementById("statusPill").className = "pill warn";
+          document.getElementById("errorText").textContent = `Tạm gián đoạn đồng bộ (${e.message}).`;
+          document.getElementById("errorBanner").classList.remove("hidden");
+        } finally {
+          clearTimeout(timeout);
+          state.countdown = state.pollMs / 1000;
+          state.inFlight = null;
+        }
+      })();
+      return state.inFlight;
     }
 
     let pollTimer, tickTimer;
     function startLoop() {
       clearInterval(pollTimer); clearInterval(tickTimer);
-      state.countdown = Math.round(state.pollMs / 1000);
+      state.countdown = state.pollMs / 1000;
+      document.getElementById("speedPill").textContent = `Turbo ${state.pollMs / 1000}s`;
       pollOnce();
       pollTimer = setInterval(pollOnce, state.pollMs);
       tickTimer = setInterval(() => {
-        state.countdown = Math.max(0, state.countdown - 1);
+        state.countdown = Math.max(0, Number((state.countdown - 0.5).toFixed(1)));
         document.getElementById("countdownPill").textContent = `Cập nhật sau: ${state.countdown}s`;
-      }, 1000);
+      }, 500);
     }
 
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) pollOnce(); });
+    window.addEventListener("focus", () => pollOnce());
+    document.getElementById("refreshNowBtn").addEventListener("click", () => pollOnce());
     document.getElementById("intervalSelect").addEventListener("change", e => { state.pollMs = Number(e.target.value); startLoop(); });
     document.getElementById("searchInput").addEventListener("input", e => { state.search = e.target.value; render(); });
     document.getElementById("soundBtn").addEventListener("click", e => { state.sound = !state.sound; e.target.textContent = state.sound ? "Âm báo: Bật" : "Âm báo: Tắt"; });
@@ -427,7 +512,10 @@
       document.querySelectorAll(".filter-btn").forEach(x => x.classList.remove("active"));
       b.classList.add("active"); state.filter = b.dataset.filter; render();
     }));
-    document.getElementById("closeInspectorBtn").addEventListener("click", () => document.getElementById("inspectorModal").classList.remove("open"));
+    document.getElementById("closeInspectorBtn").addEventListener("click", () => {
+      state.activeBan = null;
+      document.getElementById("inspectorModal").classList.remove("open");
+    });
     startLoop();
   </script>
 </body>
