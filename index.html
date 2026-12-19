@@ -1747,7 +1747,20 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     <div id="player"></div>
                 </div>
             </div>
-
+<div class="profile-section-box" id="admin-tool-visibility-box">
+  <h4 style="color: var(--warning-color); margin-bottom: 10px;">🎛️ Bật / Tắt Tool Cho Khách</h4>
+  <p style="font-size: .85rem; color: var(--text-muted); margin-bottom: 12px;">
+    Trạng thái hiện tại: <b id="admin-tool-visibility-label">Đang bật cho khách</b>
+  </p>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <button type="button" class="btn-custom" id="btn-enable-tool-customers" onclick="setToolVisibilityForCustomers(true)">
+      ✅ Bật Tool cho khách
+    </button>
+    <button type="button" class="btn-custom btn-danger-custom" id="btn-disable-tool-customers" onclick="setToolVisibilityForCustomers(false)">
+      ⛔ Tắt Tool cho khách
+    </button>
+  </div>
+</div>
             <!-- ADMIN TẠO KEY -->
             <div class="profile-section-box">
                 <h4 style="color: var(--accent-color); margin-bottom: 12px;">🎲 Tạo & Quản Lý Key Kích Hoạt Nhanh</h4>
@@ -4396,5 +4409,115 @@ window.addEventListener("beforeunload", function () {
   } else {
     run();
   }
+})();
+</script>
+<script>
+(() => {
+  const STORAGE_KEY = "hg_tool_enabled_for_customers";
+  let toolEnabledForCustomers = true;
+
+  function isCurrentUserAdmin() {
+    const uid = window.firebaseAuth?.currentUser?.uid || window.currentUser?.uid;
+    return !!(window.currentUser?.isAdmin || (uid && window.ADMIN_UID && uid === window.ADMIN_UID));
+  }
+
+  function applyToolVisibility() {
+    const isAdmin = isCurrentUserAdmin();
+    const canViewTool = isAdmin || toolEnabledForCustomers;
+
+    const predictor = document.getElementById("hg-auto-predictor");
+    if (predictor) predictor.style.display = canViewTool ? "" : "none";
+
+    const toolBtn = document.getElementById("btn-tab-tool");
+    if (toolBtn) {
+      toolBtn.style.opacity = canViewTool ? "" : "0.55";
+      toolBtn.title = canViewTool ? "" : "Tool đang tạm tắt bởi Admin";
+    }
+
+    const toolPanel = document.getElementById("tab-tool");
+    if (!canViewTool && toolPanel?.classList.contains("active")) {
+      if (typeof window.activateTab === "function") window.activateTab("tab-profile");
+      if (typeof window.showToast === "function") {
+        window.showToast("Tool hiện đang được Admin tạm tắt.", "warning");
+      }
+    }
+
+    const label = document.getElementById("admin-tool-visibility-label");
+    if (label) {
+      label.textContent = toolEnabledForCustomers
+        ? "Đang BẬT cho khách (Admin luôn thấy)"
+        : "Đang TẮT cho khách (Admin vẫn thấy)";
+    }
+  }
+
+  async function loadToolVisibility() {
+    try {
+      const res = await fetch("/api/customer-center?action=tool-visibility", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (typeof data.enabled === "boolean") {
+          toolEnabledForCustomers = data.enabled;
+          localStorage.setItem(STORAGE_KEY, String(data.enabled));
+          applyToolVisibility();
+          return;
+        }
+      }
+    } catch (_) {}
+
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved !== null) toolEnabledForCustomers = saved !== "false";
+    applyToolVisibility();
+  }
+
+  window.setToolVisibilityForCustomers = async function (enabled) {
+    if (!isCurrentUserAdmin()) {
+      if (typeof window.showToast === "function") window.showToast("Chỉ Admin mới có quyền này.", "error");
+      return;
+    }
+    toolEnabledForCustomers = !!enabled;
+    localStorage.setItem(STORAGE_KEY, String(toolEnabledForCustomers));
+    applyToolVisibility();
+
+    try {
+      if (typeof window.apiCustomer === "function") {
+        await window.apiCustomer("", {
+          method: "POST",
+          body: { action: "set-tool-visibility", enabled: toolEnabledForCustomers }
+        });
+      }
+    } catch (_) {}
+
+    if (typeof window.showToast === "function") {
+      window.showToast(
+        toolEnabledForCustomers ? "Đã bật Tool cho khách." : "Đã tắt Tool cho khách.",
+        "success"
+      );
+    }
+  };
+
+  const origSwitchTab = window.switchTab;
+  if (typeof origSwitchTab === "function") {
+    window.switchTab = function (evt, tabId) {
+      if (tabId === "tab-tool" && !isCurrentUserAdmin() && !toolEnabledForCustomers) {
+        if (typeof window.showToast === "function") {
+          window.showToast("Tool đang tạm tắt cho khách.", "warning");
+        }
+        if (typeof window.activateTab === "function") window.activateTab("tab-profile");
+        return;
+      }
+      return origSwitchTab.apply(this, arguments);
+    };
+  }
+
+  const origUpdateUI = window.updateUI;
+  if (typeof origUpdateUI === "function") {
+    window.updateUI = function () {
+      const r = origUpdateUI.apply(this, arguments);
+      applyToolVisibility();
+      return r;
+    };
+  }
+
+  loadToolVisibility();
 })();
 </script>
