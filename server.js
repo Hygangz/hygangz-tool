@@ -460,9 +460,15 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/tool') {
     return serveHtmlFile(res, 'tool.html');
   }
-
-  if (pathname === '/' || pathname === '/index.html') {
-    return serveHtmlFile(res, 'tool.html');
+if (pathname === '/' || pathname === '/index.html') {
+    const indexFile = path.join(ROOT, 'index.html');
+    return fs.readFile(indexFile, (error, data) => {
+      if (error) return sendJson(res, 500, { error: 'Không tải được giao diện.' });
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.end(data);
+    });
   }
 
   res.statusCode = 404;
