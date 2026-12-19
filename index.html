@@ -1143,6 +1143,143 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
     font-weight: 900;
     color: #f8fafc;
 }
+
+        /* ===== HYGANGZ CHRISTMAS THEME 2026 ===== */
+        :root {
+            --bg-color: #07130f;
+            --card-bg: #0d2019;
+            --card-inner: #132b22;
+            --accent-color: #16a36a;
+            --accent-hover: #118052;
+            --border-color: #244637;
+            --success-color: #35c987;
+            --warning-color: #f5c451;
+        }
+
+        body {
+            background:
+                radial-gradient(ellipse at 12% 0%, rgba(20, 110, 72, .20), transparent 38%),
+                radial-gradient(ellipse at 88% 8%, rgba(160, 35, 48, .13), transparent 34%),
+                linear-gradient(180deg, #07130f 0%, #091711 55%, #07110d 100%);
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: -180px 0 0;
+            z-index: 0;
+            pointer-events: none;
+            opacity: .42;
+            background-image:
+                radial-gradient(2px 2px at 25px 35px, #fff 98%, transparent),
+                radial-gradient(2px 2px at 115px 85px, rgba(255,255,255,.9) 98%, transparent),
+                radial-gradient(1.5px 1.5px at 175px 145px, rgba(255,255,255,.8) 98%, transparent),
+                radial-gradient(2px 2px at 75px 175px, rgba(255,255,255,.75) 98%, transparent);
+            background-size: 210px 210px;
+            animation: hgChristmasSnow 16s linear infinite;
+        }
+
+        @keyframes hgChristmasSnow {
+            from { transform: translate3d(0, 0, 0); }
+            to { transform: translate3d(-35px, 210px, 0); }
+        }
+
+        body > * { position: relative; z-index: 1; }
+
+        header {
+            background: linear-gradient(100deg, rgba(7, 35, 25, .97), rgba(24, 25, 25, .97) 58%, rgba(65, 17, 25, .94));
+            border-bottom: 1px solid rgba(232, 190, 91, .42);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, .28);
+        }
+
+        header::after {
+            content: "✦  ✧  ✦  ✧  ✦  ✧  ✦  ✧  ✦  ✧  ✦";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -9px;
+            height: 15px;
+            overflow: hidden;
+            text-align: center;
+            color: #e7c56c;
+            font-size: 10px;
+            letter-spacing: 17px;
+            line-height: 15px;
+            opacity: .72;
+            pointer-events: none;
+            text-shadow: 0 0 7px rgba(255, 210, 110, .8);
+        }
+
+        .brand-title {
+            background: linear-gradient(110deg, #f7d77c 0%, #fff0bd 25%, #e85b63 52%, #55d69a 78%, #f7d77c 100%);
+            background-size: 220% 220%;
+            animation: rainbowGradient 6s ease infinite;
+            filter: drop-shadow(0 0 9px rgba(231, 190, 91, .2));
+        }
+
+        .tagline { border-left-color: rgba(232, 190, 91, .45); }
+
+        .announcement-banner {
+            background: linear-gradient(90deg, rgba(111, 22, 32, .34), rgba(11, 54, 37, .62), rgba(111, 22, 32, .30));
+            border-bottom-color: rgba(232, 190, 91, .24);
+        }
+
+        .ann-icon-box {
+            background: linear-gradient(135deg, #b91c32, #d49a32);
+            box-shadow: 0 0 15px rgba(210, 62, 67, .32);
+        }
+
+        .tab-btn.active, .btn-custom {
+            background: linear-gradient(135deg, #168653, #0d6843);
+            border-color: #36b77b;
+            box-shadow: 0 4px 15px rgba(22, 163, 106, .22);
+        }
+
+        .btn-custom:hover { background: linear-gradient(135deg, #1ca66a, #0d754b); }
+
+        .btn-auth, .btn-mini-window {
+            background: linear-gradient(135deg, #b91c32, #8f1728);
+            box-shadow: 0 0 12px rgba(185, 28, 50, .24);
+        }
+
+        .btn-buy-key, .btn-tele-admin {
+            background: linear-gradient(135deg, #168653, #0b5e3c);
+            box-shadow: 0 4px 14px rgba(22, 163, 106, .22);
+        }
+
+        .panel, .stat-card, .auth-card, .user-profile-header {
+            border-color: rgba(77, 130, 99, .34);
+        }
+
+        .panel-title { color: #e6c46d; }
+
+        .welcome-card {
+            background: linear-gradient(115deg, rgba(15, 105, 67, .22), rgba(130, 28, 43, .16));
+            border-color: rgba(226, 190, 104, .28);
+        }
+
+        #global-home-notice {
+            border-color: rgba(232, 190, 91, .36);
+            border-left-color: #e8be5b;
+            background: linear-gradient(110deg, rgba(15, 91, 59, .28), rgba(113, 26, 39, .18));
+        }
+
+        .auth-tab-btn.active, .forgot-link { color: #48d99a; }
+        .auth-tab-btn.active { border-bottom-color: #48d99a; }
+        .form-group input:focus, .form-group select:focus,
+        .form-group textarea:focus { border-color: #35bd83; }
+
+        @media (prefers-reduced-motion: reduce) {
+            body::before, .brand-title, .ann-icon-box { animation: none !important; }
+        }
+
+        @media (max-width: 640px) {
+            header { padding: 10px 13px; }
+            .brand-title { font-size: 1.3rem; }
+            .tagline { font-size: .72rem; }
+            header::after { letter-spacing: 9px; }
+        }
+        /* ===== END HYGANGZ CHRISTMAS THEME ===== */
     </style>
 </head>
 <body>
