@@ -1069,6 +1069,101 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         }
 
     </style>
+  #hygangz-realtime-predictor {
+    margin-bottom: 22px;
+    padding: 18px 22px;
+    border-radius: 16px;
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    background: linear-gradient(135deg, rgba(20, 32, 54, 0.96), rgba(10, 16, 28, 0.98));
+    color: #f1f5f9;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  }
+  .hg-rt-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .hg-rt-brand {
+    font-size: 15px;
+    letter-spacing: 0.6px;
+    font-weight: 800;
+  }
+  .hg-rt-brand span {
+    color: #38bdf8;
+  }
+  #hg-rt-status {
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .hg-rt-main {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .hg-rt-label {
+    font-size: 11px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .hg-rt-next-session {
+    color: #38bdf8;
+    margin-left: 4px;
+  }
+  #hg-rt-pred {
+    font-size: 30px;
+    font-weight: 900;
+    margin-top: 2px;
+    color: #f1f5f9;
+  }
+  .hg-rt-stats {
+    text-align: right;
+  }
+  #hg-rt-conf {
+    font-size: 20px;
+    font-weight: 800;
+    color: #38bdf8;
+  }
+  #hg-rt-pat {
+    font-size: 13px;
+    color: #cbd5e1;
+  }
+  #hg-rt-session {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  #hg-rt-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .hg-rt-chip {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .hg-rt-chip.is-tai {
+    background: rgba(34, 197, 94, 0.18);
+    color: #22c55e;
+  }
+  .hg-rt-chip.is-xiu {
+    background: rgba(239, 68, 68, 0.18);
+    color: #ef4444;
+  }
+  .hg-rt-chip.is-other {
+    background: rgba(148, 163, 184, 0.18);
+    color: #cbd5e1;
+  }
+  @media (max-width: 600px) {
+    .hg-rt-stats {
 </head>
 <body>
 
@@ -1311,7 +1406,29 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                         </div>
                     </div>
 
-                    <section id="auto-analysis-panel" class="profile-section-box" style="margin:0 0 18px;border:1px solid rgba(99,102,241,.45);background:linear-gradient(135deg,rgba(30,41,80,.45),rgba(15,23,42,.88));">
+                    <section id="hygangz-realtime-predictor">
+  <div class="hg-rt-header">
+    <strong class="hg-rt-brand">⚡ HYGANGZ <span>AUTO PREDICTOR</span></strong>
+    <span id="hg-rt-status">Đang tự động cập nhật mỗi 2s</span>
+  </div>
+
+  <div class="hg-rt-main">
+    <div>
+      <div class="hg-rt-label">
+        Dự đoán phiên tiếp theo <span id="hg-rt-next-session" class="hg-rt-next-session">(#--)</span>
+      </div>
+      <div id="hg-rt-pred">CHỜ</div>
+    </div>
+    <div class="hg-rt-stats">
+      <div id="hg-rt-conf">--%</div>
+      <div id="hg-rt-pat">Đang phân tích...</div>
+    </div>
+  </div>
+
+  <div id="hg-rt-session">Phiên gần nhất: --</div>
+  <div id="hg-rt-chips"></div>
+</section>
+<section id="auto-analysis-panel" class="profile-section-box" style="margin:0 0 18px;border:1px solid rgba(99,102,241,.45);background:linear-gradient(135deg,rgba(30,41,80,.45),rgba(15,23,42,.88));">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
                             <div><div style="font-size:.72rem;font-weight:800;letter-spacing:1.4px;color:#a5b4fc;">HYGANGZ · AUTO DATA ANALYTICS</div><h3 style="margin:5px 0;color:var(--text-main);">🔎 QUÉT & ĐỐI CHIẾU DỮ LIỆU</h3></div>
                             <span id="auto-analysis-badge" style="padding:7px 11px;border-radius:20px;background:rgba(59,130,246,.14);border:1px solid rgba(96,165,250,.35);color:#93c5fd;font-size:.75rem;font-weight:800;">ĐANG CHỜ</span>
