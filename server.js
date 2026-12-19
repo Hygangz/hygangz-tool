@@ -51,7 +51,7 @@ const predictState = {
     timeoutMs: Math.min(15000, Math.max(1500, Number(saved.timeoutMs) || 5000))
   };
 }
-}
+
 
 function saveBcrConfig(next) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
