@@ -3100,20 +3100,23 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
           catch(e){showToast('Không hủy được đơn: '+e.message,'error');}
         }
         function closeKeyOrderModal(){document.getElementById('key-order-modal').style.display='none';activeOrderRef=null;}
+        // datetime-local luôn hiển thị/nhận giờ Việt Nam (UTC+7), không phụ thuộc múi giờ thiết bị.
+        function hgFormatVNDateTimeInput(timestamp){const d=new Date(Number(timestamp)+7*60*60*1000);return d.toISOString().slice(0,16);}
+        function hgParseVNDateTimeInput(value){const m=/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(String(value||''));if(!m)return NaN;return Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]),Number(m[4]),Number(m[5]))-7*60*60*1000;}
         let hgActiveKeyPromotion=null;
         function hgMoney(v){return Number(v||0).toLocaleString('vi-VN')+'đ';}
         function hgPromotionFor(planId){const p=hgActiveKeyPromotion;if(!p||p.enabled!==true||(p.endsAt&&Date.now()>=Number(p.endsAt)))return null;if(p.planId&&p.planId!=='all'&&p.planId!==planId)return null;return p;}
         function hgRenderKeyPromotion(){
           const ids=['day1','day3','day7','day15','day30','day45','day60'],banner=document.getElementById('hg-public-promo-banner');
           const active=hgActiveKeyPromotion&&hgActiveKeyPromotion.enabled===true&&(!hgActiveKeyPromotion.endsAt||Date.now()<Number(hgActiveKeyPromotion.endsAt));
-          if(banner){banner.hidden=!active;banner.textContent=active?'🎉 '+(hgActiveKeyPromotion.title||'KHUYẾN MÃI HYGANGZ')+' · GIẢM '+Number(hgActiveKeyPromotion.percent||0)+'%'+(hgActiveKeyPromotion.endsAt?' · Kết thúc '+new Date(Number(hgActiveKeyPromotion.endsAt)).toLocaleString('vi-VN'):''):'';}
+          if(banner){banner.hidden=!active;banner.textContent=active?'🎉 '+(hgActiveKeyPromotion.title||'KHUYẾN MÃI HYGANGZ')+' · GIẢM '+Number(hgActiveKeyPromotion.percent||0)+'%'+(hgActiveKeyPromotion.endsAt?' · Kết thúc '+new Date(Number(hgActiveKeyPromotion.endsAt)).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour12:false}):''):'';}
           ids.forEach(id=>{const el=document.getElementById('hg-key-price-'+id);if(!el)return;const base=Number(el.dataset.basePrice||0),p=hgPromotionFor(id);if(p){const sale=Math.max(1000,Math.round(base*(100-Number(p.percent||0))/100/1000)*1000);el.innerHTML='<span style="display:block;color:#94a3b8;text-decoration:line-through;font-size:.72em;font-weight:600;">'+hgMoney(base)+'</span><span style="color:#34d399;">'+hgMoney(sale)+'</span><small style="display:block;color:#fbbf24;font-size:.65em;">-'+Number(p.percent)+'%</small>';}else el.textContent=hgMoney(base);});
         }
         async function hgLoadPublicKeyPromotion(){try{const r=await fetch('/api/public-pricing',{cache:'no-store'}),d=await r.json();if(!r.ok)throw new Error(d.error||'Không tải được ưu đãi');hgActiveKeyPromotion=d.promotion||null;hgRenderKeyPromotion();}catch(e){console.warn('Load promotion:',e);}}
         async function adminLoadKeyPromotion(){
           const status=document.getElementById('hg-promo-status');if(!status)return;
           try{const user=firebaseAuth.currentUser;if(!user)return;const token=await user.getIdToken(),r=await fetch('/api/public-pricing',{headers:{Authorization:'Bearer '+token},cache:'no-store'}),d=await r.json();if(!r.ok)throw new Error(d.error||'Không tải được cấu hình');
-            const p=d.promotion||{};document.getElementById('hg-promo-title').value=p.title||'';document.getElementById('hg-promo-percent').value=p.percent||10;document.getElementById('hg-promo-plan').value=p.planId||'all';document.getElementById('hg-promo-end').value=p.endsAt?new Date(Number(p.endsAt)-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):'';
+            const p=d.promotion||{};document.getElementById('hg-promo-title').value=p.title||'';document.getElementById('hg-promo-percent').value=p.percent||10;document.getElementById('hg-promo-plan').value=p.planId||'all';document.getElementById('hg-promo-end').value=p.endsAt?hgFormatVNDateTimeInput(Number(p.endsAt)):'';
             hgActiveKeyPromotion=p;hgRenderKeyPromotion();status.textContent=p.enabled?'Đang bật: '+(p.title||'Khuyến mãi')+' · giảm '+p.percent+'%':'Chưa có khuyến mãi đang bật';
           }catch(e){status.textContent='Lỗi tải ưu đãi: '+e.message;}
         }
@@ -3121,7 +3124,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
           const status=document.getElementById('hg-promo-status'),user=firebaseAuth.currentUser;if(!user){showToast('Vui lòng đăng nhập Admin.','warning');return;}
           const title=document.getElementById('hg-promo-title').value.trim(),percent=Number(document.getElementById('hg-promo-percent').value),planId=document.getElementById('hg-promo-plan').value,endValue=document.getElementById('hg-promo-end').value;
           if(!title){showToast('Hãy nhập tên chương trình khuyến mãi.','warning');return;}if(!Number.isInteger(percent)||percent<1||percent>90){showToast('Mức giảm phải từ 1% đến 90%.','warning');return;}
-          const endsAt=endValue?new Date(endValue).getTime():0;if(endValue&&(!Number.isFinite(endsAt)||endsAt<=Date.now())){showToast('Thời điểm kết thúc phải ở tương lai.','warning');return;}
+          const endsAt=endValue?hgParseVNDateTimeInput(endValue):0;if(endValue&&(!Number.isFinite(endsAt)||endsAt<=Date.now())){showToast('Thời điểm kết thúc phải ở tương lai.','warning');return;}
           try{const token=await user.getIdToken(),r=await fetch('/api/customer-center',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'admin-set-key-promotion',title,percent,planId,endsAt,enabled:true})}),d=await r.json();if(!r.ok)throw new Error(d.error||'Không lưu được khuyến mãi');hgActiveKeyPromotion=d.promotion;hgRenderKeyPromotion();status.textContent='Đã bật: '+title+' · giảm '+percent+'%';showToast('Đã áp dụng khuyến mãi lên Bảng Giá KEY.','success');}catch(e){status.textContent=e.message;showToast('Lỗi: '+e.message,'error');}
         }
         async function adminDisableKeyPromotion(){
