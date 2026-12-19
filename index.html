@@ -1067,7 +1067,82 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             .announcement-banner { padding:9px 12px; gap:9px; }
             .ann-icon-box { font-size:.7rem; padding:4px 8px; }
         }
-
+#hg-top-predictor-wrap {
+    max-width: 1320px;
+    margin: 16px auto 0;
+    padding: 0 clamp(12px, 2.5vw, 28px);
+    width: 100%;
+}
+#hg-top-predictor-wrap[hidden] {
+    display: none !important;
+}
+.hg-top-predictor-card {
+    background: linear-gradient(145deg, rgba(24, 34, 62, 0.96), rgba(12, 18, 32, 0.98));
+    border: 1px solid rgba(99, 102, 241, 0.42);
+    border-radius: 15px;
+    padding: 18px 22px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+}
+.hg-top-predictor-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+.hg-top-predictor-title {
+    font-size: 0.85rem;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    color: #93c5fd;
+    text-transform: uppercase;
+}
+.hg-top-predictor-live {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    font-weight: 600;
+}
+.hg-top-predictor-body {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+.hg-top-predictor-verdict {
+    font-size: 2rem;
+    font-weight: 950;
+    line-height: 1.1;
+    margin: 4px 0;
+}
+.hg-top-predictor-meta {
+    font-size: 0.84rem;
+    color: #cbd5e1;
+}
+.hg-top-predictor-pills {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+.hg-pill {
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+.hg-pill-t { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+.hg-pill-x { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
+.hg-top-predictor-ratio {
+    text-align: right;
+    min-width: 170px;
+}
+.hg-top-predictor-pct {
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: #f8fafc;
+}
     </style>
 </head>
 <body>
