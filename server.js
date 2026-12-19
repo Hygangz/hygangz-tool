@@ -457,7 +457,7 @@ const server = http.createServer(async (req, res) => {
     return fs.createReadStream(path.join(ROOT, 'favicon.svg')).pipe(res);
   }
 
-  if (pathname === '/tool') {
+  if (pathname === '/tool' || pathname === '/bcr-client.html') {
     return serveHtmlFile(res, 'tool.html');
   }
 if (pathname === '/' || pathname === '/index.html') {

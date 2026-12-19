@@ -1249,7 +1249,21 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 <button type="button" class="game-mode-card" id="mode-md5" onclick="setGameMode('md5')"><span class="game-mode-icon">🔐</span><span class="game-mode-name">Tài Xỉu MD5</span><span class="game-mode-desc">Lưu mã MD5 và kết quả phiên đã công bố</span></button>
                 <button type="button" class="game-mode-card" id="mode-baccarat" onclick="setGameMode('baccarat')"><span class="game-mode-icon">🂡</span><span class="game-mode-name">Baccarat</span><span class="game-mode-desc">Theo dõi Player, Banker hoặc Tie</span></button>
             </div>
-            <div class="dashboard-grid">
+            
+            <div id="baccarat-monitor-workspace" class="profile-section-box" hidden style="margin-top:14px;border:1px solid rgba(56,189,248,0.35);border-radius:14px;background:#0b0f17;overflow:hidden;">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#121826;border-bottom:1px solid #263249;">
+                    <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#e6edf7;">
+                        <span>Baccarat Live Monitor v7</span>
+                        <span style="font-size:11px;font-weight:600;color:#7dd3fc;">(đồng bộ qua /api/bcr)</span>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <a href="/tool" target="_blank" rel="noopener" style="font-size:12px;color:#7dd3fc;text-decoration:none;padding:5px 10px;border:1px solid #263249;border-radius:8px;">Mở toàn màn hình ↗</a>
+                        <button type="button" class="btn-custom" onclick="setGameMode('taixiu')" style="padding:5px 10px;font-size:12px;">← Quay lại Tài Xỉu</button>
+                    </div>
+                </div>
+                <iframe id="baccarat-monitor-iframe" data-src="/tool" title="Baccarat Live Monitor v7" loading="lazy" style="width:100%;height:860px;border:0;display:block;background:#0b0f17;"></iframe>
+            </div>
+            <div id="tx-game-workspace"><div class="dashboard-grid">
                 
                 <!-- CỘT BÊN TRÁI -->
                 <div>
@@ -1378,7 +1392,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                     </div>
                 </div>
 
-            </div>
+            </div></div>
             <div class="profile-section-box" id="hg-bankroll-panel" style="margin-top:22px;border:1px solid var(--accent-color);">
                 <h3 style="color:var(--accent-color);margin-bottom:8px;">💰 BỘ QUẢN LÝ VỐN & THEO DÕI LỜI/LỖ</h3>
                 <p style="color:var(--text-muted);font-size:.86rem;">Công cụ ghi chép ngân sách cá nhân. Không dự đoán kết quả và không khuyến nghị mức cược. Hãy chỉ sử dụng khoản tiền bạn có thể chấp nhận mất.</p>
@@ -1924,6 +1938,14 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             const active = document.getElementById('mode-' + mode); if (active) active.classList.add('active');
             const entryIds = {taixiu:'entry-taixiu',md5:'entry-md5',baccarat:'entry-baccarat'};
             Object.entries(entryIds).forEach(([key,id])=>{const el=document.getElementById(id);if(el)el.hidden=key!==mode;});
+            const bcrBox = document.getElementById('baccarat-monitor-workspace');
+            const txBox = document.getElementById('tx-game-workspace');
+            const bcrFrame = document.getElementById('baccarat-monitor-iframe');
+            if (bcrBox) bcrBox.hidden = mode !== 'baccarat';
+            if (txBox) txBox.hidden = mode === 'baccarat';
+            if (mode === 'baccarat' && bcrFrame && !bcrFrame.src) {
+                bcrFrame.src = bcrFrame.dataset.src || '/tool';
+            }
             const title=document.getElementById('game-entry-title');if(title)title.textContent='📥 Ghi nhận kết quả · '+gameModeLabel(mode);
             const historyLabel=document.getElementById('history-mode-label');if(historyLabel)historyLabel.textContent=gameModeLabel(mode);
             onPortalChange();
