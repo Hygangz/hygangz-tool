@@ -4417,8 +4417,16 @@ window.addEventListener("beforeunload", function () {
   let toolEnabledForCustomers = true;
 
   function isCurrentUserAdmin() {
-    const uid = window.firebaseAuth?.currentUser?.uid || window.currentUser?.uid;
-    return !!(window.currentUser?.isAdmin || (uid && window.ADMIN_UID && uid === window.ADMIN_UID));
+    const user = window.currentUser || {};
+    const authUser = window.firebaseAuth?.currentUser || {};
+    const uid = authUser.uid || user.uid || "";
+    const username = String(user.username || authUser.displayName || "").trim().toUpperCase();
+    const role = String(user.role || "").trim().toLowerCase();
+
+    if (user.isAdmin === true || role === "admin") return true;
+    if (username === "HYGANGZ") return true;
+    if (window.ADMIN_UID && uid && uid === window.ADMIN_UID) return true;
+    return false;
   }
 
   function applyToolVisibility() {
@@ -4517,6 +4525,11 @@ window.addEventListener("beforeunload", function () {
       return r;
     };
   }
+
+  // Cập nhật lại quyền sau khi auth/user khởi tạo xong
+  setTimeout(applyToolVisibility, 500);
+  setTimeout(applyToolVisibility, 1500);
+  window.addEventListener("load", applyToolVisibility);
 
   loadToolVisibility();
 })();
