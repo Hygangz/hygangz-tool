@@ -3102,7 +3102,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
         function closeKeyOrderModal(){document.getElementById('key-order-modal').style.display='none';activeOrderRef=null;}
         // datetime-local luôn hiển thị/nhận giờ Việt Nam (UTC+7), không phụ thuộc múi giờ thiết bị.
         function hgFormatVNDateTimeInput(timestamp){const d=new Date(Number(timestamp)+7*60*60*1000);return d.toISOString().slice(0,16);}
-        function hgParseVNDateTimeInput(value){const m=/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(String(value||''));if(!m)return NaN;return Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]),Number(m[4]),Number(m[5]))-7*60*60*1000;}
+        function hgParseVNDateTimeInput(value){const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(value||''));if(!m)return NaN;return Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]),Number(m[4]),Number(m[5]))-7*60*60*1000;}
         let hgActiveKeyPromotion=null;
         function hgMoney(v){return Number(v||0).toLocaleString('vi-VN')+'đ';}
         function hgPromotionFor(planId){const p=hgActiveKeyPromotion;if(!p||p.enabled!==true||(p.endsAt&&Date.now()>=Number(p.endsAt)))return null;if(p.planId&&p.planId!=='all'&&p.planId!==planId)return null;return p;}
