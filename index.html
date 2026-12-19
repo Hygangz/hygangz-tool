@@ -1235,7 +1235,7 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 </section>
                 <section class="hg-music-card">
                     <div class="hg-music-card-title"><span>🎧</span><div><h3>Phát file từ thiết bị</h3><p>MP3, WAV, M4A, OGG, AAC, FLAC, WebM</p></div></div>
-                    <label class="hg-music-upload" for="hg-music-file"><span style="font-size:1.8rem">☁️</span><strong>Chọn file nhạc</strong><small>Chọn tệp âm thanh từ máy tính hoặc điện thoại (tối đa 100 MB)</small></label>
+                    <label class="hg-music-upload" for="hg-music-file"><span style="font-size:1.8rem">☁️</span><strong>Chọn file nhạc</strong><small>Chọn tệp âm thanh từ máy tính hoặc điện thoại (tối đa 5 GB)</small></label>
                     <input id="hg-music-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac,.webm" hidden onchange="hgMusicLoadFile(event)">
                     <div id="hg-music-file-name" class="hg-music-status">Chưa chọn file.</div>
                     <audio id="hg-music-audio" controls preload="metadata" class="hg-music-audio" hidden></audio>
@@ -4265,8 +4265,8 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
                 event.target.value = '';
                 return;
             }
-            if (file.size > 100 * 1024 * 1024) {
-                showToast('File nhạc vượt quá giới hạn 100 MB.', 'warning');
+            if (file.size > 5 * 1024 * 1024 * 1024) {
+                showToast('File nhạc vượt quá giới hạn 5 GB.', 'warning');
                 event.target.value = '';
                 return;
             }
