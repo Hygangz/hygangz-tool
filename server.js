@@ -1,4 +1,5 @@
 const http = require('http');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
@@ -6,8 +7,14 @@ const { startTelegramPolling } = require('./lib/telegram');
 
 const ROOT = __dirname;
 const API_ROOT = path.join(ROOT, 'api');
+const DATA_DIR = path.join(ROOT, 'data');
+const BCR_CFG_FILE = path.join(DATA_DIR, 'bcr-config.json');
 const PORT = Number(process.env.PORT || 10000);
 const MAX_BODY_BYTES = 1024 * 1024;
+
+const ADMIN_PASS = process.env.ADMIN_PASS || '';
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const BCR_COOKIE_NAME = 'bcr_admin';
 
 const LIVE_API_URL =
   process.env.LIVE_API_URL ||
@@ -28,6 +35,65 @@ const predictState = {
   error: null
 };
 
+function loadBcrConfig() {
+  let saved = {};
+  try {
+    if (fs.existsSync(BCR_CFG_FILE)) {
+      saved = JSON.parse(fs.readFileSync(BCR_CFG_FILE, 'utf8'));
+    }
+  } catch {}
+  return {
+    enabled: saved.enabled !== false,
+    upstreamUrl: process.env.UPSTREAM_BCR_URL || saved.upstreamUrl || '',
+    upstreamToken: process.env.UPSTREAM_BCR_TOKEN || saved.upstreamToken || ''
+  };
+}
+
+function saveBcrConfig(next) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(BCR_CFG_FILE, JSON.stringify(next, null, 2), 'utf8');
+}
+
+function signBcrToken(payload) {
+  const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('base64url');
+  return `${data}.${sig}`;
+}
+
+function verifyBcrToken(token) {
+  if (!token || !token.includes('.')) return null;
+  const [data, sig] = token.split('.');
+  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('base64url');
+  if (sig.length !== expected.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  try {
+    const obj = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
+    if (!obj.exp || Date.now() > obj.exp) return null;
+    return obj;
+  } catch {
+    return null;
+  }
+}
+
+function parseCookies(req) {
+  const raw = req.headers.cookie || '';
+  return Object.fromEntries(
+    raw
+      .split(';')
+      .map(s => s.trim())
+      .filter(Boolean)
+      .map(pair => {
+        const idx = pair.indexOf('=');
+        return idx === -1 ? [pair, ''] : [pair.slice(0, idx), decodeURIComponent(pair.slice(idx + 1))];
+      })
+  );
+}
+
+function isBcrAdmin(req) {
+  const cookies = parseCookies(req);
+  return Boolean(verifyBcrToken(cookies[BCR_COOKIE_NAME]));
+}
+
 function normalizeResult(item) {
   if (!item || typeof item !== 'object') return null;
   const raw = String(item.ket_qua || '').trim().toLowerCase();
@@ -36,7 +102,6 @@ function normalizeResult(item) {
   if (typeof item.tong === 'number') return item.tong >= 11 ? 'T' : 'X';
   return null;
 }
-
 
 async function fetchJson(url) {
   const controller = new AbortController();
@@ -98,7 +163,6 @@ async function pollPredictApi() {
     predictState.records = sortedRecords.slice(-50);
     predictState.history = sortedRecords.map(normalizeResult).filter(Boolean).slice(-50);
 
-    // Chỉ cung cấp dữ liệu kết quả thực tế; không tạo tín hiệu dự đoán cược.
     predictState.prediction = 'CHỜ';
     predictState.confidence = 50;
     predictState.pattern = historyError
@@ -118,8 +182,14 @@ function sendJson(res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 
-function serveIndex(res) {
-  const file = path.join(ROOT, 'index.html');
+function serveHtmlFile(res, relativePath) {
+  const candidates = [
+    path.join(ROOT, 'public', relativePath),
+    path.join(ROOT, relativePath)
+  ];
+  const file = candidates.find(p => fs.existsSync(p));
+  if (!file) return sendJson(res, 404, { error: `Không tìm thấy ${relativePath}` });
+
   fs.readFile(file, (error, data) => {
     if (error) return sendJson(res, 500, { error: 'Không tải được giao diện.' });
     res.statusCode = 200;
@@ -167,6 +237,27 @@ function parseBody(req) {
 async function handleApi(req, res, pathname, searchParams) {
   if (pathname === '/api/predict') {
     return sendJson(res, 200, predictState);
+  }
+
+  if (pathname === '/api/bcr' && req.method === 'GET') {
+    const cfg = loadBcrConfig();
+    if (!cfg.enabled) return sendJson(res, 503, { error: 'Tạm dừng cấp dữ liệu BCR', data: [] });
+    if (!cfg.upstreamUrl) return sendJson(res, 503, { error: 'Chưa cấu hình API nguồn BCR', data: [] });
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const headers = { Accept: 'application/json' };
+      if (cfg.upstreamToken) headers.Authorization = `Bearer ${cfg.upstreamToken}`;
+      const r = await fetch(cfg.upstreamUrl, { headers, signal: controller.signal, cache: 'no-store' });
+      if (!r.ok) return sendJson(res, 502, { error: `Upstream HTTP ${r.status}`, data: [] });
+      const data = await r.json();
+      return sendJson(res, 200, Array.isArray(data) ? { data } : data);
+    } catch (err) {
+      return sendJson(res, 502, { error: err.message || 'Lỗi kết nối nguồn BCR', data: [] });
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   if (pathname === '/api/admin/realtime-stream' && req.method === 'GET') {
@@ -304,6 +395,57 @@ const server = http.createServer(async (req, res) => {
     return res.end('ok');
   }
 
+  if (pathname === '/admin' && req.method === 'GET') {
+    return serveHtmlFile(res, 'admin.html');
+  }
+
+  if (pathname === '/admin/login' && req.method === 'POST') {
+    try {
+      const body = await parseBody(req);
+      if (!ADMIN_PASS) return sendJson(res, 500, { error: 'Chưa đặt ADMIN_PASS' });
+      if (body?.password !== ADMIN_PASS) return sendJson(res, 401, { error: 'Sai mật khẩu' });
+      const maxAge = 60 * 60 * 24 * 7;
+      const token = signBcrToken({ role: 'admin', exp: Date.now() + maxAge * 1000 });
+      res.setHeader(
+        'Set-Cookie',
+        `${BCR_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}`
+      );
+      return sendJson(res, 200, { ok: true });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message || 'Body không hợp lệ' });
+    }
+  }
+
+  if (pathname === '/admin/config' && req.method === 'GET') {
+    if (!isBcrAdmin(req)) return sendJson(res, 401, { error: 'Unauthorized' });
+    const cfg = loadBcrConfig();
+    return sendJson(res, 200, {
+      enabled: cfg.enabled,
+      upstreamUrl: cfg.upstreamUrl,
+      hasToken: Boolean(cfg.upstreamToken)
+    });
+  }
+
+  if (pathname === '/admin/config' && req.method === 'POST') {
+    if (!isBcrAdmin(req)) return sendJson(res, 401, { error: 'Unauthorized' });
+    try {
+      const body = await parseBody(req);
+      const current = loadBcrConfig();
+      const next = {
+        enabled: body?.enabled !== false,
+        upstreamUrl: typeof body?.upstreamUrl === 'string' ? body.upstreamUrl.trim() : current.upstreamUrl,
+        upstreamToken:
+          typeof body?.upstreamToken === 'string' && body.upstreamToken.trim()
+            ? body.upstreamToken.trim()
+            : current.upstreamToken
+      };
+      saveBcrConfig(next);
+      return sendJson(res, 200, { ok: true });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message || 'Body không hợp lệ' });
+    }
+  }
+
   if (pathname === '/api' || pathname.startsWith('/api/')) {
     return handleApi(req, res, pathname, requestUrl.searchParams);
   }
@@ -315,8 +457,12 @@ const server = http.createServer(async (req, res) => {
     return fs.createReadStream(path.join(ROOT, 'favicon.svg')).pipe(res);
   }
 
+  if (pathname === '/tool') {
+    return serveHtmlFile(res, 'tool.html');
+  }
+
   if (pathname === '/' || pathname === '/index.html') {
-    return serveIndex(res);
+    return serveHtmlFile(res, 'tool.html');
   }
 
   res.statusCode = 404;
