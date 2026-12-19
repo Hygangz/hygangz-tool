@@ -4148,4 +4148,233 @@ window.addEventListener("beforeunload", function () {
     }
 });
 </script>
+<!-- HYGANGZ AUTO PREDICTOR -->
+<div id="hg-auto-predictor" class="hg-ap-card">
+  <div class="hg-ap-top">
+    <div>
+      <div class="hg-ap-title">⚡ HYGANGZ AUTO PREDICTOR</div>
+      <div class="hg-ap-sub">DỰ ĐOÁN PHIÊN TIẾP THEO (<span id="hg-rt-next-session">#--</span>)</div>
+    </div>
+    <div class="hg-ap-meta">
+      <div>Đang tự động cập nhật mỗi 2s</div>
+      <div id="hg-rt-status">Đang phân tích...</div>
+    </div>
+  </div>
 
+  <div class="hg-ap-main">
+    <div id="hg-rt-pred" class="hg-ap-pred hg-wait">CHỜ</div>
+    <div class="hg-ap-right">
+      <div id="hg-rt-conf" class="hg-ap-conf">--%</div>
+      <div id="hg-rt-ratio" class="hg-ap-ratio">Tỷ lệ Tài --% / Xỉu --%</div>
+    </div>
+  </div>
+
+  <div id="hg-rt-last" class="hg-ap-last">Phiên gần nhất: --</div>
+  <div id="hg-rt-chips" class="hg-ap-chips"></div>
+</div>
+
+<style>
+  .hg-ap-card {
+    background: linear-gradient(180deg, #101a32 0%, #0b1222 100%);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 14px;
+    padding: 16px 20px;
+    color: #e6ecff;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  .hg-ap-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .hg-ap-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.4px;
+  }
+  .hg-ap-sub {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 3px;
+  }
+  .hg-ap-meta {
+    font-size: 12px;
+    color: #94a3b8;
+    text-align: right;
+  }
+  .hg-ap-main {
+    margin-top: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 14px;
+  }
+  .hg-ap-pred {
+    font-size: 38px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 1px;
+  }
+  .hg-ap-pred.hg-xiu { color: #ef4444; }
+  .hg-ap-pred.hg-tai { color: #22c55e; }
+  .hg-ap-pred.hg-wait { color: #94a3b8; font-size: 28px; }
+  .hg-ap-right { text-align: right; }
+  .hg-ap-conf {
+    font-size: 24px;
+    font-weight: 900;
+    color: #38bdf8;
+  }
+  .hg-ap-ratio {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+  .hg-ap-last {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .hg-ap-chips {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .hg-chip {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .hg-chip.X {
+    background: rgba(239, 68, 68, 0.18);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.45);
+  }
+  .hg-chip.T {
+    background: rgba(34, 197, 94, 0.18);
+    color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.45);
+  }
+</style>
+
+<script>
+(() => {
+  const API_LATEST = "https://exceptions-configurations-cycle-directory.trycloudflare.com/api/tx";
+  const API_HISTORY = "https://exceptions-configurations-cycle-directory.trycloudflare.com/api/tx/history";
+
+  const FALLBACK_HISTORY = [
+    { phien: 3366766, ket_qua: "Xỉu", tong: 10, xuc_xac_1: 3, xuc_xac_2: 3, xuc_xac_3: 4, thoi_gian: "17-12-2026 13:45:37 UTC+7" },
+    { phien: 3366765, ket_qua: "Xỉu", tong: 9,  xuc_xac_1: 3, xuc_xac_2: 3, xuc_xac_3: 3, thoi_gian: "17-12-2026 13:44:27 UTC+7" },
+    { phien: 3366764, ket_qua: "Tài", tong: 11, xuc_xac_1: 3, xuc_xac_2: 6, xuc_xac_3: 2, thoi_gian: "17-12-2026 13:43:17 UTC+7" },
+    { phien: 3366763, ket_qua: "Xỉu", tong: 8,  xuc_xac_1: 4, xuc_xac_2: 1, xuc_xac_3: 3, thoi_gian: "17-12-2026 13:42:07 UTC+7" },
+    { phien: 3366762, ket_qua: "Tài", tong: 16, xuc_xac_1: 6, xuc_xac_2: 6, xuc_xac_3: 4, thoi_gian: "17-12-2026 13:40:57 UTC+7" },
+    { phien: 3366761, ket_qua: "Tài", tong: 14, xuc_xac_1: 2, xuc_xac_2: 6, xuc_xac_3: 6, thoi_gian: "17-12-2026 13:39:47 UTC+7" }
+  ];
+
+  const toCode = (kq) => (String(kq || "").toLowerCase().includes("tài") ? "T" : "X");
+
+  function calcPredict(list) {
+    if (!list.length) return { pred: "CHỜ", cls: "hg-wait", conf: "--%", taiPct: 50, xiuPct: 50 };
+    const codes = list.map((x) => toCode(x.ket_qua));
+    const tai = codes.filter((c) => c === "T").length;
+    const taiPct = Math.round((tai / codes.length) * 100);
+    const xiuPct = 100 - taiPct;
+
+    const c0 = codes[0];
+    const c1 = codes[1] ?? c0;
+    const bet = c0 === c1;
+    const nextCode = bet ? c0 : (c0 === "T" ? "X" : "T");
+    const conf = Math.min(88, Math.max(55, (bet ? 68 : 60) + Math.abs(taiPct - xiuPct) / 2));
+
+    return {
+      pred: nextCode === "T" ? "TÀI" : "XỈU",
+      cls: nextCode === "T" ? "hg-tai" : "hg-xiu",
+      conf: `${Math.round(conf)}%`,
+      taiPct,
+      xiuPct
+    };
+  }
+
+  function render(latest, history) {
+    const list = Array.isArray(history) && history.length ? history : FALLBACK_HISTORY;
+    const newest = latest && latest.phien ? latest : list[0];
+    const info = calcPredict(list);
+
+    const predEl = document.getElementById("hg-rt-pred");
+    predEl.textContent = info.pred;
+    predEl.className = `hg-ap-pred ${info.cls}`;
+
+    document.getElementById("hg-rt-next-session").textContent =
+      newest && newest.phien ? `#${Number(newest.phien) + 1}` : "#--";
+    document.getElementById("hg-rt-conf").textContent = info.conf;
+    document.getElementById("hg-rt-ratio").textContent =
+      `Tỷ lệ Tài ${info.taiPct}% / Xỉu ${info.xiuPct}%`;
+
+    if (newest && newest.phien) {
+      const d = `${newest.xuc_xac_1 ?? "?"}-${newest.xuc_xac_2 ?? "?"}-${newest.xuc_xac_3 ?? "?"}`;
+      document.getElementById("hg-rt-last").textContent =
+        `Phiên gần nhất: #${newest.phien} (${newest.ket_qua}, tổng ${newest.tong} [${d}]) · ${newest.thoi_gian || ""}`;
+    }
+
+    document.getElementById("hg-rt-chips").innerHTML = list
+      .slice(0, 12)
+      .reverse()
+      .map((x) => {
+        const c = toCode(x.ket_qua);
+        return `<span class="hg-chip ${c}" title="#${x.phien} - ${x.ket_qua}">${c}</span>`;
+      })
+      .join("");
+  }
+
+  async function sync() {
+    const statusEl = document.getElementById("hg-rt-status");
+    try {
+      const [r1, r2] = await Promise.all([
+        fetch(API_LATEST, { cache: "no-store" }),
+        fetch(API_HISTORY, { cache: "no-store" })
+      ]);
+      const latest = r1.ok ? await r1.json() : null;
+      const hJson = r2.ok ? await r2.json() : null;
+      const history = hJson && Array.isArray(hJson.history) ? hJson.history : FALLBACK_HISTORY;
+      render(latest, history);
+      statusEl.textContent = "Đã đồng bộ API";
+    } catch {
+      render(FALLBACK_HISTORY[0], FALLBACK_HISTORY);
+      statusEl.textContent = "Fallback (CORS/Offline)";
+    }
+  }
+
+  sync();
+  setInterval(sync, 2000);
+})();
+</script>
+    <script>
+(() => {
+  function pinPredictorToTop() {
+    const card = document.getElementById("hg-auto-predictor");
+    if (!card) return;
+    const anchor =
+      document.querySelector(".announcement-bar, #announcement-bar, .main-container, main") ||
+      document.body;
+    if (anchor === document.body) {
+      if (document.body.firstElementChild !== card) {
+        document.body.prepend(card);
+      }
+    } else if (anchor.nextElementSibling !== card) {
+      anchor.insertAdjacentElement("afterend", card);
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", pinPredictorToTop);
+  } else {
+    pinPredictorToTop();
+  }
+})();
+</script>
