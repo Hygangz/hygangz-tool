@@ -1559,6 +1559,19 @@ header::after {
         <div id="tab-tool" class="panel">
             <div id="license-lock-overlay" class="license-lock-overlay"><div class="license-lock-card"><div style="font-size:2.2rem">🔒</div><h3>KEY CHƯA KÍCH HOẠT HOẶC ĐÃ HẾT HẠN</h3><p id="license-lock-message">Vui lòng mua KEY mới hoặc nhập KEY hợp lệ để tiếp tục sử dụng Tool.</p><button type="button" class="btn-custom" onclick="activateTab('tab-pricing')">MUA KEY MỚI</button> <button type="button" class="btn-custom" onclick="activateTab('tab-profile')">NHẬP KEY</button></div></div>
             <div class="game-hub-head"><div><div class="game-hub-kicker">HYGANGZ ANALYTICS · GAME WORKSPACE</div><h2 class="game-hub-title">Trung tâm phân tích trò chơi</h2><p class="game-hub-subtitle">Chọn trò chơi để ghi nhận phiên và theo dõi lịch sử dữ liệu: Tài Xỉu thường, Tài Xỉu MD5 và Baccarat.</p></div><span class="game-hub-status">Khu vực nhập dữ liệu</span></div>
+            <div class="profile-section-box" style="margin:14px 0;padding:14px;">
+                <div class="form-group" style="margin:0;">
+                    <label for="portal-select" style="font-weight:700;">🏠 CHỌN NHÀ CÁI / CỔNG GAME</label>
+                    <select id="portal-select" onchange="onPortalChange()" style="width:100%;max-width:420px;">
+                        <option value="Sunwin">Sunwin</option>
+                        <option value="Go88">Go88</option>
+                        <option value="Hitclub">Hitclub</option>
+                        <option value="B52">B52</option>
+                        <option value="Rikvip">Rikvip</option>
+                        <option value="LC79">LC79</option>
+                    </select>
+                </div>
+            </div>
             <div class="game-mode-grid" id="provider-game-grid" role="group" aria-label="Trò chơi của nhà cái đang chọn">
                 <button type="button" class="game-mode-card active" id="mode-taixiu" onclick="setGameMode('taixiu')"><span class="game-mode-icon">🎲</span><span class="game-mode-name">Tài Xỉu thường</span><span class="game-mode-desc">Ghi nhận 3 viên xúc xắc và tổng điểm</span></button>
                 <button type="button" class="game-mode-card" id="mode-md5" onclick="setGameMode('md5')"><span class="game-mode-icon">🔐</span><span class="game-mode-name">Tài Xỉu MD5</span><span class="game-mode-desc">Lưu mã MD5 và kết quả phiên đã công bố</span></button>
@@ -1620,18 +1633,6 @@ header::after {
                     <div class="profile-section-box">
                         <h3 id="game-entry-title" style="color: var(--accent-color); margin-bottom: 15px; font-size: 1.1rem;">📥 Ghi nhận kết quả · Tài Xỉu thường</h3>
                         
-                        <div class="form-group">
-                            <label>Chọn Cổng Game</label>
-                            <select id="portal-select" onchange="onPortalChange()">
-                                <option value="Sunwin">Sunwin</option>
-                                <option value="Go88">Go88</option>
-                                <option value="Hitclub">Hitclub</option>
-                                <option value="B52">B52</option>
-                                <option value="Rikvip">Rikvip</option>
-                                <option value="LC79">LC79</option>
-                            </select>
-                        </div>
-
                         <form onsubmit="submitAndAutoAdvance(event)">
                             <div class="form-group"><label>Mã phiên đã kết thúc</label><input type="text" id="input-session-id" value="668223" required><div class="field-note">Nhập mã phiên đã có kết quả. Lịch sử được lưu riêng theo cổng game và loại trò chơi.</div></div>
                             <div id="entry-taixiu" class="game-mode-panel">
