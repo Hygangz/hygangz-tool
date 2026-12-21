@@ -3,34 +3,193 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>HYGANGZ - Tài Xỉu MD5</title>
+  <title>HYGANGZ AUTO PREDICTOR • MD5</title>
   <style>
-    body{margin:0;background:#070b16;color:#e6ecff;font-family:system-ui,sans-serif;padding:20px}
-    .box{max-width:760px;margin:0 auto;background:#0d1429;border:1px solid #2b3b6e;border-radius:14px;padding:18px}
-    .st{color:#34d399;margin:8px 0 12px;font-size:14px}
-    .err{color:#f87171}
-    pre{background:#040814;border:1px solid #1e293b;border-radius:10px;padding:12px;overflow:auto;font-size:13px}
+    :root{--bg:#070713;--card:#0e0d21;--line:#252147;--txt:#efeefe;--muted:#8f8ab5;--green:#22c55e;--red:#ef4444;--violet:#c084fc;--amber:#f59e0b}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 80% 0%,#21153d,var(--bg) 60%);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    .panel{width:100%;max-width:780px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+    .head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.04em;color:#a78bfa;font-size:15px}
+    .subhead{font-size:12px;letter-spacing:.08em;color:var(--muted);margin-top:4px;text-transform:uppercase}
+    .meta{text-align:right;font-size:12px;color:var(--muted);line-height:1.5}
+    .meta .bad{color:#f87171;font-weight:600}
+    .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:18px;flex-wrap:wrap}
+    .pred{font-size:clamp(46px,9vw,72px);font-weight:900;line-height:1;color:var(--green)}
+    .pred.xiu{color:var(--violet)} .pred.wait{color:var(--amber);font-size:clamp(32px,6vw,48px)}
+    .stat{text-align:right}
+    .conf{font-size:clamp(34px,6vw,52px);font-weight:900;line-height:1;color:#38bdf8}
+    .ratio{font-size:14px;color:#d8d4f2;margin-top:6px}
+    .last{margin-top:18px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .hash{margin-top:8px;font-size:12px;color:#a5b4fc;word-break:break-all}
+    .hist-wrap{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+    .hist-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+    .bead{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+    .sq{width:34px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:13px;border:1px solid transparent}
+    .sq.t{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.45);color:#4ade80}
+    .sq.x{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45);color:#f87171}
+    .hist-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .chip{font-size:11px;padding:4px 8px;border-radius:7px;background:#171230;border:1px solid #352b69;color:#ddd6fe}
+    .foot{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+    .btn{background:#181333;color:#ddd6fe;border:1px solid #3c2f78;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
   </style>
 </head>
 <body>
-  <div class="box">
-    <h2>🔐 Tài Xỉu MD5</h2>
-    <div id="st" class="st">Đang tải...</div>
-    <pre id="out">{}</pre>
+  <div class="panel">
+    <div class="head">
+      <div>
+        <div class="brand">⚡ HYGANGZ AUTO PREDICTOR <span style="color:var(--muted);font-weight:600">• TX MD5</span></div>
+        <div class="subhead" id="nextPhien">DỰ ĐOÁN PHIÊN TIẾP THEO (#--)</div>
+      </div>
+      <div class="meta">
+        <div>Đang tự động cập nhật mỗi 2s</div>
+        <div id="syncTxt">Đang đồng bộ API...</div>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="pred wait" id="predTxt">CHỜ</div>
+      <div class="stat">
+        <div class="conf" id="confTxt">--%</div>
+        <div class="ratio" id="ratioTxt">Tỷ lệ Tài --% / Xỉu --%</div>
+      </div>
+    </div>
+
+    <div class="last">
+      <span id="lastTxt">Phiên gần nhất: #--</span>
+      <span id="betTxt">Cược #-- • --s</span>
+    </div>
+    <div class="hash" id="md5Txt">MD5: --</div>
+
+    <div class="hist-wrap">
+      <div class="hist-top">
+        <span>LỊCH SỬ PHIÊN MD5</span>
+        <span id="histSrc">Đang tải...</span>
+      </div>
+      <div class="bead" id="beadBox"></div>
+      <div class="hist-list" id="histList"></div>
+    </div>
+
+    <div class="foot">
+      <span id="clockTxt">--/--/---- --:--:-- UTC+7</span>
+      <button class="btn" id="btnNow">Cập nhật ngay</button>
+    </div>
   </div>
-<script>
-const URL_API = "https://hygangz-lc79-admin.onrender.com/api/lc79?game=txmd5";
-async function run() {
-  const st = document.getElementById("st");
-  try {
-    const r = await fetch(URL_API, { cache: "no-store" });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) { st.className = "st err"; st.textContent = d.error || "Lỗi " + r.status; return; }
-    st.className = "st"; st.textContent = "Đang chạy";
-    document.getElementById("out").textContent = JSON.stringify(d, null, 2);
-  } catch (e) { st.className = "st err"; st.textContent = "Lỗi mạng"; }
-}
-run(); setInterval(run, 2000);
-</script>
+
+  <script>
+    const GAME = "txmd5";
+    const API_URL = `https://hygangz-lc79-admin.onrender.com/api/lc79?game=${GAME}`;
+    const HIST_KEY = `hygangz_sq_${GAME}`;
+    const $ = (id) => document.getElementById(id);
+
+    const num = (v) => Number(String(v ?? "0").replace(/[^\d.-]/g, "")) || 0;
+    const loadH = () => { try { return JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch { return []; } };
+    const saveH = (a) => { try { localStorage.setItem(HIST_KEY, JSON.stringify(a.slice(-30))); } catch {} };
+
+    function toCode(val) {
+      const s = String(val ?? "").trim().toLowerCase();
+      if (/^(t|tai|tài|over|big)$/.test(s)) return "T";
+      if (/^(x|xiu|xỉu|under|small)$/.test(s)) return "X";
+      return "";
+    }
+
+    function normalizeRow(item) {
+      if (!item || typeof item !== "object") return null;
+      const p = Number(item.phien ?? item.session ?? item.id ?? item.round ?? 0) || 0;
+      const k = toCode(item.ket_qua ?? item.result ?? item.kq ?? item.side ?? item.code ?? "");
+      if (!k && !p) return null;
+      const tong = item.tong ?? item.total ?? null;
+      return { p, k: k || "T", tong };
+    }
+
+    function extractApiHistory(data) {
+      const cands = [
+        data.history, data.lich_su, data.sessions, data.cau, data.records, data.items,
+        data.data?.history, data.data?.lich_su, data.data?.sessions, data.data?.items
+      ];
+      for (const arr of cands) {
+        if (Array.isArray(arr) && arr.length) {
+          const rows = arr.map(normalizeRow).filter(Boolean);
+          if (rows.length) return rows.slice(-24);
+        }
+      }
+      return [];
+    }
+
+    function render(data) {
+      const b = data.betting_info || {};
+      const tVal = num(b.tien_cuoc?.tai), xVal = num(b.tien_cuoc?.xiu);
+      const total = tVal + xVal;
+      const tPct = total ? Math.round((tVal / total) * 100) : 50;
+      const xPct = 100 - tPct;
+
+      const phien = Number(data.phien) || 0;
+      $("nextPhien").textContent = `DỰ ĐOÁN PHIÊN TIẾP THEO (#${phien ? phien + 1 : "--"})`;
+
+      const kq = String(data.ket_qua || "");
+      const code = toCode(kq);
+      const d1 = data.xuc_xac_1 ?? "-", d2 = data.xuc_xac_2 ?? "-", d3 = data.xuc_xac_3 ?? "-";
+      $("lastTxt").textContent = `Phiên gần nhất: #${phien || "--"} (${kq || "--"}, tổng ${data.tong ?? "--"} [${d1}-${d2}-${d3}])`;
+      $("betTxt").textContent = `Cược #${b.phien_cuoc || "--"} • ${b.dem_nguoc ?? "--"}s`;
+      $("md5Txt").textContent = `MD5: ${data.md5 || b.md5 || data.hash || "--"}`;
+
+      let rows = extractApiHistory(data);
+      let fromApi = rows.length > 0;
+
+      if (!fromApi) {
+        rows = loadH();
+        if (phien && code) {
+          const rec = { p: phien, k: code, tong: data.tong ?? null };
+          const idx = rows.findIndex((item) => item.p === phien);
+          if (idx >= 0) rows[idx] = rec; else rows.push(rec);
+          rows = rows.slice(-24);
+          saveH(rows);
+        }
+      }
+
+      $("histSrc").textContent = fromApi ? `Từ API (${rows.length} phiên)` : `Bộ nhớ tạm (${rows.length} phiên)`;
+      $("beadBox").innerHTML = rows.map((x) =>
+        `<span class="sq ${x.k === "T" ? "t" : "x"}" title="#${x.p || "--"}">${x.k}</span>`
+      ).join("");
+      $("histList").innerHTML = rows.slice(-8).reverse().map((x) =>
+        `<span class="chip">#${x.p || "--"} • ${x.k === "T" ? "Tài" : "Xỉu"}${x.tong != null ? ` (${x.tong})` : ""}</span>`
+      ).join("");
+
+      const pick = tPct > xPct ? "XỈU" : "TÀI";
+      const conf = Math.min(93, 60 + Math.round(Math.abs(tPct - xPct) * 0.35));
+      const predEl = $("predTxt");
+      predEl.textContent = pick;
+      predEl.className = `pred ${pick === "TÀI" ? "" : "xiu"}`;
+      $("confTxt").textContent = `${conf}%`;
+      $("ratioTxt").textContent = `Tỷ lệ Tài ${tPct}% / Xỉu ${xPct}%`;
+
+      const now = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+      $("clockTxt").textContent = `${now} UTC+7`;
+    }
+
+    async function poll() {
+      const syncEl = $("syncTxt");
+      try {
+        const r = await fetch(API_URL, { cache: "no-store" });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          throw new Error(data.error || (r.status === 423 ? "Tool đang tạm khóa (423)" : `HTTP ${r.status}`));
+        }
+        syncEl.textContent = "Đã đồng bộ API";
+        syncEl.className = "";
+        render(data);
+      } catch (e) {
+        syncEl.textContent = e.message;
+        syncEl.className = "bad";
+        const predEl = $("predTxt");
+        predEl.textContent = "TẠM DỪNG";
+        predEl.className = "pred wait";
+      }
+    }
+
+    $("btnNow").addEventListener("click", poll);
+    poll();
+    setInterval(poll, 2000);
+  </script>
 </body>
 </html>
