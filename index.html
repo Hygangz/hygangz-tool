@@ -2303,7 +2303,8 @@ header::after {
             if(!portalSelect){showToast('Không tìm thấy khu vực chọn cổng game. Vui lòng tải lại trang.','error');return;}
             const portal=portalSelect.value;
             if(!isToolProviderEnabled(portal)){showToolMaintenance();return;}
-            if(!isToolGameEnabled(currentGameMode,portal)){renderProviderGameCards();return;}
+            renderProviderGameCards();
+            if(!isToolGameEnabled(currentGameMode,portal))return;
             const title=document.getElementById('portal-title-display');if(title)title.textContent=portal+' · '+gameModeLabel(currentGameMode);
             const badge=document.getElementById('displayGameBadge');if(badge)badge.textContent=portal.toUpperCase()+' · '+gameModeLabel(currentGameMode).toUpperCase();
             const nextSessionId=getNextSessionId(portal,currentGameMode);
