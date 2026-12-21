@@ -8,6 +8,7 @@ const { startTelegramPolling } = require('./lib/telegram');
 const ROOT = __dirname;
 const API_ROOT = path.join(ROOT, 'api');
 const DATA_DIR = path.join(ROOT, 'data');
+const TOOLS_DIR = path.join(ROOT, 'tools');
 const BCR_CFG_FILE = path.join(DATA_DIR, 'bcr-config.json');
 const DEFAULT_BCR_PRIMARY_URL = 'https://prohibited-chain-ghz-florists.trycloudflare.com/api/bcr';
 const bcrPrimaryTestState = { ok: null, status: null, latencyMs: null, testedAt: null, error: 'Chưa kiểm tra' };
@@ -439,7 +440,26 @@ async function handleAdminRealtimeStream(req, res) {
 const server = http.createServer(async (req, res) => {
   const requestUrl = new URL(req.url, 'http://localhost');
   const pathname = decodeURIComponent(requestUrl.pathname);
-
+const ALLOWED_TOOLS = new Set(['tx.html', 'txmd5.html', 'xocdia.html']);
+if (pathname.startsWith('/tools/') && (req.method === 'GET' || req.method === 'HEAD')) {
+  const fileName = path.basename(pathname);
+  if (!ALLOWED_TOOLS.has(fileName)) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Not found');
+  }
+  const filePath = path.join(TOOLS_DIR, fileName);
+  return fs.readFile(filePath, (err, content) => {
+    if (err) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('Tool file missing');
+    }
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    return res.end(req.method === 'HEAD' ? undefined : content);
+  });
+}
   if (pathname === '/healthz') {
     res.statusCode = 200;
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
