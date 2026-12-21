@@ -22,14 +22,16 @@
     .conf{font-size:clamp(34px,6vw,52px);font-weight:900;line-height:1;color:#38bdf8}
     .ratio{font-size:14px;color:#cbd5e1;margin-top:6px}
     .last{margin-top:18px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-    .bead{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .hist-wrap{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+    .hist-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+    .bead{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
     .sq{width:34px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:13px;border:1px solid transparent}
     .sq.t{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.45);color:#4ade80}
     .sq.x{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45);color:#f87171}
+    .hist-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .chip{font-size:11px;padding:4px 8px;border-radius:7px;background:#0d1729;border:1px solid #1d3152;color:#cbd5e1}
     .foot{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
     .btn{background:#0f1a2e;color:#cbd5e1;border:1px solid #24395c;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
-    details{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
-    pre{margin:8px 0 0;font-size:11px;color:#94a3b8;max-height:180px;overflow:auto}
   </style>
 </head>
 <body>
@@ -40,7 +42,7 @@
         <div class="subhead" id="nextPhien">DỰ ĐOÁN PHIÊN TIẾP THEO (#--)</div>
       </div>
       <div class="meta">
-        <div id="pollTxt">Đang tự động cập nhật mỗi 2s</div>
+        <div>Đang tự động cập nhật mỗi 2s</div>
         <div class="sync" id="syncTxt">Đang đồng bộ API...</div>
       </div>
     </div>
@@ -55,20 +57,22 @@
 
     <div class="last">
       <span id="lastTxt">Phiên gần nhất: #--</span>
-      <span id="betTxt">Đếm ngược: --s</span>
+      <span id="betTxt">Cược #-- • --s</span>
     </div>
 
-    <div class="bead" id="beadBox"></div>
+    <div class="hist-wrap">
+      <div class="hist-top">
+        <span>LỊCH SỬ PHIÊN</span>
+        <span id="histSrc">Đang tải...</span>
+      </div>
+      <div class="bead" id="beadBox"></div>
+      <div class="hist-list" id="histList"></div>
+    </div>
 
     <div class="foot">
       <span id="clockTxt">--/--/---- --:--:-- UTC+7</span>
       <button class="btn" id="btnNow">Cập nhật ngay</button>
     </div>
-
-    <details>
-      <summary style="cursor:pointer;color:var(--muted);font-size:12px">JSON gốc</summary>
-      <pre id="rawJson">{}</pre>
-    </details>
   </div>
 
   <script>
@@ -79,27 +83,52 @@
 
     const num = (v) => Number(String(v ?? "0").replace(/[^\d.-]/g, "")) || 0;
     const loadH = () => { try { return JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch { return []; } };
-    const saveH = (a) => { try { localStorage.setItem(HIST_KEY, JSON.stringify(a.slice(-24))); } catch {} };
+    const saveH = (a) => { try { localStorage.setItem(HIST_KEY, JSON.stringify(a.slice(-30))); } catch {} };
 
-    function calcSignal(data, tPct, xPct) {
-      const hist = loadH();
-      const last = hist.slice(-4);
+    function toCode(val) {
+      const s = String(val ?? "").trim().toLowerCase();
+      if (/^(t|tai|tài|over|big)$/.test(s)) return "T";
+      if (/^(x|xiu|xỉu|under|small)$/.test(s)) return "X";
+      return "";
+    }
+
+    function normalizeRow(item) {
+      if (!item || typeof item !== "object") return null;
+      const p = Number(item.phien ?? item.session ?? item.id ?? item.round ?? 0) || 0;
+      const rawKq = item.ket_qua ?? item.result ?? item.kq ?? item.side ?? item.code ?? "";
+      const k = toCode(rawKq);
+      if (!k && !p) return null;
+      const dice = Array.isArray(item.xuc_xac) ? item.xuc_xac
+        : [item.xuc_xac_1, item.xuc_xac_2, item.xuc_xac_3].filter((x) => x != null);
+      const tong = item.tong ?? item.total ?? (dice.length ? dice.reduce((a, b) => a + num(b), 0) : null);
+      return { p, k: k || "T", tong, dice };
+    }
+
+    function extractApiHistory(data) {
+      const cands = [
+        data.history, data.lich_su, data.sessions, data.cau, data.records, data.items,
+        data.data?.history, data.data?.lich_su, data.data?.sessions, data.data?.items
+      ];
+      for (const arr of cands) {
+        if (Array.isArray(arr) && arr.length) {
+          const rows = arr.map(normalizeRow).filter(Boolean);
+          if (rows.length) return rows.slice(-24);
+        }
+      }
+      return [];
+    }
+
+    function calcSignal(rows, tPct, xPct) {
+      const last = rows.slice(-4);
       const streakT = last.filter((x) => x.k === "T").length;
       const streakX = last.filter((x) => x.k === "X").length;
-      let pick = "TÀI", conf = 62;
       if (Math.abs(tPct - xPct) >= 12) {
-        pick = tPct > xPct ? "XỈU" : "TÀI";
-        conf = Math.min(92, 65 + Math.round(Math.abs(tPct - xPct) * 0.35));
-      } else if (streakT >= 3) {
-        pick = "XỈU"; conf = 76;
-      } else if (streakX >= 3) {
-        pick = "TÀI"; conf = 76;
-      } else {
-        const kq = String(data.ket_qua || "");
-        pick = /tai|tài/i.test(kq) ? "XỈU" : "TÀI";
-        conf = 58 + ((Number(data.tong) || 10) % 18);
+        return { pick: tPct > xPct ? "XỈU" : "TÀI", conf: Math.min(92, 65 + Math.round(Math.abs(tPct - xPct) * 0.35)) };
       }
-      return { pick, conf };
+      if (streakT >= 3) return { pick: "XỈU", conf: 76 };
+      if (streakX >= 3) return { pick: "TÀI", conf: 76 };
+      const top = rows[rows.length - 1];
+      return { pick: top?.k === "T" ? "XỈU" : "TÀI", conf: 62 };
     }
 
     function render(data) {
@@ -113,34 +142,42 @@
       $("nextPhien").textContent = `DỰ ĐOÁN PHIÊN TIẾP THEO (#${phien ? phien + 1 : "--"})`;
 
       const kq = String(data.ket_qua || "");
-      const isT = /tai|tài/i.test(kq), isX = /xiu|xỉu/i.test(kq);
+      const code = toCode(kq);
       const d1 = data.xuc_xac_1 ?? "-", d2 = data.xuc_xac_2 ?? "-", d3 = data.xuc_xac_3 ?? "-";
       $("lastTxt").textContent = `Phiên gần nhất: #${phien || "--"} (${kq || "--"}, tổng ${data.tong ?? "--"} [${d1}-${d2}-${d3}])`;
       $("betTxt").textContent = `Cược #${b.phien_cuoc || "--"} • ${b.dem_nguoc ?? "--"}s`;
 
-      if (phien && (isT || isX)) {
-        const h = loadH();
-        const code = isT ? "T" : "X";
-        const idx = h.findIndex((item) => item.p === phien);
-        const rec = { p: phien, k: code };
-        if (idx >= 0) h[idx] = rec; else h.push(rec);
-        saveH(h);
+      let rows = extractApiHistory(data);
+      let fromApi = rows.length > 0;
+
+      if (!fromApi) {
+        rows = loadH();
+        if (phien && code) {
+          const rec = { p: phien, k: code, tong: data.tong ?? null, dice: [d1, d2, d3] };
+          const idx = rows.findIndex((item) => item.p === phien);
+          if (idx >= 0) rows[idx] = rec; else rows.push(rec);
+          rows = rows.slice(-24);
+          saveH(rows);
+        }
       }
 
-      const { pick, conf } = calcSignal(data, tPct, xPct);
+      $("histSrc").textContent = fromApi ? `Từ API (${rows.length} phiên)` : `Bộ nhớ tạm (${rows.length} phiên)`;
+      $("beadBox").innerHTML = rows.map((x) =>
+        `<span class="sq ${x.k === "T" ? "t" : "x"}" title="#${x.p || "--"}">${x.k}</span>`
+      ).join("");
+      $("histList").innerHTML = rows.slice(-8).reverse().map((x) =>
+        `<span class="chip">#${x.p || "--"} • ${x.k === "T" ? "Tài" : "Xỉu"}${x.tong != null ? ` (${x.tong})` : ""}</span>`
+      ).join("");
+
+      const { pick, conf } = calcSignal(rows, tPct, xPct);
       const predEl = $("predTxt");
       predEl.textContent = pick;
       predEl.className = `pred ${pick === "TÀI" ? "" : "xiu"}`;
       $("confTxt").textContent = `${conf}%`;
       $("ratioTxt").textContent = `Tỷ lệ Tài ${tPct}% / Xỉu ${xPct}%`;
 
-      $("beadBox").innerHTML = loadH().map((x) =>
-        `<span class="sq ${x.k === "T" ? "t" : "x"}" title="#${x.p}">${x.k}</span>`
-      ).join("");
-
       const now = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
       $("clockTxt").textContent = `${now} UTC+7`;
-      $("rawJson").textContent = JSON.stringify(data, null, 2);
     }
 
     async function poll() {
