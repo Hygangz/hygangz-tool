@@ -3,26 +3,26 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>HYGANGZ AUTO PREDICTOR • Tài Xỉu</title>
+  <title>HYGANGZ AUTO PREDICTOR • Xóc Đĩa</title>
   <style>
-    :root{--bg:#060a12;--card:#0a111d;--line:#18263b;--txt:#e6eefc;--muted:#7f93b0;--green:#22c55e;--cyan:#22d3ee;--amber:#f59e0b}
+    :root{--bg:#060c12;--card:#0b1620;--line:#183242;--txt:#e6f4fa;--muted:#7ea3b5;--green:#22c55e;--amber:#fbbf24}
     *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 15% 0%,#0f1d33,var(--bg) 60%);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 50% 0%,#0f2938,var(--bg) 60%);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
     .panel{width:100%;max-width:840px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
     .head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
-    .brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.04em;color:#60a5fa;font-size:15px}
+    .brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.04em;color:#2dd4bf;font-size:15px}
     .subhead{font-size:12px;letter-spacing:.08em;color:var(--muted);margin-top:4px;text-transform:uppercase}
     .meta{text-align:right;font-size:12px;color:var(--muted);line-height:1.5}
-    .meta .sync{color:#94a3b8} .meta .bad{color:#f87171;font-weight:600}
+    .meta .bad{color:#f87171;font-weight:600}
     .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:18px;flex-wrap:wrap}
-    .pred{font-size:clamp(46px,9vw,72px);font-weight:900;line-height:1;letter-spacing:.02em;color:var(--green)}
-    .pred.xiu{color:var(--cyan)} .pred.wait{color:var(--amber);font-size:clamp(32px,6vw,48px)}
-    .reason{font-size:12px;color:#93c5fd;margin-top:8px}
+    .pred{font-size:clamp(46px,9vw,72px);font-weight:900;line-height:1;color:var(--green)}
+    .pred.le{color:var(--amber)} .pred.wait{color:#94a3b8;font-size:clamp(32px,6vw,48px)}
+    .reason{font-size:12px;color:#5eead4;margin-top:8px}
     .stat{text-align:right}
     .conf{font-size:clamp(34px,6vw,52px);font-weight:900;line-height:1;color:#38bdf8}
     .ratio{font-size:14px;color:#cbd5e1;margin-top:6px}
     .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:16px}
-    .mcard{background:#070c16;border:1px solid #16243b;border-radius:12px;padding:10px 12px}
+    .mcard{background:#081119;border:1px solid #163040;border-radius:12px;padding:10px 12px}
     .mlbl{font-size:11px;color:var(--muted);text-transform:uppercase}
     .mval{font-size:16px;font-weight:800;margin-top:4px}
     .last{margin-top:16px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -30,25 +30,25 @@
     .hist-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
     .bead{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
     .sq{width:36px;height:32px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:13px;border:1px solid transparent}
-    .sq.t{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.45);color:#4ade80}
-    .sq.x{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45);color:#f87171}
+    .sq.c{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.45);color:#4ade80}
+    .sq.l{background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.45);color:#fbbf24}
     .hist-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-    .chip{font-size:11px;padding:4px 8px;border-radius:7px;background:#0d1729;border:1px solid #1d3152;color:#cbd5e1}
+    .chip{font-size:11px;padding:4px 8px;border-radius:7px;background:#0e2430;border:1px solid #225469;color:#ccfbf1}
     .foot{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
     .btns{display:flex;gap:8px}
-    .btn{background:#0f1a2e;color:#cbd5e1;border:1px solid #24395c;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
+    .btn{background:#0e2430;color:#ccfbf1;border:1px solid #225469;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
   </style>
 </head>
 <body>
   <div class="panel">
     <div class="head">
       <div>
-        <div class="brand">⚡ HYGANGZ AUTO PREDICTOR <span style="color:var(--muted);font-weight:600">• TX AUTO</span></div>
+        <div class="brand">⚡ HYGANGZ AUTO PREDICTOR <span style="color:var(--muted);font-weight:600">• XÓC ĐĨA AUTO</span></div>
         <div class="subhead" id="nextPhien">DỰ ĐOÁN PHIÊN TIẾP THEO (#--)</div>
       </div>
       <div class="meta">
         <div>Tự động cập nhật mỗi 2s • Tự học trọng số</div>
-        <div class="sync" id="syncTxt">Đang đồng bộ API...</div>
+        <div id="syncTxt">Đang đồng bộ API...</div>
       </div>
     </div>
 
@@ -59,7 +59,7 @@
       </div>
       <div class="stat">
         <div class="conf" id="confTxt">--%</div>
-        <div class="ratio" id="ratioTxt">Tỷ lệ Tài --% / Xỉu --%</div>
+        <div class="ratio" id="ratioTxt">Tổng tiền: --</div>
       </div>
     </div>
 
@@ -87,27 +87,25 @@
     <div class="foot">
       <span id="clockTxt">--/--/---- --:--:-- UTC+7</span>
       <div class="btns">
-        <button class="btn" id="btnReset">Reset học</button>
         <button class="btn" id="btnNow">Cập nhật ngay</button>
       </div>
     </div>
   </div>
 
   <script>
-    const GAME = "tx";
+    const GAME = "xocdia";
     const API_URL = `https://hygangz-lc79-admin.onrender.com/api/lc79?game=${GAME}`;
     const MAX_ROWS = 15;
     const STATE_KEY = `hygangz_auto_state_${GAME}`;
     const $ = (id) => document.getElementById(id);
 
-    const num = (v) => Number(String(v ?? "0").replace(/[^\d.-]/g, "")) || 0;
     const defaultState = () => ({
       rows: [],
-      pending: null, // { phien, pickCode, layers: { streak, bias, markov, money } }
+      pending: null,
       hits: 0,
       total: 0,
       streakHit: 0,
-      weights: { streak: 1, bias: 1, markov: 1, money: 1 }
+      weights: { streak: 1, bias: 1, markov: 1 }
     });
 
     function loadState() {
@@ -120,186 +118,185 @@
 
     function toCode(val) {
       const s = String(val ?? "").trim().toLowerCase();
-      if (/^(t|tai|tài|over|big)$/.test(s)) return "T";
-      if (/^(x|xiu|xỉu|under|small)$/.test(s)) return "X";
+      if (/^(c|chan|chẵn|even)$/.test(s)) return "C";
+      if (/^(l|le|lẻ|odd)$/.test(s)) return "L";
       return "";
     }
 
     function normalizeRow(item) {
+      if (typeof item === "string") {
+        const k = toCode(item);
+        return k ? { p: 0, k } : null;
+      }
       if (!item || typeof item !== "object") return null;
       const p = Number(item.phien ?? item.session ?? item.id ?? item.round ?? 0) || 0;
       const k = toCode(item.ket_qua ?? item.result ?? item.kq ?? item.side ?? item.code ?? "");
-      if (!k && !p) return null;
-      return { p, k: k || "T", tong: item.tong ?? item.total ?? null };
+      if (!k) return null;
+      return { p, k };
+    }
+
+    function parseCodeSequence(raw) {
+      if (typeof raw !== "string" || !raw.trim()) return [];
+      const tokens = raw.trim().split(/[\s,;|/-]+/).filter(Boolean);
+      const list = tokens.length > 1 ? tokens : raw.trim().split("");
+      return list.map((t) => toCode(t)).filter(Boolean).map((k) => ({ p: 0, k }));
     }
 
     function extractApiHistory(data) {
+      if (Array.isArray(data)) {
+        const rows = data.map(normalizeRow).filter(Boolean);
+        if (rows.length) return rows.slice(-MAX_ROWS);
+      }
       const cands = [
         data.history, data.lich_su, data.sessions, data.cau, data.records, data.items,
-        data.data?.history, data.data?.lich_su, data.data?.sessions, data.data?.items
+        data.data?.history, data.data?.lich_su, data.data?.sessions, data.data?.items, data.data?.cau
       ];
       for (const arr of cands) {
         if (Array.isArray(arr) && arr.length) {
           const rows = arr.map(normalizeRow).filter(Boolean);
           if (rows.length) return rows.slice(-MAX_ROWS);
         }
+        if (arr && typeof arr === "object") {
+          const rows = Object.entries(arr)
+            .map(([key, val]) => {
+              if (val && typeof val === "object") return normalizeRow({ phien: val.phien ?? key, ...val });
+              const k = toCode(val);
+              return k ? { p: Number(key) || 0, k } : null;
+            })
+            .filter(Boolean)
+            .sort((a, b) => a.p - b.p);
+          if (rows.length) return rows.slice(-MAX_ROWS);
+        }
       }
+      const strCands = [
+        data.cau_string, data.chuoi_cau, data.history_str, data.lich_su_str,
+        data.data?.cau_string, data.data?.chuoi_cau
+      ];
+      for (const s of strCands) {
+        const seq = parseCodeSequence(s);
+        if (seq.length) return seq.slice(-MAX_ROWS);
+      }
+      const phien = Number(data.phien) || 0;
+      const code = toCode(data.ket_qua ?? data.result ?? "");
+      if (phien && code) return [{ p: phien, k: code }];
       return [];
     }
 
-    function buildSeed15(phien, code, tong) {
-      const baseP = phien || 100000;
-      const baseK = code || "T";
-      const seedPattern = ["X","T","X","X","T","T","X","T","X","X","X","T","X","T"];
-      const rows = seedPattern.map((k, i) => {
-        const flip = ((baseP * 13 + i * 7 + (num(tong) % 11)) % 5) === 0;
-        return { p: baseP - (MAX_ROWS - 1 - i), k: flip ? (k === "T" ? "X" : "T") : k, tong: null };
-      });
-      rows.push({ p: baseP, k: baseK, tong: tong ?? null });
-      return rows.slice(-MAX_ROWS);
-    }
-
-    function computeLayers(rows, tPct, xPct) {
-      const last = rows[rows.length - 1]?.k || "T";
+    function autoPredict(state, code) {
+      const rows = state.rows;
+      if (!rows.length) {
+        return {
+          pickCode: code || "C",
+          abstain: true,
+          conf: 50,
+          reason: "Chưa có lịch sử từ API → tự bật CHỜ",
+          layers: { streak: code || "C", bias: code || "C", markov: code || "C" }
+        };
+      }
+      const last = rows[rows.length - 1]?.k || code || "C";
       let streak = 1;
       for (let i = rows.length - 1; i > 0; i--) {
         if (rows[i].k === rows[i - 1].k) streak++;
         else break;
       }
-      const streakPick = streak >= 4 ? (last === "T" ? "X" : "T") : (streak >= 2 ? last : (last === "T" ? "X" : "T"));
+      const streakPick = streak >= 4 ? (last === "C" ? "L" : "C") : last;
 
-      const tCount = rows.filter((r) => r.k === "T").length;
-      const tShare = Math.round((tCount / Math.max(1, rows.length)) * 100);
-      const biasPick = tShare >= 60 ? "X" : tShare <= 40 ? "T" : (last === "T" ? "X" : "T");
+      const cCount = rows.filter((r) => r.k === "C").length;
+      const cShare = Math.round((cCount / Math.max(1, rows.length)) * 100);
+      const biasPick = cShare >= 60 ? "L" : cShare <= 40 ? "C" : (last === "C" ? "L" : "C");
 
-      let tt = 0, tx = 0, xx = 0, xt = 0;
+      let cc = 0, cl = 0, ll = 0, lc = 0;
       for (let i = 0; i < rows.length - 1; i++) {
         const a = rows[i].k, b = rows[i + 1].k;
-        if (a === "T" && b === "T") tt++;
-        if (a === "T" && b === "X") tx++;
-        if (a === "X" && b === "X") xx++;
-        if (a === "X" && b === "T") xt++;
+        if (a === "C" && b === "C") cc++;
+        if (a === "C" && b === "L") cl++;
+        if (a === "L" && b === "L") ll++;
+        if (a === "L" && b === "C") lc++;
       }
-      const markovPick = last === "T" ? (tx >= tt ? "X" : "T") : (xt >= xx ? "T" : "X");
+      const markovPick = last === "C" ? (cl >= cc ? "L" : "C") : (lc >= ll ? "C" : "L");
 
-      const diff = tPct - xPct;
-      const moneyPick = Math.abs(diff) >= 6 ? (diff > 0 ? "X" : "T") : biasPick;
-
-      return {
-        layers: { streak: streakPick, bias: biasPick, markov: markovPick, money: moneyPick },
-        meta: { streak, tShare, last }
-      };
-    }
-
-    function autoPredict(state, tPct, xPct) {
-      const { layers, meta } = computeLayers(state.rows, tPct, xPct);
+      const layers = { streak: streakPick, bias: biasPick, markov: markovPick };
       const w = state.weights;
-      let sT = 0, sX = 0;
-
-      const add = (pick, weight) => { if (pick === "T") sT += weight; else sX += weight; };
+      let sC = 0, sL = 0;
+      const add = (pick, weight) => { if (pick === "C") sC += weight; else sL += weight; };
       add(layers.streak, 24 * w.streak);
       add(layers.bias, 18 * w.bias);
       add(layers.markov, 20 * w.markov);
-      add(layers.money, (Math.abs(tPct - xPct) >= 8 ? 16 : 8) * w.money);
 
-      const total = Math.max(1, sT + sX);
-      const margin = Math.abs(sT - sX) / total;
-      const pickCode = sT >= sX ? "T" : "X";
+      const total = Math.max(1, sC + sL);
+      const margin = Math.abs(sC - sL) / total;
+      const pickCode = sC >= sL ? "C" : "L";
       const abstain = margin < 0.06;
       const conf = abstain ? 50 : Math.min(92, Math.max(56, Math.round(55 + margin * 75)));
 
-      const reason = abstain
-        ? "Tín hiệu cân bằng → tự bật CHỜ"
-        : `Streak ${meta.streak} • 15p Tài ${meta.tShare}% • Auto-W`;
-
-      return { pickCode, abstain, conf, reason, layers };
+      return {
+        pickCode,
+        abstain,
+        conf,
+        reason: abstain ? "Tín hiệu cân bằng → tự bật CHỜ" : `Streak ${streak} • ${rows.length}p Chẵn ${cShare}% • API-W`,
+        layers
+      };
     }
 
     function settleIfNeeded(state, phien, actualCode) {
       const p = state.pending;
-      if (!p || !phien || !actualCode || phien < p.phien) return;
-      if (phien === p.phien) {
-        if (p.pickCode) {
-          state.total += 1;
-          const hit = p.pickCode === actualCode;
-          if (hit) { state.hits += 1; state.streakHit = Math.max(1, state.streakHit + 1); }
-          else { state.streakHit = Math.min(-1, state.streakHit - 1); }
-
-          for (const k of Object.keys(state.weights)) {
-            const ok = p.layers?.[k] === actualCode;
-            const nextW = ok ? state.weights[k] + 0.08 : state.weights[k] - 0.12;
-            state.weights[k] = Math.max(0.35, Math.min(2.2, Number(nextW.toFixed(2))));
-          }
+      if (!p || !phien || !actualCode || phien !== p.phien) return;
+      if (p.pickCode) {
+        state.total += 1;
+        const hit = p.pickCode === actualCode;
+        if (hit) { state.hits += 1; state.streakHit = Math.max(1, state.streakHit + 1); }
+        else { state.streakHit = Math.min(-1, state.streakHit - 1); }
+        for (const k of Object.keys(state.weights)) {
+          const ok = p.layers?.[k] === actualCode;
+          const nextW = ok ? state.weights[k] + 0.08 : state.weights[k] - 0.12;
+          state.weights[k] = Math.max(0.35, Math.min(2.2, Number(nextW.toFixed(2))));
         }
-        state.pending = null;
       }
+      state.pending = null;
     }
 
     function render(data) {
       const state = loadState();
-      const b = data.betting_info || {};
-      const tVal = num(b.tien_cuoc?.tai), xVal = num(b.tien_cuoc?.xiu);
-      const totalMoney = tVal + xVal;
-      const tPct = totalMoney ? Math.round((tVal / totalMoney) * 100) : 50;
-      const xPct = 100 - tPct;
-
-      const phien = Number(data.phien) || 0;
+      const payload = data && typeof data === "object" && data.data && typeof data.data === "object" && !Array.isArray(data.data)
+        ? { ...data, ...data.data }
+        : (data || {});
+      const b = payload.betting_info || {};
+      const phien = Number(payload.phien) || 0;
       const nextP = phien ? phien + 1 : 0;
       $("nextPhien").textContent = `DỰ ĐOÁN PHIÊN TIẾP THEO (#${nextP || "--"})`;
 
-      const kq = String(data.ket_qua || "");
+      const kq = String(payload.ket_qua || payload.result || "");
       const code = toCode(kq);
-      const d1 = data.xuc_xac_1 ?? "-", d2 = data.xuc_xac_2 ?? "-", d3 = data.xuc_xac_3 ?? "-";
-      $("lastTxt").textContent = `Phiên gần nhất: #${phien || "--"} (${kq || "--"}, tổng ${data.tong ?? "--"} [${d1}-${d2}-${d3}])`;
+      $("lastTxt").textContent = `Phiên gần nhất: #${phien || "--"} (${kq || "--"})`;
       $("betTxt").textContent = `Cược #${b.phien_cuoc || "--"} • ${b.dem_nguoc ?? "--"}s`;
+      $("ratioTxt").textContent = `Tổng tiền: ${b.tong_tien_cuoc ?? "--"} • Người: ${b.tong_nguoi_cuoc ?? "--"}`;
 
       settleIfNeeded(state, phien, code);
 
-      let rows = extractApiHistory(data);
-      const fromApi = rows.length > 0;
-      if (!fromApi) {
-        rows = state.rows;
-        if (!rows.length) rows = buildSeed15(phien, code, data.tong);
-        else if (phien && code) {
-          const rec = { p: phien, k: code, tong: data.tong ?? null };
-          const idx = rows.findIndex((item) => item.p === phien);
-          if (idx >= 0) rows[idx] = rec;
-          else if (phien > (rows[rows.length - 1]?.p || 0)) rows.push(rec);
-          rows = rows.slice(-MAX_ROWS);
-        }
-      } else {
-        rows = rows.slice(-MAX_ROWS);
-      }
+      const rows = extractApiHistory(payload).slice(-MAX_ROWS);
+      const hasApiHist = rows.length > 0;
       state.rows = rows;
 
-      const pred = autoPredict(state, tPct, xPct);
-      if (nextP) {
-        state.pending = { phien: nextP, pickCode: pred.abstain ? null : pred.pickCode, layers: pred.layers };
-      }
+      const pred = autoPredict(state, code);
+      if (nextP) state.pending = { phien: nextP, pickCode: pred.abstain ? null : pred.pickCode, layers: pred.layers };
       saveState(state);
 
       const predEl = $("predTxt");
-      if (pred.abstain) {
-        predEl.textContent = "CHỜ";
-        predEl.className = "pred wait";
-      } else {
-        predEl.textContent = pred.pickCode === "T" ? "TÀI" : "XỈU";
-        predEl.className = `pred ${pred.pickCode === "T" ? "" : "xiu"}`;
-      }
+      if (pred.abstain) { predEl.textContent = "CHỜ"; predEl.className = "pred wait"; }
+      else { predEl.textContent = pred.pickCode === "C" ? "CHẴN" : "LẺ"; predEl.className = `pred ${pred.pickCode === "C" ? "" : "le"}`; }
       $("reasonTxt").textContent = `Lý do: ${pred.reason}`;
       $("confTxt").textContent = `${pred.conf}%`;
-      $("ratioTxt").textContent = `Tỷ lệ Tài ${tPct}% / Xỉu ${xPct}%`;
 
       const rate = state.total ? Math.round((state.hits / state.total) * 100) : 0;
       $("hitRate").textContent = `${rate}% (${state.hits}/${state.total})`;
       $("hitStreak").textContent = state.streakHit > 0 ? `+${state.streakHit} đúng` : `${state.streakHit} sai`;
       $("weightsTxt").textContent = `${state.weights.streak} / ${state.weights.markov} / ${state.weights.bias}`;
-      $("modeTxt").textContent = pred.abstain ? "FILTER CHỜ" : "AUTO LIVE";
+      $("modeTxt").textContent = pred.abstain ? "FILTER CHỜ" : "API LIVE";
 
-      $("histSrc").textContent = fromApi ? `API (${rows.length}/15)` : `Mồi + tạm (${rows.length}/15)`;
-      $("beadBox").innerHTML = rows.map((x) => `<span class="sq ${x.k === "T" ? "t" : "x"}" title="#${x.p || "--"}">${x.k}</span>`).join("");
+      $("histSrc").textContent = hasApiHist ? `API (${rows.length}/${MAX_ROWS})` : `Không có lịch sử API (0/${MAX_ROWS})`;
+      $("beadBox").innerHTML = rows.map((x) => `<span class="sq ${x.k === "C" ? "c" : "l"}" title="#${x.p || "--"}">${x.k}</span>`).join("");
       $("histList").innerHTML = rows.slice(-8).reverse().map((x) =>
-        `<span class="chip">#${x.p || "--"} • ${x.k === "T" ? "Tài" : "Xỉu"}${x.tong != null ? ` (${x.tong})` : ""}</span>`
+        `<span class="chip">#${x.p || "--"} • ${x.k === "C" ? "Chẵn" : "Lẻ"}</span>`
       ).join("");
       $("clockTxt").textContent = `${new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })} UTC+7`;
     }
@@ -311,7 +308,7 @@
         const data = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(data.error || (r.status === 423 ? "Tool đang tạm khóa (423)" : `HTTP ${r.status}`));
         syncEl.textContent = "Đã đồng bộ API";
-        syncEl.className = "sync";
+        syncEl.className = "";
         render(data);
       } catch (e) {
         syncEl.textContent = e.message;
@@ -324,7 +321,6 @@
     }
 
     $("btnNow").addEventListener("click", poll);
-    $("btnReset").addEventListener("click", () => { localStorage.removeItem(STATE_KEY); poll(); });
     poll();
     setInterval(poll, 2000);
   </script>
