@@ -8,7 +8,7 @@
     :root{--bg:#060c12;--card:#0b1620;--line:#183242;--txt:#e6f4fa;--muted:#7ea3b5;--green:#22c55e;--amber:#fbbf24}
     *{box-sizing:border-box}
     body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 50% 0%,#0f2938,var(--bg) 60%);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-    .panel{width:100%;max-width:820px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+    .panel{width:100%;max-width:840px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
     .head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
     .brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.04em;color:#2dd4bf;font-size:15px}
     .subhead{font-size:12px;letter-spacing:.08em;color:var(--muted);margin-top:4px;text-transform:uppercase}
@@ -21,7 +21,11 @@
     .stat{text-align:right}
     .conf{font-size:clamp(34px,6vw,52px);font-weight:900;line-height:1;color:#38bdf8}
     .ratio{font-size:14px;color:#cbd5e1;margin-top:6px}
-    .last{margin-top:18px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:16px}
+    .mcard{background:#081119;border:1px solid #163040;border-radius:12px;padding:10px 12px}
+    .mlbl{font-size:11px;color:var(--muted);text-transform:uppercase}
+    .mval{font-size:16px;font-weight:800;margin-top:4px}
+    .last{margin-top:16px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
     .hist-wrap{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
     .hist-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
     .bead{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
@@ -31,6 +35,7 @@
     .hist-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
     .chip{font-size:11px;padding:4px 8px;border-radius:7px;background:#0e2430;border:1px solid #225469;color:#ccfbf1}
     .foot{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+    .btns{display:flex;gap:8px}
     .btn{background:#0e2430;color:#ccfbf1;border:1px solid #225469;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
   </style>
 </head>
@@ -38,11 +43,11 @@
   <div class="panel">
     <div class="head">
       <div>
-        <div class="brand">⚡ HYGANGZ AUTO PREDICTOR <span style="color:var(--muted);font-weight:600">• XÓC ĐĨA</span></div>
+        <div class="brand">⚡ HYGANGZ AUTO PREDICTOR <span style="color:var(--muted);font-weight:600">• XÓC ĐĨA AUTO</span></div>
         <div class="subhead" id="nextPhien">DỰ ĐOÁN PHIÊN TIẾP THEO (#--)</div>
       </div>
       <div class="meta">
-        <div>Đang tự động cập nhật mỗi 2s</div>
+        <div>Tự động cập nhật mỗi 2s • Tự học trọng số</div>
         <div id="syncTxt">Đang đồng bộ API...</div>
       </div>
     </div>
@@ -50,12 +55,19 @@
     <div class="hero">
       <div>
         <div class="pred wait" id="predTxt">CHỜ</div>
-        <div class="reason" id="reasonTxt">Đang phân tích 15 phiên...</div>
+        <div class="reason" id="reasonTxt">Đang khởi tạo bộ tự học...</div>
       </div>
       <div class="stat">
         <div class="conf" id="confTxt">--%</div>
         <div class="ratio" id="ratioTxt">Tổng tiền: --</div>
       </div>
+    </div>
+
+    <div class="metrics">
+      <div class="mcard"><div class="mlbl">Trúng thực tế</div><div class="mval" id="hitRate">--% (0/0)</div></div>
+      <div class="mcard"><div class="mlbl">Chuỗi đúng/sai</div><div class="mval" id="hitStreak">0</div></div>
+      <div class="mcard"><div class="mlbl">Trọng số lớp</div><div class="mval" id="weightsTxt">1.0 / 1.0 / 1.0</div></div>
+      <div class="mcard"><div class="mlbl">Chế độ lọc</div><div class="mval" id="modeTxt">AUTO</div></div>
     </div>
 
     <div class="last">
@@ -74,20 +86,36 @@
 
     <div class="foot">
       <span id="clockTxt">--/--/---- --:--:-- UTC+7</span>
-      <button class="btn" id="btnNow">Cập nhật ngay</button>
+      <div class="btns">
+        <button class="btn" id="btnReset">Reset học</button>
+        <button class="btn" id="btnNow">Cập nhật ngay</button>
+      </div>
     </div>
   </div>
 
   <script>
     const GAME = "xocdia";
     const API_URL = `https://hygangz-lc79-admin.onrender.com/api/lc79?game=${GAME}`;
-    const HIST_KEY = `hygangz_sq15_${GAME}`;
     const MAX_ROWS = 15;
+    const STATE_KEY = `hygangz_auto_state_${GAME}`;
     const $ = (id) => document.getElementById(id);
 
-    const num = (v) => Number(String(v ?? "0").replace(/[^\d.-]/g, "")) || 0;
-    const loadH = () => { try { return JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch { return []; } };
-    const saveH = (a) => { try { localStorage.setItem(HIST_KEY, JSON.stringify(a.slice(-MAX_ROWS))); } catch {} };
+    const defaultState = () => ({
+      rows: [],
+      pending: null,
+      hits: 0,
+      total: 0,
+      streakHit: 0,
+      weights: { streak: 1, bias: 1, markov: 1 }
+    });
+
+    function loadState() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STATE_KEY) || "null");
+        return { ...defaultState(), ...(s || {}), weights: { ...defaultState().weights, ...(s?.weights || {}) } };
+      } catch { return defaultState(); }
+    }
+    function saveState(s) { try { localStorage.setItem(STATE_KEY, JSON.stringify(s)); } catch {} }
 
     function toCode(val) {
       const s = String(val ?? "").trim().toLowerCase();
@@ -130,52 +158,75 @@
       return rows.slice(-MAX_ROWS);
     }
 
-    function calcMultiSignal(rows, code) {
-      let sC = 0, sL = 0;
-      const reasons = [];
-
+    function autoPredict(state, code) {
+      const last = state.rows[state.rows.length - 1]?.k || code || "C";
       let streak = 1;
-      for (let i = rows.length - 1; i > 0; i--) {
-        if (rows[i].k === rows[i - 1].k) streak++;
+      for (let i = state.rows.length - 1; i > 0; i--) {
+        if (state.rows[i].k === state.rows[i - 1].k) streak++;
         else break;
       }
-      const last = rows[rows.length - 1]?.k || code || "C";
-      if (streak >= 4) {
-        if (last === "C") { sL += 28; reasons.push(`Bẻ C${streak}`); }
-        else { sC += 28; reasons.push(`Bẻ L${streak}`); }
-      } else if (streak >= 2) {
-        if (last === "C") { sC += 16; reasons.push(`Theo C${streak}`); }
-        else { sL += 16; reasons.push(`Theo L${streak}`); }
-      } else {
-        if (last === "C") { sL += 14; reasons.push("Đảo 1-1"); }
-        else { sC += 14; reasons.push("Đảo 1-1"); }
-      }
+      const streakPick = streak >= 4 ? (last === "C" ? "L" : "C") : last;
 
-      const cCount = rows.filter((r) => r.k === "C").length;
-      const cShare = Math.round((cCount / Math.max(1, rows.length)) * 100);
-      if (cShare >= 67) { sL += 20; reasons.push(`Chẵn ${cShare}%/15p`); }
-      else if (cShare <= 33) { sC += 20; reasons.push(`Lẻ ${100 - cShare}%/15p`); }
+      const cCount = state.rows.filter((r) => r.k === "C").length;
+      const cShare = Math.round((cCount / Math.max(1, state.rows.length)) * 100);
+      const biasPick = cShare >= 60 ? "L" : cShare <= 40 ? "C" : (last === "C" ? "L" : "C");
 
       let cc = 0, cl = 0, ll = 0, lc = 0;
-      for (let i = 0; i < rows.length - 1; i++) {
-        const a = rows[i].k, b = rows[i + 1].k;
+      for (let i = 0; i < state.rows.length - 1; i++) {
+        const a = state.rows[i].k, b = state.rows[i + 1].k;
         if (a === "C" && b === "C") cc++;
         if (a === "C" && b === "L") cl++;
         if (a === "L" && b === "L") ll++;
         if (a === "L" && b === "C") lc++;
       }
-      if (last === "C") { if (cl > cc) sL += 16; else sC += 12; }
-      else { if (lc > ll) sC += 16; else sL += 12; }
+      const markovPick = last === "C" ? (cl >= cc ? "L" : "C") : (lc >= ll ? "C" : "L");
 
-      const pick = sC > sL ? "CHẴN" : sL > sC ? "LẺ" : (last === "C" ? "LẺ" : "CHẴN");
-      const conf = Math.min(92, Math.max(55, 56 + Math.abs(sC - sL)));
-      return { pick, conf, reason: reasons.slice(0, 2).join(" • ") || "Markov + cân bằng 15p" };
+      const layers = { streak: streakPick, bias: biasPick, markov: markovPick };
+      const w = state.weights;
+      let sC = 0, sL = 0;
+      const add = (pick, weight) => { if (pick === "C") sC += weight; else sL += weight; };
+      add(layers.streak, 24 * w.streak);
+      add(layers.bias, 18 * w.bias);
+      add(layers.markov, 20 * w.markov);
+
+      const total = Math.max(1, sC + sL);
+      const margin = Math.abs(sC - sL) / total;
+      const pickCode = sC >= sL ? "C" : "L";
+      const abstain = margin < 0.06;
+      const conf = abstain ? 50 : Math.min(92, Math.max(56, Math.round(55 + margin * 75)));
+
+      return {
+        pickCode,
+        abstain,
+        conf,
+        reason: abstain ? "Tín hiệu cân bằng → tự bật CHỜ" : `Streak ${streak} • 15p Chẵn ${cShare}% • Auto-W`,
+        layers
+      };
+    }
+
+    function settleIfNeeded(state, phien, actualCode) {
+      const p = state.pending;
+      if (!p || !phien || !actualCode || phien !== p.phien) return;
+      if (p.pickCode) {
+        state.total += 1;
+        const hit = p.pickCode === actualCode;
+        if (hit) { state.hits += 1; state.streakHit = Math.max(1, state.streakHit + 1); }
+        else { state.streakHit = Math.min(-1, state.streakHit - 1); }
+        for (const k of Object.keys(state.weights)) {
+          const ok = p.layers?.[k] === actualCode;
+          const nextW = ok ? state.weights[k] + 0.08 : state.weights[k] - 0.12;
+          state.weights[k] = Math.max(0.35, Math.min(2.2, Number(nextW.toFixed(2))));
+        }
+      }
+      state.pending = null;
     }
 
     function render(data) {
+      const state = loadState();
       const b = data.betting_info || {};
       const phien = Number(data.phien) || 0;
-      $("nextPhien").textContent = `DỰ ĐOÁN PHIÊN TIẾP THEO (#${phien ? phien + 1 : "--"})`;
+      const nextP = phien ? phien + 1 : 0;
+      $("nextPhien").textContent = `DỰ ĐOÁN PHIÊN TIẾP THEO (#${nextP || "--"})`;
 
       const kq = String(data.ket_qua || data.result || "");
       const code = toCode(kq);
@@ -183,10 +234,12 @@
       $("betTxt").textContent = `Cược #${b.phien_cuoc || "--"} • ${b.dem_nguoc ?? "--"}s`;
       $("ratioTxt").textContent = `Tổng tiền: ${b.tong_tien_cuoc ?? "--"} • Người: ${b.tong_nguoi_cuoc ?? "--"}`;
 
+      settleIfNeeded(state, phien, code);
+
       let rows = extractApiHistory(data);
       const fromApi = rows.length > 0;
       if (!fromApi) {
-        rows = loadH();
+        rows = state.rows;
         if (!rows.length) rows = buildSeed15(phien, code);
         else if (phien && code) {
           const rec = { p: phien, k: code };
@@ -195,25 +248,32 @@
           else if (phien > (rows[rows.length - 1]?.p || 0)) rows.push(rec);
           rows = rows.slice(-MAX_ROWS);
         }
-        saveH(rows);
       } else {
         rows = rows.slice(-MAX_ROWS);
       }
+      state.rows = rows;
+
+      const pred = autoPredict(state, code);
+      if (nextP) state.pending = { phien: nextP, pickCode: pred.abstain ? null : pred.pickCode, layers: pred.layers };
+      saveState(state);
+
+      const predEl = $("predTxt");
+      if (pred.abstain) { predEl.textContent = "CHỜ"; predEl.className = "pred wait"; }
+      else { predEl.textContent = pred.pickCode === "C" ? "CHẴN" : "LẺ"; predEl.className = `pred ${pred.pickCode === "C" ? "" : "le"}`; }
+      $("reasonTxt").textContent = `Lý do: ${pred.reason}`;
+      $("confTxt").textContent = `${pred.conf}%`;
+
+      const rate = state.total ? Math.round((state.hits / state.total) * 100) : 0;
+      $("hitRate").textContent = `${rate}% (${state.hits}/${state.total})`;
+      $("hitStreak").textContent = state.streakHit > 0 ? `+${state.streakHit} đúng` : `${state.streakHit} sai`;
+      $("weightsTxt").textContent = `${state.weights.streak} / ${state.weights.markov} / ${state.weights.bias}`;
+      $("modeTxt").textContent = pred.abstain ? "FILTER CHỜ" : "AUTO LIVE";
 
       $("histSrc").textContent = fromApi ? `API (${rows.length}/15)` : `Mồi + tạm (${rows.length}/15)`;
-      $("beadBox").innerHTML = rows.map((x) =>
-        `<span class="sq ${x.k === "C" ? "c" : "l"}" title="#${x.p || "--"}">${x.k}</span>`
-      ).join("");
+      $("beadBox").innerHTML = rows.map((x) => `<span class="sq ${x.k === "C" ? "c" : "l"}" title="#${x.p || "--"}">${x.k}</span>`).join("");
       $("histList").innerHTML = rows.slice(-8).reverse().map((x) =>
         `<span class="chip">#${x.p || "--"} • ${x.k === "C" ? "Chẵn" : "Lẻ"}</span>`
       ).join("");
-
-      const { pick, conf, reason } = calcMultiSignal(rows, code);
-      const predEl = $("predTxt");
-      predEl.textContent = pick;
-      predEl.className = `pred ${pick === "CHẴN" ? "" : "le"}`;
-      $("reasonTxt").textContent = `Lý do: ${reason}`;
-      $("confTxt").textContent = `${conf}%`;
       $("clockTxt").textContent = `${new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })} UTC+7`;
     }
 
@@ -237,6 +297,7 @@
     }
 
     $("btnNow").addEventListener("click", poll);
+    $("btnReset").addEventListener("click", () => { localStorage.removeItem(STATE_KEY); poll(); });
     poll();
     setInterval(poll, 2000);
   </script>
