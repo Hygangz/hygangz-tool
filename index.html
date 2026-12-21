@@ -2321,7 +2321,7 @@ Object.entries(TOOL_IFRAMES).forEach(([key, cfg]) => {
 });
 
 if (txBox) txBox.hidden = mode === 'baccarat' || Boolean(TOOL_IFRAMES[mode]);
-            }
+        
             const title=document.getElementById('game-entry-title');if(title)title.textContent='📥 Ghi nhận kết quả · '+gameModeLabel(mode);
             const historyLabel=document.getElementById('history-mode-label');if(historyLabel)historyLabel.textContent=gameModeLabel(mode);
             onPortalChange();
