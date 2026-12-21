@@ -3,34 +3,26 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>HYGANGZ - Tài Xỉu</title>
+  <title>HYGANGZ • Tài Xỉu</title>
   <style>
-    body{margin:0;background:#070b16;color:#e6ecff;font-family:system-ui,sans-serif;padding:20px}
-    .box{max-width:760px;margin:0 auto;background:#0d1429;border:1px solid #2b3b6e;border-radius:14px;padding:18px}
-    .st{color:#34d399;margin:8px 0 12px;font-size:14px}
-    .err{color:#f87171}
-    pre{background:#040814;border:1px solid #1e293b;border-radius:10px;padding:12px;overflow:auto;font-size:13px}
-  </style>
-</head>
-<body>
-  <div class="box">
-    <h2>🎲 Tài Xỉu</h2>
-    <div id="st" class="st">Đang tải...</div>
-    <pre id="out">{}</pre>
-  </div>
-<script>
-const URL_API = "https://hygangz-lc79-admin.onrender.com/api/lc79?game=tx";
-async function run() {
-  const st = document.getElementById("st");
-  try {
-    const r = await fetch(URL_API, { cache: "no-store" });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) { st.className = "st err"; st.textContent = d.error || "Lỗi " + r.status; return; }
-    st.className = "st"; st.textContent = "Đang chạy";
-    document.getElementById("out").textContent = JSON.stringify(d, null, 2);
-  } catch (e) { st.className = "st err"; st.textContent = "Lỗi mạng"; }
-}
-run(); setInterval(run, 2000);
-</script>
-</body>
-</html>
+    :root{--bg:#070a13;--card:#0e1424;--line:#1e2b4a;--txt:#e6eeff;--muted:#8fa3c7;--acc:#38bdf8;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--tai:#22d3ee;--xiu:#c084fc}
+    *{box-sizing:border-box} body{margin:0;background:radial-gradient(circle at 20% 0%,#132042,var(--bg) 55%);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:18px}
+    .wrap{max-width:960px;margin:0 auto;display:grid;gap:14px}
+    .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+    .title{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+    .pill{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:#090d19;color:var(--muted)}
+    .pill.ok{color:var(--ok);border-color:rgba(34,197,94,.4)} .pill.bad{color:var(--bad);border-color:rgba(239,68,68,.45)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+    .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+    .val{font-size:28px;font-weight:800;margin-top:6px}
+    .sub{font-size:13px;color:var(--muted);margin-top:6px}
+    .dice{display:flex;gap:10px;margin-top:10px}
+    .die{width:54px;height:54px;border-radius:14px;background:#080c17;border:1px solid #2b3f6b;display:grid;place-items:center;font-size:24px;font-weight:800;box-shadow:0 0 18px rgba(56,189,248,.12)}
+    .bar{height:10px;border-radius:999px;background:#17223b;overflow:hidden;display:flex;margin-top:10px}
+    .bar-t{background:var(--tai)} .bar-x{background:var(--xiu)}
+    .row{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:8px}
+    .bead{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .dot{width:28px;height:28px;border-radius:999px;display:grid;place-items:center;font-size:12px;font-weight:700;border:1px solid transparent}
+    .dot.t{background:rgba(34,211,238,.15);border-color:rgba(34,211,238,.5);color:var(--tai)}
+    .dot.
