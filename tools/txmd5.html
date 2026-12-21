@@ -1,1 +1,36 @@
-https://hygangz-lc79-admin.onrender.com/api/lc79?game=txmd5
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HYGANGZ - Tài Xỉu MD5</title>
+  <style>
+    body{margin:0;background:#070b16;color:#e6ecff;font-family:system-ui,sans-serif;padding:20px}
+    .box{max-width:760px;margin:0 auto;background:#0d1429;border:1px solid #2b3b6e;border-radius:14px;padding:18px}
+    .st{color:#34d399;margin:8px 0 12px;font-size:14px}
+    .err{color:#f87171}
+    pre{background:#040814;border:1px solid #1e293b;border-radius:10px;padding:12px;overflow:auto;font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>🔐 Tài Xỉu MD5</h2>
+    <div id="st" class="st">Đang tải...</div>
+    <pre id="out">{}</pre>
+  </div>
+<script>
+const URL_API = "https://hygangz-lc79-admin.onrender.com/api/lc79?game=txmd5";
+async function run() {
+  const st = document.getElementById("st");
+  try {
+    const r = await fetch(URL_API, { cache: "no-store" });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { st.className = "st err"; st.textContent = d.error || "Lỗi " + r.status; return; }
+    st.className = "st"; st.textContent = "Đang chạy";
+    document.getElementById("out").textContent = JSON.stringify(d, null, 2);
+  } catch (e) { st.className = "st err"; st.textContent = "Lỗi mạng"; }
+}
+run(); setInterval(run, 2000);
+</script>
+</body>
+</html>
