@@ -77,11 +77,22 @@ module.exports = async (req, res) => {
     if (req.method === 'POST' && req.body && req.body.toolAvailabilityOnly === true) {
       const raw = req.body.toolAvailability || {};
       const providerNames = ['Sunwin','Go88','Hitclub','B52','Rikvip','LC79'];
-      const gameNames = ['taixiu','md5','baccarat'];
-      const providers = {}, games = {};
+      const gameNames = ['taixiu','md5','baccarat','xocdia'];
+      const providers = {}, games = {}, providerGames = {};
       providerNames.forEach(name => { providers[name] = { enabled: !(raw.providers && raw.providers[name] && raw.providers[name].enabled === false) }; });
       gameNames.forEach(name => { games[name] = { enabled: !(raw.games && raw.games[name] && raw.games[name].enabled === false) }; });
-      const toolAvailability = { providers, games, message: String(raw.message || 'Mục này hiện đang bảo trì. Vui lòng quay lại sau.').trim().slice(0,300), updatedAt: Date.now(), updatedBy: ADMIN_UID };
+      providerNames.forEach(provider => {
+        providerGames[provider] = {};
+        gameNames.forEach(game => {
+          if (raw.providerGames && raw.providerGames[provider] && typeof raw.providerGames[provider][game] === 'boolean') {
+            providerGames[provider][game] = raw.providerGames[provider][game];
+          } else {
+            const defaults = {Sunwin:{taixiu:true},LC79:{taixiu:true,md5:true,xocdia:true}};
+            providerGames[provider][game] = defaults[provider]?.[game] === true;
+          }
+        });
+      });
+      const toolAvailability = { providers, games, providerGames, message: String(raw.message || 'Mục này hiện đang bảo trì. Vui lòng quay lại sau.').trim().slice(0,300), updatedAt: Date.now(), updatedBy: ADMIN_UID };
       await db.ref('system/toolAvailability').set(toolAvailability);
       await db.ref('activityLogs').push({ type:'tool_availability_updated', actorUid:ADMIN_UID, actorName:'HYGANGZ', disabledProviders:providerNames.filter(name=>!providers[name].enabled), disabledGames:gameNames.filter(name=>!games[name].enabled), createdAt:Date.now() });
       return res.status(200).json({ ok:true, toolAvailability });
