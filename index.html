@@ -1884,7 +1884,7 @@ header::after {
                 <div style="margin:14px 0;">
                     <h5 style="color:#cbd5e1;font-size:.9rem;margin-bottom:10px;">🏦 NHÀ CÁI / CỔNG GAME</h5>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;">
-                        <label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-Sunwin" checked> Sunwin <small style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-Go88" checked> Go88 <small style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-Hitclub" checked> Hitclub <small style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-B52" checked> B52 <small style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-Rikvip" checked> Rikvip <small style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-LC79" checked> LC79 <small style="color:#86efac;margin-left:auto;">Hoạt động</small></label>
+                        <label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-Sunwin" checked> Sunwin <small id="admin-provider-state-Sunwin" style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-Go88" checked> Go88 <small id="admin-provider-state-Go88" style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-Hitclub" checked> Hitclub <small id="admin-provider-state-Hitclub" style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-B52" checked> B52 <small id="admin-provider-state-B52" style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-Rikvip" checked> Rikvip <small id="admin-provider-state-Rikvip" style="color:#86efac;margin-left:auto;">Hoạt động</small></label><label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-color);border-radius:9px;"><input type="checkbox" id="admin-provider-LC79" checked> LC79 <small id="admin-provider-state-LC79" style="color:#86efac;margin-left:auto;">Hoạt động</small></label>
                     </div>
                 </div>
                 <div style="margin:14px 0;">
@@ -3461,6 +3461,17 @@ header::after {
         let toolAvailability = {providers:{},games:{},message:'Mục này hiện đang bảo trì. Vui lòng quay lại sau.'};
         const TOOL_PROVIDERS = ['Sunwin','Go88','Hitclub','B52','Rikvip','LC79'];
         const TOOL_GAMES = ['taixiu','md5','baccarat'];
+        function renderAdminProviderStates(){
+            TOOL_PROVIDERS.forEach(name=>{
+                const checkbox=document.getElementById('admin-provider-'+name);
+                const status=document.getElementById('admin-provider-state-'+name);
+                if(!checkbox||!status)return;
+                const enabled=checkbox.checked===true;
+                status.textContent=enabled?'Hoạt động':'ĐANG BẢO TRÌ';
+                status.style.color=enabled?'#86efac':'#fca5a5';
+            });
+        }
+        TOOL_PROVIDERS.forEach(name=>document.getElementById('admin-provider-'+name)?.addEventListener('change',renderAdminProviderStates));
         function isToolProviderEnabled(name){return !toolAvailability.providers || !toolAvailability.providers[name] || toolAvailability.providers[name].enabled !== false;}
         function isToolGameEnabled(name){return !toolAvailability.games || !toolAvailability.games[name] || toolAvailability.games[name].enabled !== false;}
         function showToolMaintenance(message){
@@ -3470,6 +3481,7 @@ header::after {
             toolAvailability = settings && typeof settings==='object' ? settings : {providers:{},games:{}};
             toolAvailability.providers = toolAvailability.providers || {};
             toolAvailability.games = toolAvailability.games || {};
+            renderAdminProviderStates();
             const portal=document.getElementById('portal-select');
             if(portal){
                 Array.from(portal.options).forEach(option=>{
@@ -3519,6 +3531,7 @@ header::after {
                 applyToolAvailability(data.toolAvailability||{});
                 if(firebaseAuth.currentUser?.uid===ADMIN_UID){
                     TOOL_PROVIDERS.forEach(name=>{const el=document.getElementById('admin-provider-'+name);if(el)el.checked=isToolProviderEnabled(name);});
+                    renderAdminProviderStates();
                     TOOL_GAMES.forEach(name=>{const el=document.getElementById('admin-game-'+name);if(el)el.checked=isToolGameEnabled(name);});
                     const msg=document.getElementById('admin-tool-maintenance-message');if(msg&&data.toolAvailability?.message)msg.value=data.toolAvailability.message;
                 }
