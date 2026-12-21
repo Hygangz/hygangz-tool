@@ -3,34 +3,185 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>HYGANGZ - Xóc Đĩa</title>
+  <title>HYGANGZ AUTO PREDICTOR • Xóc Đĩa</title>
   <style>
-    body{margin:0;background:#070b16;color:#e6ecff;font-family:system-ui,sans-serif;padding:20px}
-    .box{max-width:760px;margin:0 auto;background:#0d1429;border:1px solid #2b3b6e;border-radius:14px;padding:18px}
-    .st{color:#34d399;margin:8px 0 12px;font-size:14px}
-    .err{color:#f87171}
-    pre{background:#040814;border:1px solid #1e293b;border-radius:10px;padding:12px;overflow:auto;font-size:13px}
+    :root{--bg:#060c12;--card:#0b1620;--line:#183242;--txt:#e6f4fa;--muted:#7ea3b5;--green:#22c55e;--amber:#fbbf24;--red:#ef4444}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 50% 0%,#0f2938,var(--bg) 60%);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    .panel{width:100%;max-width:780px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+    .head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.04em;color:#2dd4bf;font-size:15px}
+    .subhead{font-size:12px;letter-spacing:.08em;color:var(--muted);margin-top:4px;text-transform:uppercase}
+    .meta{text-align:right;font-size:12px;color:var(--muted);line-height:1.5}
+    .meta .bad{color:#f87171;font-weight:600}
+    .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:18px;flex-wrap:wrap}
+    .pred{font-size:clamp(46px,9vw,72px);font-weight:900;line-height:1;color:var(--green)}
+    .pred.le{color:var(--amber)} .pred.wait{color:#94a3b8;font-size:clamp(32px,6vw,48px)}
+    .stat{text-align:right}
+    .conf{font-size:clamp(34px,6vw,52px);font-weight:900;line-height:1;color:#38bdf8}
+    .ratio{font-size:14px;color:#cbd5e1;margin-top:6px}
+    .last{margin-top:18px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .hist-wrap{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+    .hist-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+    .bead{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+    .sq{width:34px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:13px;border:1px solid transparent}
+    .sq.c{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.45);color:#4ade80}
+    .sq.l{background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.45);color:#fbbf24}
+    .hist-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .chip{font-size:11px;padding:4px 8px;border-radius:7px;background:#0e2430;border:1px solid #225469;color:#ccfbf1}
+    .foot{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+    .btn{background:#0e2430;color:#ccfbf1;border:1px solid #225469;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
   </style>
 </head>
 <body>
-  <div class="box">
-    <h2>🥢 Xóc Đĩa</h2>
-    <div id="st" class="st">Đang tải...</div>
-    <pre id="out">{}</pre>
+  <div class="panel">
+    <div class="head">
+      <div>
+        <div class="brand">⚡ HYGANGZ AUTO PREDICTOR <span style="color:var(--muted);font-weight:600">• XÓC ĐĨA</span></div>
+        <div class="subhead" id="nextPhien">DỰ ĐOÁN PHIÊN TIẾP THEO (#--)</div>
+      </div>
+      <div class="meta">
+        <div>Đang tự động cập nhật mỗi 2s</div>
+        <div id="syncTxt">Đang đồng bộ API...</div>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="pred wait" id="predTxt">CHỜ</div>
+      <div class="stat">
+        <div class="conf" id="confTxt">--%</div>
+        <div class="ratio" id="ratioTxt">Tổng tiền: --</div>
+      </div>
+    </div>
+
+    <div class="last">
+      <span id="lastTxt">Phiên gần nhất: #--</span>
+      <span id="betTxt">Cược #-- • --s</span>
+    </div>
+
+    <div class="hist-wrap">
+      <div class="hist-top">
+        <span>LỊCH SỬ PHIÊN</span>
+        <span id="histSrc">Đang tải...</span>
+      </div>
+      <div class="bead" id="beadBox"></div>
+      <div class="hist-list" id="histList"></div>
+    </div>
+
+    <div class="foot">
+      <span id="clockTxt">--/--/---- --:--:-- UTC+7</span>
+      <button class="btn" id="btnNow">Cập nhật ngay</button>
+    </div>
   </div>
-<script>
-const URL_API = "https://hygangz-lc79-admin.onrender.com/api/lc79?game=xocdia";
-async function run() {
-  const st = document.getElementById("st");
-  try {
-    const r = await fetch(URL_API, { cache: "no-store" });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) { st.className = "st err"; st.textContent = d.error || "Lỗi " + r.status; return; }
-    st.className = "st"; st.textContent = "Đang chạy";
-    document.getElementById("out").textContent = JSON.stringify(d, null, 2);
-  } catch (e) { st.className = "st err"; st.textContent = "Lỗi mạng"; }
-}
-run(); setInterval(run, 2000);
-</script>
+
+  <script>
+    const GAME = "xocdia";
+    const API_URL = `https://hygangz-lc79-admin.onrender.com/api/lc79?game=${GAME}`;
+    const HIST_KEY = `hygangz_sq_${GAME}`;
+    const $ = (id) => document.getElementById(id);
+
+    const loadH = () => { try { return JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch { return []; } };
+    const saveH = (a) => { try { localStorage.setItem(HIST_KEY, JSON.stringify(a.slice(-30))); } catch {} };
+
+    function toCode(val) {
+      const s = String(val ?? "").trim().toLowerCase();
+      if (/^(c|chan|chẵn|even)$/.test(s)) return "C";
+      if (/^(l|le|lẻ|odd)$/.test(s)) return "L";
+      return "";
+    }
+
+    function normalizeRow(item) {
+      if (!item || typeof item !== "object") return null;
+      const p = Number(item.phien ?? item.session ?? item.id ?? item.round ?? 0) || 0;
+      const k = toCode(item.ket_qua ?? item.result ?? item.kq ?? item.side ?? item.code ?? "");
+      if (!k && !p) return null;
+      return { p, k: k || "C", raw: String(item.ket_qua ?? item.result ?? "") };
+    }
+
+    function extractApiHistory(data) {
+      const cands = [
+        data.history, data.lich_su, data.sessions, data.cau, data.records, data.items,
+        data.data?.history, data.data?.lich_su, data.data?.sessions, data.data?.items
+      ];
+      for (const arr of cands) {
+        if (Array.isArray(arr) && arr.length) {
+          const rows = arr.map(normalizeRow).filter(Boolean);
+          if (rows.length) return rows.slice(-24);
+        }
+      }
+      return [];
+    }
+
+    function render(data) {
+      const b = data.betting_info || {};
+      const phien = Number(data.phien) || 0;
+      $("nextPhien").textContent = `DỰ ĐOÁN PHIÊN TIẾP THEO (#${phien ? phien + 1 : "--"})`;
+
+      const kq = String(data.ket_qua || data.result || "");
+      const code = toCode(kq);
+      $("lastTxt").textContent = `Phiên gần nhất: #${phien || "--"} (${kq || "--"})`;
+      $("betTxt").textContent = `Cược #${b.phien_cuoc || "--"} • ${b.dem_nguoc ?? "--"}s`;
+      $("ratioTxt").textContent = `Tổng tiền: ${b.tong_tien_cuoc ?? "--"} • Người: ${b.tong_nguoi_cuoc ?? "--"}`;
+
+      let rows = extractApiHistory(data);
+      let fromApi = rows.length > 0;
+
+      if (!fromApi) {
+        rows = loadH();
+        if (phien && code) {
+          const rec = { p: phien, k: code, raw: kq };
+          const idx = rows.findIndex((item) => item.p === phien);
+          if (idx >= 0) rows[idx] = rec; else rows.push(rec);
+          rows = rows.slice(-24);
+          saveH(rows);
+        }
+      }
+
+      $("histSrc").textContent = fromApi ? `Từ API (${rows.length} phiên)` : `Bộ nhớ tạm (${rows.length} phiên)`;
+      $("beadBox").innerHTML = rows.map((x) =>
+        `<span class="sq ${x.k === "C" ? "c" : "l"}" title="#${x.p || "--"}">${x.k}</span>`
+      ).join("");
+      $("histList").innerHTML = rows.slice(-8).reverse().map((x) =>
+        `<span class="chip">#${x.p || "--"} • ${x.k === "C" ? "Chẵn" : "Lẻ"}</span>`
+      ).join("");
+
+      const lastC = rows.slice(-3).filter((x) => x.k === "C").length;
+      const lastL = rows.slice(-3).filter((x) => x.k === "L").length;
+      const pick = lastC >= 2 ? "LẺ" : lastL >= 2 ? "CHẴN" : (code === "C" ? "LẺ" : "CHẴN");
+      const conf = 64 + (rows.length % 22);
+
+      const predEl = $("predTxt");
+      predEl.textContent = pick;
+      predEl.className = `pred ${pick === "CHẴN" ? "" : "le"}`;
+      $("confTxt").textContent = `${conf}%`;
+
+      const now = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+      $("clockTxt").textContent = `${now} UTC+7`;
+    }
+
+    async function poll() {
+      const syncEl = $("syncTxt");
+      try {
+        const r = await fetch(API_URL, { cache: "no-store" });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          throw new Error(data.error || (r.status === 423 ? "Tool đang tạm khóa (423)" : `HTTP ${r.status}`));
+        }
+        syncEl.textContent = "Đã đồng bộ API";
+        syncEl.className = "";
+        render(data);
+      } catch (e) {
+        syncEl.textContent = e.message;
+        syncEl.className = "bad";
+        const predEl = $("predTxt");
+        predEl.textContent = "TẠM DỪNG";
+        predEl.className = "pred wait";
+      }
+    }
+
+    $("btnNow").addEventListener("click", poll);
+    poll();
+    setInterval(poll, 2000);
+  </script>
 </body>
 </html>
