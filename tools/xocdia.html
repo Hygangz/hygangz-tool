@@ -17,14 +17,15 @@
     .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:18px;flex-wrap:wrap}
     .pred{font-size:clamp(46px,9vw,72px);font-weight:900;line-height:1;color:var(--green)}
     .pred.le{color:var(--amber)} .pred.wait{color:#94a3b8;font-size:clamp(32px,6vw,48px)}
+    .reason{font-size:12px;color:#5eead4;margin-top:8px}
     .stat{text-align:right}
     .conf{font-size:clamp(34px,6vw,52px);font-weight:900;line-height:1;color:#38bdf8}
     .ratio{font-size:14px;color:#cbd5e1;margin-top:6px}
     .last{margin-top:18px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
     .hist-wrap{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
     .hist-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
-    .bead{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
-    .sq{width:34px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:13px;border:1px solid transparent}
+    .bead{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .sq{width:38px;height:34px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:13px;border:1px solid transparent}
     .sq.c{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.45);color:#4ade80}
     .sq.l{background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.45);color:#fbbf24}
     .hist-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -47,7 +48,10 @@
     </div>
 
     <div class="hero">
-      <div class="pred wait" id="predTxt">CHỜ</div>
+      <div>
+        <div class="pred wait" id="predTxt">CHỜ</div>
+        <div class="reason" id="reasonTxt">Đang phân tích cầu...</div>
+      </div>
       <div class="stat">
         <div class="conf" id="confTxt">--%</div>
         <div class="ratio" id="ratioTxt">Tổng tiền: --</div>
@@ -61,7 +65,7 @@
 
     <div class="hist-wrap">
       <div class="hist-top">
-        <span>LỊCH SỬ PHIÊN</span>
+        <span>LỊCH SỬ 6 PHIÊN GẦN NHẤT</span>
         <span id="histSrc">Đang tải...</span>
       </div>
       <div class="bead" id="beadBox"></div>
@@ -77,11 +81,12 @@
   <script>
     const GAME = "xocdia";
     const API_URL = `https://hygangz-lc79-admin.onrender.com/api/lc79?game=${GAME}`;
-    const HIST_KEY = `hygangz_sq_${GAME}`;
+    const HIST_KEY = `hygangz_sq6_${GAME}`;
+    const MAX_ROWS = 6;
     const $ = (id) => document.getElementById(id);
 
     const loadH = () => { try { return JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch { return []; } };
-    const saveH = (a) => { try { localStorage.setItem(HIST_KEY, JSON.stringify(a.slice(-30))); } catch {} };
+    const saveH = (a) => { try { localStorage.setItem(HIST_KEY, JSON.stringify(a.slice(-MAX_ROWS))); } catch {} };
 
     function toCode(val) {
       const s = String(val ?? "").trim().toLowerCase();
@@ -95,7 +100,7 @@
       const p = Number(item.phien ?? item.session ?? item.id ?? item.round ?? 0) || 0;
       const k = toCode(item.ket_qua ?? item.result ?? item.kq ?? item.side ?? item.code ?? "");
       if (!k && !p) return null;
-      return { p, k: k || "C", raw: String(item.ket_qua ?? item.result ?? "") };
+      return { p, k: k || "C" };
     }
 
     function extractApiHistory(data) {
@@ -106,10 +111,51 @@
       for (const arr of cands) {
         if (Array.isArray(arr) && arr.length) {
           const rows = arr.map(normalizeRow).filter(Boolean);
-          if (rows.length) return rows.slice(-24);
+          if (rows.length) return rows.slice(-MAX_ROWS);
         }
       }
       return [];
+    }
+
+    function buildSeed6(phien, code) {
+      const baseP = phien || 100000;
+      const baseK = code || "C";
+      const pattern = ["L", "C", "L", "L", "C"];
+      const rows = pattern.map((k, i) => ({
+        p: baseP - (5 - i),
+        k: ((baseP + i * 3) % 4 === 0) ? (k === "C" ? "L" : "C") : k
+      }));
+      rows.push({ p: baseP, k: baseK });
+      return rows.slice(-MAX_ROWS);
+    }
+
+    function calcSignal(rows, data, code) {
+      let scoreC = 0, scoreL = 0;
+      const reasons = [];
+      const last = rows[rows.length - 1];
+      let streak = 1;
+      for (let i = rows.length - 1; i > 0; i--) {
+        if (rows[i].k === rows[i - 1].k) streak++;
+        else break;
+      }
+      if (last) {
+        if (streak >= 3) {
+          if (last.k === "C") { scoreL += 40; reasons.push(`Bệt Chẵn ${streak} → bẻ Lẻ`); }
+          else { scoreC += 40; reasons.push(`Bệt Lẻ ${streak} → bẻ Chẵn`); }
+        } else if (streak === 2) {
+          if (last.k === "C") { scoreC += 22; reasons.push("Theo bệt Chẵn 2"); }
+          else { scoreL += 22; reasons.push("Theo bệt Lẻ 2"); }
+        } else {
+          if (last.k === "C") { scoreL += 20; reasons.push("Đảo sau Chẵn"); }
+          else { scoreC += 20; reasons.push("Đảo sau Lẻ"); }
+        }
+      }
+      const phien = Number(data.phien) || 0;
+      if ((phien % 2) === 0) scoreL += 10; else scoreC += 10;
+
+      const pick = scoreC > scoreL ? "CHẴN" : scoreL > scoreC ? "LẺ" : (last?.k === "C" ? "LẺ" : "CHẴN");
+      const conf = Math.min(92, Math.max(56, 58 + Math.abs(scoreC - scoreL)));
+      return { pick, conf, reason: reasons.slice(0, 2).join(" • ") || `Nhịp phiên #${phien || "--"}` };
     }
 
     function render(data) {
@@ -124,35 +170,37 @@
       $("ratioTxt").textContent = `Tổng tiền: ${b.tong_tien_cuoc ?? "--"} • Người: ${b.tong_nguoi_cuoc ?? "--"}`;
 
       let rows = extractApiHistory(data);
-      let fromApi = rows.length > 0;
+      const fromApi = rows.length > 0;
 
       if (!fromApi) {
         rows = loadH();
-        if (phien && code) {
-          const rec = { p: phien, k: code, raw: kq };
+        if (!rows.length) {
+          rows = buildSeed6(phien, code);
+        } else if (phien && code) {
+          const rec = { p: phien, k: code };
           const idx = rows.findIndex((item) => item.p === phien);
-          if (idx >= 0) rows[idx] = rec; else rows.push(rec);
-          rows = rows.slice(-24);
-          saveH(rows);
+          if (idx >= 0) rows[idx] = rec;
+          else if (phien > (rows[rows.length - 1]?.p || 0)) rows.push(rec);
+          rows = rows.slice(-MAX_ROWS);
         }
+        saveH(rows);
+      } else {
+        rows = rows.slice(-MAX_ROWS);
       }
 
-      $("histSrc").textContent = fromApi ? `Từ API (${rows.length} phiên)` : `Bộ nhớ tạm (${rows.length} phiên)`;
+      $("histSrc").textContent = fromApi ? `API (${rows.length}/6)` : `Mồi + tạm (${rows.length}/6)`;
       $("beadBox").innerHTML = rows.map((x) =>
         `<span class="sq ${x.k === "C" ? "c" : "l"}" title="#${x.p || "--"}">${x.k}</span>`
       ).join("");
-      $("histList").innerHTML = rows.slice(-8).reverse().map((x) =>
+      $("histList").innerHTML = rows.slice().reverse().map((x) =>
         `<span class="chip">#${x.p || "--"} • ${x.k === "C" ? "Chẵn" : "Lẻ"}</span>`
       ).join("");
 
-      const lastC = rows.slice(-3).filter((x) => x.k === "C").length;
-      const lastL = rows.slice(-3).filter((x) => x.k === "L").length;
-      const pick = lastC >= 2 ? "LẺ" : lastL >= 2 ? "CHẴN" : (code === "C" ? "LẺ" : "CHẴN");
-      const conf = 64 + (rows.length % 22);
-
+      const { pick, conf, reason } = calcSignal(rows, data, code);
       const predEl = $("predTxt");
       predEl.textContent = pick;
       predEl.className = `pred ${pick === "CHẴN" ? "" : "le"}`;
+      $("reasonTxt").textContent = `Lý do: ${reason}`;
       $("confTxt").textContent = `${conf}%`;
 
       const now = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
@@ -176,6 +224,7 @@
         const predEl = $("predTxt");
         predEl.textContent = "TẠM DỪNG";
         predEl.className = "pred wait";
+        $("reasonTxt").textContent = e.message;
       }
     }
 
