@@ -102,7 +102,7 @@
 
     const defaultState = () => ({
       rows: [],
-      pending: null, // { phien, pickCode, abstain, conf, reason, layers }
+      pending: null,
       hits: 0,
       total: 0,
       streakHit: 0,
@@ -119,13 +119,15 @@
 
     function toCode(val) {
       if (val === null || val === undefined) return "";
-      if (typeof val === "number" && Number.isFinite(val)) {
-        return Math.abs(val) % 2 === 0 ? "C" : "L";
+      if (Array.isArray(val)) {
+        const whiteCount = val.filter((x) => /trang|trắng|white/i.test(String(x))).length;
+        return whiteCount % 2 === 0 ? "C" : "L";
       }
+      if (typeof val === "number" && Number.isFinite(val)) return Math.abs(val) % 2 === 0 ? "C" : "L";
       const s = String(val).trim().toLowerCase();
       if (!s || s === "--" || s === "null" || s === "undefined") return "";
-      if (/^(c|chan|chẵn|even|0|2|4)$/.test(s)) return "C";
-      if (/^(l|le|lẻ|odd|1|3)$/.test(s)) return "L";
+      if (/^(c|chan|chẵn|even|zero_trang|two_trang|four_trang|four_do|0|2|4)$/.test(s)) return "C";
+      if (/^(l|le|lẻ|odd|one_trang|three_trang|three_do|1|3)$/.test(s)) return "L";
       if (s.includes("chẵn") || s.includes("chan")) return "C";
       if (s.includes("lẻ") || s.includes("le")) return "L";
       return "";
@@ -133,29 +135,44 @@
 
     function readRawResult(obj) {
       if (!obj || typeof obj !== "object") return "";
-      for (const k of ["ket_qua", "ketqua", "result", "kq", "win", "outcome", "side", "code", "vi"]) {
+      const keys = [
+        "ket_qua_truyen_thong",
+        "ket_qua",
+        "ketqua",
+        "result",
+        "kq",
+        "ket_qua_chi_tiet",
+        "ket_qua_chi_tiet_goc",
+        "win",
+        "outcome",
+        "side",
+        "code"
+      ];
+      for (const k of keys) {
         if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") return obj[k];
       }
+      if (Array.isArray(obj.xuc_xac) && obj.xuc_xac.length) return obj.xuc_xac;
       return "";
     }
 
     function normalizeRow(item) {
       if (typeof item === "string" || typeof item === "number") {
         const k = toCode(item);
-        return k ? { p: 0, k } : null;
+        return k ? { p: 0, k, detail: "" } : null;
       }
       if (!item || typeof item !== "object") return null;
       const p = Number(item.phien ?? item.session ?? item.id ?? item.round ?? 0) || 0;
       const k = toCode(readRawResult(item));
       if (!k) return null;
-      return { p, k };
+      const detail = String(item.ket_qua_chi_tiet ?? item.ket_qua_chi_tiet_goc ?? "");
+      return { p, k, detail };
     }
 
     function parseCodeSequence(raw) {
       if (typeof raw !== "string" || !raw.trim()) return [];
       const tokens = raw.trim().split(/[\s,;|/-]+/).filter(Boolean);
       const list = tokens.length > 1 ? tokens : raw.trim().split("");
-      return list.map((t) => toCode(t)).filter(Boolean).map((k) => ({ p: 0, k }));
+      return list.map((t) => toCode(t)).filter(Boolean).map((k) => ({ p: 0, k, detail: "" }));
     }
 
     function extractApiHistory(data) {
@@ -177,7 +194,7 @@
             .map(([key, val]) => {
               if (val && typeof val === "object") return normalizeRow({ phien: val.phien ?? key, ...val });
               const k = toCode(val);
-              return k ? { p: Number(key) || 0, k } : null;
+              return k ? { p: Number(key) || 0, k, detail: "" } : null;
             })
             .filter(Boolean)
             .sort((a, b) => a.p - b.p);
@@ -191,26 +208,17 @@
       return [];
     }
 
-    function mergeApiHistory(state, payload, phien, code) {
-      const apiRows = extractApiHistory(payload);
-      if (apiRows.length) return { rows: apiRows.slice(-MAX_ROWS), mode: "api" };
-
-      const prev = Array.isArray(state.rows) ? [...state.rows] : [];
-      if (phien && code) {
-        const idx = prev.findIndex((r) => r.p && r.p === phien);
-        const rec = { p: phien, k: code };
-        if (idx >= 0) prev[idx] = rec;
-        else prev.push(rec);
-        prev.sort((a, b) => (a.p || 0) - (b.p || 0));
+    function upsertRow(rows, rec) {
+      const next = Array.isArray(rows) ? [...rows] : [];
+      if (rec.p) {
+        const idx = next.findIndex((r) => r.p === rec.p);
+        if (idx >= 0) next[idx] = { ...next[idx], ...rec };
+        else next.push(rec);
+      } else {
+        next.push(rec);
       }
-      const rows = prev.slice(-MAX_ROWS);
-      return { rows, mode: rows.length ? "stream" : "empty" };
-    }
-
-    function buildDisplaySlots(rows) {
-      const pad = Math.max(0, MAX_ROWS - rows.length);
-      const emptySlots = Array.from({ length: pad }, () => ({ p: 0, k: "", empty: true }));
-      return [...emptySlots, ...rows.slice(-MAX_ROWS)];
+      next.sort((a, b) => (a.p || 0) - (b.p || 0));
+      return next.slice(-MAX_ROWS);
     }
 
     function computeLayers(rows) {
@@ -236,10 +244,7 @@
       }
       const markovPick = last === "C" ? (cl >= cc ? "L" : "C") : (lc >= ll ? "C" : "L");
 
-      return {
-        layers: { streak: streakPick, bias: biasPick, markov: markovPick },
-        meta: { streak, cShare }
-      };
+      return { layers: { streak: streakPick, bias: biasPick, markov: markovPick }, meta: { streak, cShare } };
     }
 
     function autoPredict(state) {
@@ -265,14 +270,14 @@
       const total = Math.max(1, sC + sL);
       const margin = Math.abs(sC - sL) / total;
       const pickCode = sC >= sL ? "C" : "L";
-      const abstain = margin < 0.06;
+      const abstain = rows.length >= 4 && margin < 0.06;
       const conf = abstain ? 50 : Math.min(92, Math.max(56, Math.round(55 + margin * 75)));
 
       return {
         pickCode,
         abstain,
         conf,
-        reason: abstain ? "Tín hiệu cân bằng → tự bật CHỜ" : `Streak ${meta.streak} • ${rows.length}p Chẵn ${meta.cShare}% • Auto-W`,
+        reason: abstain ? "Tín hiệu cân bằng → tự bật CHỜ" : `Streak ${meta.streak} • ${rows.length}p Chẵn ${meta.cShare}% • API-W`,
         layers
       };
     }
@@ -296,6 +301,12 @@
       }
     }
 
+    function buildDisplaySlots(rows) {
+      const pad = Math.max(0, MAX_ROWS - rows.length);
+      const emptySlots = Array.from({ length: pad }, () => ({ p: 0, k: "", empty: true }));
+      return [...emptySlots, ...rows.slice(-MAX_ROWS)];
+    }
+
     function render(data) {
       const state = loadState();
       const payload = data && typeof data === "object" && data.data && typeof data.data === "object" && !Array.isArray(data.data)
@@ -308,17 +319,28 @@
 
       const rawKq = readRawResult(payload);
       const code = toCode(rawKq);
-      const labelKq = rawKq !== "" ? String(rawKq) : "--";
-      $("lastTxt").textContent = `Phiên gần nhất: #${phien || "--"} (${labelKq})`;
+      const diceTxt = Array.isArray(payload.xuc_xac) && payload.xuc_xac.length ? ` [${payload.xuc_xac.join(", ")}]` : "";
+      const labelKq = payload.ket_qua_truyen_thong || (code === "C" ? "Chẵn" : code === "L" ? "Lẻ" : "--");
+      $("lastTxt").textContent = `Phiên gần nhất: #${phien || "--"} (${labelKq}${diceTxt})`;
       $("betTxt").textContent = `Cược #${b.phien_cuoc || "--"} • ${b.dem_nguoc ?? "--"}s`;
       $("ratioTxt").textContent = `Tổng tiền: ${b.tong_tien_cuoc ?? "--"} • Người: ${b.tong_nguoi_cuoc ?? "--"}`;
 
       settleIfNeeded(state, phien, code);
 
-      const { rows, mode } = mergeApiHistory(state, payload, phien, code);
-      state.rows = rows;
+      let rows = Array.isArray(state.rows) ? [...state.rows] : [];
+      const apiRows = extractApiHistory(payload);
+      if (apiRows.length) {
+        for (const r of apiRows) rows = upsertRow(rows, r);
+      }
+      if (phien && code) {
+        rows = upsertRow(rows, {
+          p: phien,
+          k: code,
+          detail: String(payload.ket_qua_chi_tiet || payload.ket_qua_chi_tiet_goc || "")
+        });
+      }
+      state.rows = rows.slice(-MAX_ROWS);
 
-      // Khóa dự đoán theo phiên đang cược để không nhảy loạn mỗi 2s
       let pred;
       if (nextP && state.pending && state.pending.phien === nextP) {
         pred = state.pending;
@@ -338,19 +360,15 @@
       $("hitRate").textContent = `${rate}% (${state.hits}/${state.total})`;
       $("hitStreak").textContent = state.streakHit > 0 ? `+${state.streakHit} đúng` : `${state.streakHit} sai`;
       $("weightsTxt").textContent = `${state.weights.streak} / ${state.weights.markov} / ${state.weights.bias}`;
-      $("modeTxt").textContent = pred.abstain ? "FILTER CHỜ" : "AUTO LIVE";
+      $("modeTxt").textContent = pred.abstain ? "FILTER CHỜ" : "API LIVE";
 
-      const slots = buildDisplaySlots(rows);
-      const missing = MAX_ROWS - rows.length;
-      if (mode === "api") $("histSrc").textContent = `API (${rows.length}/${MAX_ROWS})`;
-      else if (mode === "stream") $("histSrc").textContent = `API gom (${rows.length}/${MAX_ROWS}${missing ? ` • chờ ${missing}` : ""})`;
-      else $("histSrc").textContent = `Chờ dữ liệu API (0/${MAX_ROWS})`;
-
+      const slots = buildDisplaySlots(state.rows);
+      $("histSrc").textContent = `API (${state.rows.length}/${MAX_ROWS})`;
       $("beadBox").innerHTML = slots.map((x) => {
-        if (x.empty) return `<span class="sq empty" title="Chưa có dữ liệu API">--</span>`;
-        return `<span class="sq ${x.k === "C" ? "c" : "l"}" title="#${x.p || "--"}">${x.k}</span>`;
+        if (x.empty) return `<span class="sq empty">--</span>`;
+        return `<span class="sq ${x.k === "C" ? "c" : "l"}" title="#${x.p || "--"} ${x.detail || ""}">${x.k}</span>`;
       }).join("");
-      $("histList").innerHTML = rows.slice(-8).reverse().map((x) =>
+      $("histList").innerHTML = state.rows.slice(-8).reverse().map((x) =>
         `<span class="chip">#${x.p || "--"} • ${x.k === "C" ? "Chẵn" : "Lẻ"}</span>`
       ).join("");
       $("clockTxt").textContent = `${new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })} UTC+7`;
