@@ -97,18 +97,11 @@
     const GAME = "tx";
     const API_URL = `https://hygangz-lc79-admin.onrender.com/api/lc79?game=${GAME}`;
     const MAX_ROWS = 15;
-    const STATE_KEY = `hygangz_auto_state_${GAME}`;
+    const STATE_KEY = `hygangz_auto_state_${GAME}_v3`;
     const $ = (id) => document.getElementById(id);
 
     const num = (v) => Number(String(v ?? "0").replace(/[^\d.-]/g, "")) || 0;
-    const defaultState = () => ({
-      rows: [],
-      pending: null,
-      hits: 0,
-      total: 0,
-      streakHit: 0,
-      weights: { streak: 1, bias: 1, markov: 1, money: 1 }
-    });
+    const defaultState = () => ({ rows: [], pending: null, hits: 0, total: 0, streakHit: 0, weights: { streak: 1, bias: 1, markov: 1, money: 1 } });
 
     function loadState() {
       try {
@@ -118,6 +111,16 @@
     }
     function saveState(s) { try { localStorage.setItem(STATE_KEY, JSON.stringify(s)); } catch {} }
 
+    function unwrapPayload(data) {
+      if (!data || typeof data !== "object") return {};
+      let cur = data;
+      for (let i = 0; i < 2; i++) {
+        if (cur && typeof cur.data === "object" && !Array.isArray(cur.data)) cur = { ...cur, ...cur.data };
+        else if (cur && typeof cur.result === "object" && !Array.isArray(cur.result)) cur = { ...cur, ...cur.result };
+      }
+      return cur;
+    }
+
     function toCode(val) {
       const s = String(val ?? "").trim().toLowerCase();
       if (/^(t|tai|tài|over|big)$/.test(s)) return "T";
@@ -125,14 +128,21 @@
       return "";
     }
 
-    function normalizeRow(item) {
-      if (typeof item === "string") {
-        const k = toCode(item);
-        return k ? { p: 0, k, tong: null } : null;
+    function readRawResult(obj) {
+      if (!obj || typeof obj !== "object") return "";
+      for (const k of ["ket_qua", "ketqua", "result", "kq", "side", "code"]) {
+        if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") return obj[k];
       }
+      const tong = Number(obj.tong ?? obj.total);
+      if (Number.isFinite(tong) && tong >= 3 && tong <= 18) return tong >= 11 ? "T" : "X";
+      return "";
+    }
+
+    function normalizeRow(item) {
+      if (typeof item === "string") { const k = toCode(item); return k ? { p: 0, k, tong: null } : null; }
       if (!item || typeof item !== "object") return null;
       const p = Number(item.phien ?? item.session ?? item.id ?? item.round ?? 0) || 0;
-      const k = toCode(item.ket_qua ?? item.result ?? item.kq ?? item.side ?? item.code ?? "");
+      const k = toCode(readRawResult(item));
       if (!k) return null;
       return { p, k, tong: item.tong ?? item.total ?? null };
     }
@@ -160,62 +170,38 @@
         }
         if (arr && typeof arr === "object") {
           const rows = Object.entries(arr)
-            .map(([key, val]) => {
-              if (val && typeof val === "object") return normalizeRow({ phien: val.phien ?? key, ...val });
-              const k = toCode(val);
-              return k ? { p: Number(key) || 0, k, tong: null } : null;
-            })
-            .filter(Boolean)
-            .sort((a, b) => a.p - b.p);
+            .map(([key, val]) => val && typeof val === "object" ? normalizeRow({ phien: val.phien ?? key, ...val }) : (toCode(val) ? { p: Number(key) || 0, k: toCode(val), tong: null } : null))
+            .filter(Boolean).sort((a, b) => a.p - b.p);
           if (rows.length) return rows.slice(-MAX_ROWS);
         }
       }
-      const strCands = [
-        data.cau_string, data.chuoi_cau, data.history_str, data.lich_su_str,
-        data.data?.cau_string, data.data?.chuoi_cau
-      ];
-      for (const s of strCands) {
+      for (const s of [data.cau_string, data.chuoi_cau, data.history_str, data.lich_su_str, data.data?.cau_string, data.data?.chuoi_cau]) {
         const seq = parseCodeSequence(s);
         if (seq.length) return seq.slice(-MAX_ROWS);
       }
       return [];
     }
 
-    function mergeApiHistory(state, payload, phien, code) {
-      const apiRows = extractApiHistory(payload);
-      if (apiRows.length) {
-        return { rows: apiRows.slice(-MAX_ROWS), mode: "api" };
-      }
-      const prev = Array.isArray(state.rows) ? [...state.rows] : [];
-      if (phien && code) {
-        const idx = prev.findIndex((r) => r.p && r.p === phien);
-        const rec = { p: phien, k: code, tong: payload.tong ?? null };
-        if (idx >= 0) prev[idx] = rec;
-        else prev.push(rec);
-        prev.sort((a, b) => (a.p || 0) - (b.p || 0));
-      }
-      const rows = prev.slice(-MAX_ROWS);
-      return { rows, mode: rows.length ? "stream" : "empty" };
-    }
-
-    function buildDisplaySlots(rows) {
-      const pad = Math.max(0, MAX_ROWS - rows.length);
-      const emptySlots = Array.from({ length: pad }, () => ({ p: 0, k: "", tong: null, empty: true }));
-      return [...emptySlots, ...rows.slice(-MAX_ROWS)];
+    function upsertRow(rows, rec) {
+      const next = Array.isArray(rows) ? [...rows] : [];
+      if (rec.p) {
+        const idx = next.findIndex((r) => r.p === rec.p);
+        if (idx >= 0) next[idx] = { ...next[idx], ...rec };
+        else next.push(rec);
+      } else next.push(rec);
+      next.sort((a, b) => (a.p || 0) - (b.p || 0));
+      return next.slice(-MAX_ROWS);
     }
 
     function computeLayers(rows, tPct, xPct) {
       const last = rows[rows.length - 1]?.k || "T";
       let streak = 1;
-      for (let i = rows.length - 1; i > 0; i--) {
-        if (rows[i].k === rows[i - 1].k) streak++;
-        else break;
-      }
-      const streakPick = streak >= 4 ? (last === "T" ? "X" : "T") : (streak >= 2 ? last : (last === "T" ? "X" : "T"));
+      for (let i = rows.length - 1; i > 0; i--) { if (rows[i].k === rows[i - 1].k) streak++; else break; }
+      const streakPick = streak >= 3 ? (last === "T" ? "X" : "T") : last;
 
       const tCount = rows.filter((r) => r.k === "T").length;
       const tShare = Math.round((tCount / Math.max(1, rows.length)) * 100);
-      const biasPick = tShare >= 60 ? "X" : tShare <= 40 ? "T" : (last === "T" ? "X" : "T");
+      const biasPick = tShare >= 55 ? "X" : tShare <= 45 ? "T" : (last === "T" ? "X" : "T");
 
       let tt = 0, tx = 0, xx = 0, xt = 0;
       for (let i = 0; i < rows.length - 1; i++) {
@@ -228,58 +214,44 @@
       const markovPick = last === "T" ? (tx >= tt ? "X" : "T") : (xt >= xx ? "T" : "X");
 
       const diff = tPct - xPct;
-      const moneyPick = Math.abs(diff) >= 6 ? (diff > 0 ? "X" : "T") : biasPick;
-
-      return {
-        layers: { streak: streakPick, bias: biasPick, markov: markovPick, money: moneyPick },
-        meta: { streak, tShare, last }
-      };
+      const moneyPick = Math.abs(diff) >= 4 ? (diff > 0 ? "X" : "T") : (last === "T" ? "X" : "T");
+      return { layers: { streak: streakPick, bias: biasPick, markov: markovPick, money: moneyPick }, meta: { streak, tShare } };
     }
 
-    function autoPredict(state, tPct, xPct) {
+    function autoPredict(state, tPct, xPct, nextP, lastCode) {
       const rows = state.rows;
       if (!rows.length) {
-        return {
-          pickCode: "T",
-          abstain: true,
-          conf: 50,
-          reason: "Đang chờ dữ liệu phiên từ API → tự bật CHỜ",
-          layers: { streak: "T", bias: "T", markov: "T", money: "T" }
-        };
+        const pickCode = (lastCode === "T" || (nextP && nextP % 2 === 1)) ? "X" : "T";
+        return { pickCode, abstain: false, conf: 58, reason: "Đảo cầu khởi tạo • Chờ lịch sử API", layers: { streak: pickCode, bias: pickCode, markov: pickCode, money: pickCode } };
       }
       const { layers, meta } = computeLayers(rows, tPct, xPct);
       const w = state.weights;
       let sT = 0, sX = 0;
-
       const add = (pick, weight) => { if (pick === "T") sT += weight; else sX += weight; };
-      add(layers.streak, 24 * w.streak);
-      add(layers.bias, 18 * w.bias);
+      add(layers.streak, 22 * w.streak);
+      add(layers.bias, 20 * w.bias);
       add(layers.markov, 20 * w.markov);
-      add(layers.money, (Math.abs(tPct - xPct) >= 8 ? 16 : 8) * w.money);
+      add(layers.money, (Math.abs(tPct - xPct) >= 5 ? 18 : 10) * w.money);
 
       const total = Math.max(1, sT + sX);
       const margin = Math.abs(sT - sX) / total;
-      const pickCode = sT >= sX ? "T" : "X";
-      const abstain = margin < 0.06;
-      const conf = abstain ? 50 : Math.min(92, Math.max(56, Math.round(55 + margin * 75)));
+      let pickCode = sT > sX ? "T" : sX > sT ? "X" : (rows[rows.length - 1].k === "T" ? "X" : "T");
+      if (rows.length >= 4 && meta.tShare >= 75 && pickCode === "T") pickCode = "X";
+      if (rows.length >= 4 && meta.tShare <= 25 && pickCode === "X") pickCode = "T";
 
-      const reason = abstain
-        ? "Tín hiệu cân bằng → tự bật CHỜ"
-        : `Streak ${meta.streak} • ${rows.length}p Tài ${meta.tShare}% • API-W`;
-
-      return { pickCode, abstain, conf, reason, layers };
+      const conf = Math.min(90, Math.max(56, Math.round(56 + margin * 72)));
+      return { pickCode, abstain: false, conf, reason: `Streak ${meta.streak} • ${rows.length}p Tài ${meta.tShare}% • Auto-W`, layers };
     }
 
     function settleIfNeeded(state, phien, actualCode) {
       const p = state.pending;
       if (!p || !phien || !actualCode || phien < p.phien) return;
       if (phien === p.phien) {
-        if (p.pickCode) {
+        if (p.pickCode && !p.abstain) {
           state.total += 1;
           const hit = p.pickCode === actualCode;
           if (hit) { state.hits += 1; state.streakHit = Math.max(1, state.streakHit + 1); }
           else { state.streakHit = Math.min(-1, state.streakHit - 1); }
-
           for (const k of Object.keys(state.weights)) {
             const ok = p.layers?.[k] === actualCode;
             const nextW = ok ? state.weights[k] + 0.08 : state.weights[k] - 0.12;
@@ -290,11 +262,14 @@
       }
     }
 
+    function buildDisplaySlots(rows) {
+      const pad = Math.max(0, MAX_ROWS - rows.length);
+      return [...Array.from({ length: pad }, () => ({ p: 0, k: "", tong: null, empty: true })), ...rows.slice(-MAX_ROWS)];
+    }
+
     function render(data) {
       const state = loadState();
-      const payload = data && typeof data === "object" && data.data && typeof data.data === "object" && !Array.isArray(data.data)
-        ? { ...data, ...data.data }
-        : (data || {});
+      const payload = unwrapPayload(data);
       const b = payload.betting_info || {};
       const tVal = num(b.tien_cuoc?.tai), xVal = num(b.tien_cuoc?.xiu);
       const totalMoney = tVal + xVal;
@@ -302,34 +277,36 @@
       const xPct = 100 - tPct;
 
       const phien = Number(payload.phien) || 0;
-      const nextP = phien ? phien + 1 : 0;
+      const nextP = Number(b.phien_cuoc) || (phien ? phien + 1 : 0);
       $("nextPhien").textContent = `DỰ ĐOÁN PHIÊN TIẾP THEO (#${nextP || "--"})`;
 
-      const kq = String(payload.ket_qua || "");
-      const code = toCode(kq);
+      const rawKq = readRawResult(payload);
+      const code = toCode(rawKq);
       const d1 = payload.xuc_xac_1 ?? "-", d2 = payload.xuc_xac_2 ?? "-", d3 = payload.xuc_xac_3 ?? "-";
-      $("lastTxt").textContent = `Phiên gần nhất: #${phien || "--"} (${kq || "--"}, tổng ${payload.tong ?? "--"} [${d1}-${d2}-${d3}])`;
+      $("lastTxt").textContent = `Phiên gần nhất: #${phien || "--"} (${rawKq || "--"}, tổng ${payload.tong ?? "--"} [${d1}-${d2}-${d3}])`;
       $("betTxt").textContent = `Cược #${b.phien_cuoc || "--"} • ${b.dem_nguoc ?? "--"}s`;
 
       settleIfNeeded(state, phien, code);
 
-      const { rows, mode } = mergeApiHistory(state, payload, phien, code);
-      state.rows = rows;
+      let rows = Array.isArray(state.rows) ? [...state.rows] : [];
+      for (const r of extractApiHistory(payload)) rows = upsertRow(rows, r);
+      if (phien && code) rows = upsertRow(rows, { p: phien, k: code, tong: payload.tong ?? null });
+      state.rows = rows.slice(-MAX_ROWS);
 
-      const pred = autoPredict(state, tPct, xPct);
-      if (nextP) {
-        state.pending = { phien: nextP, pickCode: pred.abstain ? null : pred.pickCode, layers: pred.layers };
+      const sig = `${state.rows.length}:${state.rows[state.rows.length - 1]?.k || ""}:${tPct}:${xPct}`;
+      let pred;
+      if (nextP && state.pending && state.pending.phien === nextP && state.pending.sig === sig) {
+        pred = state.pending;
+      } else {
+        const computed = autoPredict(state, tPct, xPct, nextP, code);
+        pred = { ...computed, sig };
+        if (nextP) state.pending = { phien: nextP, ...pred };
       }
       saveState(state);
 
       const predEl = $("predTxt");
-      if (pred.abstain) {
-        predEl.textContent = "CHỜ";
-        predEl.className = "pred wait";
-      } else {
-        predEl.textContent = pred.pickCode === "T" ? "TÀI" : "XỈU";
-        predEl.className = `pred ${pred.pickCode === "T" ? "" : "xiu"}`;
-      }
+      predEl.textContent = pred.pickCode === "T" ? "TÀI" : "XỈU";
+      predEl.className = `pred ${pred.pickCode === "T" ? "" : "xiu"}`;
       $("reasonTxt").textContent = `Lý do: ${pred.reason}`;
       $("confTxt").textContent = `${pred.conf}%`;
       $("ratioTxt").textContent = `Tỷ lệ Tài ${tPct}% / Xỉu ${xPct}%`;
@@ -338,21 +315,12 @@
       $("hitRate").textContent = `${rate}% (${state.hits}/${state.total})`;
       $("hitStreak").textContent = state.streakHit > 0 ? `+${state.streakHit} đúng` : `${state.streakHit} sai`;
       $("weightsTxt").textContent = `${state.weights.streak} / ${state.weights.markov} / ${state.weights.bias}`;
-      $("modeTxt").textContent = pred.abstain ? "FILTER CHỜ" : "API LIVE";
+      $("modeTxt").textContent = "API LIVE";
 
-      const slots = buildDisplaySlots(rows);
-      const missing = MAX_ROWS - rows.length;
-      if (mode === "api") $("histSrc").textContent = `API (${rows.length}/${MAX_ROWS})`;
-      else if (mode === "stream") $("histSrc").textContent = `API gom (${rows.length}/${MAX_ROWS}${missing ? ` • chờ ${missing}` : ""})`;
-      else $("histSrc").textContent = `Chờ dữ liệu API (0/${MAX_ROWS})`;
-
-      $("beadBox").innerHTML = slots.map((x) => {
-        if (x.empty) return `<span class="sq empty" title="Chưa có dữ liệu API">--</span>`;
-        return `<span class="sq ${x.k === "T" ? "t" : "x"}" title="#${x.p || "--"}">${x.k}</span>`;
-      }).join("");
-      $("histList").innerHTML = rows.slice(-8).reverse().map((x) =>
-        `<span class="chip">#${x.p || "--"} • ${x.k === "T" ? "Tài" : "Xỉu"}${x.tong != null ? ` (${x.tong})` : ""}</span>`
-      ).join("");
+      const slots = buildDisplaySlots(state.rows);
+      $("histSrc").textContent = `API (${state.rows.length}/${MAX_ROWS})`;
+      $("beadBox").innerHTML = slots.map((x) => x.empty ? `<span class="sq empty">--</span>` : `<span class="sq ${x.k === "T" ? "t" : "x"}" title="#${x.p || "--"}">${x.k}</span>`).join("");
+      $("histList").innerHTML = state.rows.slice(-8).reverse().map((x) => `<span class="chip">#${x.p || "--"} • ${x.k === "T" ? "Tài" : "Xỉu"}${x.tong != null ? ` (${x.tong})` : ""}</span>`).join("");
       $("clockTxt").textContent = `${new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })} UTC+7`;
     }
 
