@@ -32,6 +32,7 @@
     .sq{width:36px;height:32px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:13px;border:1px solid transparent}
     .sq.t{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.45);color:#4ade80}
     .sq.x{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45);color:#f87171}
+    .sq.empty{background:rgba(148,163,184,.08);border-color:rgba(148,163,184,.22);color:#64748b;font-size:11px}
     .hist-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
     .chip{font-size:11px;padding:4px 8px;border-radius:7px;background:#0d1729;border:1px solid #1d3152;color:#cbd5e1}
     .foot{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
@@ -177,10 +178,30 @@
         const seq = parseCodeSequence(s);
         if (seq.length) return seq.slice(-MAX_ROWS);
       }
-      const phien = Number(data.phien) || 0;
-      const code = toCode(data.ket_qua ?? data.result ?? "");
-      if (phien && code) return [{ p: phien, k: code, tong: data.tong ?? null }];
       return [];
+    }
+
+    function mergeApiHistory(state, payload, phien, code) {
+      const apiRows = extractApiHistory(payload);
+      if (apiRows.length) {
+        return { rows: apiRows.slice(-MAX_ROWS), mode: "api" };
+      }
+      const prev = Array.isArray(state.rows) ? [...state.rows] : [];
+      if (phien && code) {
+        const idx = prev.findIndex((r) => r.p && r.p === phien);
+        const rec = { p: phien, k: code, tong: payload.tong ?? null };
+        if (idx >= 0) prev[idx] = rec;
+        else prev.push(rec);
+        prev.sort((a, b) => (a.p || 0) - (b.p || 0));
+      }
+      const rows = prev.slice(-MAX_ROWS);
+      return { rows, mode: rows.length ? "stream" : "empty" };
+    }
+
+    function buildDisplaySlots(rows) {
+      const pad = Math.max(0, MAX_ROWS - rows.length);
+      const emptySlots = Array.from({ length: pad }, () => ({ p: 0, k: "", tong: null, empty: true }));
+      return [...emptySlots, ...rows.slice(-MAX_ROWS)];
     }
 
     function computeLayers(rows, tPct, xPct) {
@@ -222,7 +243,7 @@
           pickCode: "T",
           abstain: true,
           conf: 50,
-          reason: "Chưa có lịch sử từ API → tự bật CHỜ",
+          reason: "Đang chờ dữ liệu phiên từ API → tự bật CHỜ",
           layers: { streak: "T", bias: "T", markov: "T", money: "T" }
         };
       }
@@ -292,8 +313,7 @@
 
       settleIfNeeded(state, phien, code);
 
-      const rows = extractApiHistory(payload).slice(-MAX_ROWS);
-      const hasApiHist = rows.length > 0;
+      const { rows, mode } = mergeApiHistory(state, payload, phien, code);
       state.rows = rows;
 
       const pred = autoPredict(state, tPct, xPct);
@@ -320,8 +340,16 @@
       $("weightsTxt").textContent = `${state.weights.streak} / ${state.weights.markov} / ${state.weights.bias}`;
       $("modeTxt").textContent = pred.abstain ? "FILTER CHỜ" : "API LIVE";
 
-      $("histSrc").textContent = hasApiHist ? `API (${rows.length}/${MAX_ROWS})` : `Không có lịch sử API (0/${MAX_ROWS})`;
-      $("beadBox").innerHTML = rows.map((x) => `<span class="sq ${x.k === "T" ? "t" : "x"}" title="#${x.p || "--"}">${x.k}</span>`).join("");
+      const slots = buildDisplaySlots(rows);
+      const missing = MAX_ROWS - rows.length;
+      if (mode === "api") $("histSrc").textContent = `API (${rows.length}/${MAX_ROWS})`;
+      else if (mode === "stream") $("histSrc").textContent = `API gom (${rows.length}/${MAX_ROWS}${missing ? ` • chờ ${missing}` : ""})`;
+      else $("histSrc").textContent = `Chờ dữ liệu API (0/${MAX_ROWS})`;
+
+      $("beadBox").innerHTML = slots.map((x) => {
+        if (x.empty) return `<span class="sq empty" title="Chưa có dữ liệu API">--</span>`;
+        return `<span class="sq ${x.k === "T" ? "t" : "x"}" title="#${x.p || "--"}">${x.k}</span>`;
+      }).join("");
       $("histList").innerHTML = rows.slice(-8).reverse().map((x) =>
         `<span class="chip">#${x.p || "--"} • ${x.k === "T" ? "Tài" : "Xỉu"}${x.tong != null ? ` (${x.tong})` : ""}</span>`
       ).join("");
