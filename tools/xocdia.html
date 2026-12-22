@@ -100,10 +100,9 @@
     const STATE_KEY = `hygangz_auto_state_${GAME}`;
     const $ = (id) => document.getElementById(id);
 
-    const num = (v) => Number(String(v ?? "0").replace(/[^\d.-]/g, "")) || 0;
     const defaultState = () => ({
       rows: [],
-      pending: null,
+      pending: null, // { phien, pickCode, abstain, conf, reason, layers }
       hits: 0,
       total: 0,
       streakHit: 0,
@@ -125,8 +124,8 @@
       }
       const s = String(val).trim().toLowerCase();
       if (!s || s === "--" || s === "null" || s === "undefined") return "";
-      if (/^(c|chan|chẵn|even|0|2|4|sấp đôi|tứ tử|4 trắng|4 đỏ)$/.test(s)) return "C";
-      if (/^(l|le|lẻ|odd|1|3|3 trắng|3 đỏ)$/.test(s)) return "L";
+      if (/^(c|chan|chẵn|even|0|2|4)$/.test(s)) return "C";
+      if (/^(l|le|lẻ|odd|1|3)$/.test(s)) return "L";
       if (s.includes("chẵn") || s.includes("chan")) return "C";
       if (s.includes("lẻ") || s.includes("le")) return "L";
       return "";
@@ -134,11 +133,8 @@
 
     function readRawResult(obj) {
       if (!obj || typeof obj !== "object") return "";
-      const keys = ["ket_qua", "ketqua", "result", "kq", "win", "outcome", "side", "code", "vi", "status_kq"];
-      for (const k of keys) {
-        if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") {
-          return obj[k];
-        }
+      for (const k of ["ket_qua", "ketqua", "result", "kq", "win", "outcome", "side", "code", "vi"]) {
+        if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") return obj[k];
       }
       return "";
     }
@@ -188,11 +184,7 @@
           if (rows.length) return rows.slice(-MAX_ROWS);
         }
       }
-      const strCands = [
-        data.cau_string, data.chuoi_cau, data.history_str, data.lich_su_str,
-        data.data?.cau_string, data.data?.chuoi_cau
-      ];
-      for (const s of strCands) {
+      for (const s of [data.cau_string, data.chuoi_cau, data.history_str, data.lich_su_str, data.data?.cau_string, data.data?.chuoi_cau]) {
         const seq = parseCodeSequence(s);
         if (seq.length) return seq.slice(-MAX_ROWS);
       }
@@ -201,9 +193,8 @@
 
     function mergeApiHistory(state, payload, phien, code) {
       const apiRows = extractApiHistory(payload);
-      if (apiRows.length) {
-        return { rows: apiRows.slice(-MAX_ROWS), mode: "api" };
-      }
+      if (apiRows.length) return { rows: apiRows.slice(-MAX_ROWS), mode: "api" };
+
       const prev = Array.isArray(state.rows) ? [...state.rows] : [];
       if (phien && code) {
         const idx = prev.findIndex((r) => r.p && r.p === phien);
@@ -222,48 +213,14 @@
       return [...emptySlots, ...rows.slice(-MAX_ROWS)];
     }
 
-    function autoPredict(state, code, betInfo, nextP) {
-      const rows = state.rows;
-      const totalMoney = num(betInfo.tong_tien_cuoc);
-      const totalUsers = num(betInfo.tong_nguoi_cuoc);
-      const avgBet = totalUsers > 0 ? Math.round(totalMoney / totalUsers) : 0;
-
-      // Nếu API chưa trả lịch sử/kết quả các phiên trước, dự đoán tạm theo dòng tiền cược & phiên hiện tại
-      if (!rows.length) {
-        const cMoney = num(betInfo.tien_cuoc?.chan ?? betInfo.tien_cuoc?.c);
-        const lMoney = num(betInfo.tien_cuoc?.le ?? betInfo.tien_cuoc?.l);
-        let pickCode = "C";
-        let reason = "";
-        let conf = 61;
-
-        if (cMoney > 0 || lMoney > 0) {
-          pickCode = cMoney <= lMoney ? "C" : "L";
-          const diffPct = Math.round((Math.abs(cMoney - lMoney) / Math.max(1, cMoney + lMoney)) * 100);
-          conf = Math.min(82, 58 + Math.round(diffPct * 0.6));
-          reason = `Cửa ít tiền hơn (${diffPct}%) • Chờ API kết quả`;
-        } else {
-          const seed = (nextP || 1) + Math.floor(totalMoney / 100000) + totalUsers;
-          pickCode = seed % 2 === 0 ? "C" : "L";
-          conf = totalUsers > 0 ? Math.min(74, 58 + (totalUsers % 15)) : 58;
-          reason = `TB ${avgBet.toLocaleString("vi-VN")}đ/người • Chờ API kết quả`;
-        }
-
-        return {
-          pickCode,
-          abstain: false,
-          conf,
-          reason,
-          layers: { streak: pickCode, bias: pickCode, markov: pickCode }
-        };
-      }
-
-      const last = rows[rows.length - 1]?.k || code || "C";
+    function computeLayers(rows) {
+      const last = rows[rows.length - 1]?.k || "C";
       let streak = 1;
       for (let i = rows.length - 1; i > 0; i--) {
         if (rows[i].k === rows[i - 1].k) streak++;
         else break;
       }
-      const streakPick = streak >= 4 ? (last === "C" ? "L" : "C") : last;
+      const streakPick = streak >= 4 ? (last === "C" ? "L" : "C") : (streak >= 2 ? last : (last === "C" ? "L" : "C"));
 
       const cCount = rows.filter((r) => r.k === "C").length;
       const cShare = Math.round((cCount / Math.max(1, rows.length)) * 100);
@@ -279,7 +236,25 @@
       }
       const markovPick = last === "C" ? (cl >= cc ? "L" : "C") : (lc >= ll ? "C" : "L");
 
-      const layers = { streak: streakPick, bias: biasPick, markov: markovPick };
+      return {
+        layers: { streak: streakPick, bias: biasPick, markov: markovPick },
+        meta: { streak, cShare }
+      };
+    }
+
+    function autoPredict(state) {
+      const rows = state.rows;
+      if (!rows.length) {
+        return {
+          pickCode: "C",
+          abstain: true,
+          conf: 50,
+          reason: "Chưa có lịch sử từ API → tự bật CHỜ",
+          layers: { streak: "C", bias: "C", markov: "C" }
+        };
+      }
+
+      const { layers, meta } = computeLayers(rows);
       const w = state.weights;
       let sC = 0, sL = 0;
       const add = (pick, weight) => { if (pick === "C") sC += weight; else sL += weight; };
@@ -290,33 +265,35 @@
       const total = Math.max(1, sC + sL);
       const margin = Math.abs(sC - sL) / total;
       const pickCode = sC >= sL ? "C" : "L";
-      const abstain = rows.length >= 4 && margin < 0.05;
+      const abstain = margin < 0.06;
       const conf = abstain ? 50 : Math.min(92, Math.max(56, Math.round(55 + margin * 75)));
 
       return {
         pickCode,
         abstain,
         conf,
-        reason: abstain ? "Tín hiệu cân bằng → tự bật CHỜ" : `Streak ${streak} • ${rows.length}p Chẵn ${cShare}% • API-W`,
+        reason: abstain ? "Tín hiệu cân bằng → tự bật CHỜ" : `Streak ${meta.streak} • ${rows.length}p Chẵn ${meta.cShare}% • Auto-W`,
         layers
       };
     }
 
     function settleIfNeeded(state, phien, actualCode) {
       const p = state.pending;
-      if (!p || !phien || !actualCode || phien !== p.phien) return;
-      if (p.pickCode) {
-        state.total += 1;
-        const hit = p.pickCode === actualCode;
-        if (hit) { state.hits += 1; state.streakHit = Math.max(1, state.streakHit + 1); }
-        else { state.streakHit = Math.min(-1, state.streakHit - 1); }
-        for (const k of Object.keys(state.weights)) {
-          const ok = p.layers?.[k] === actualCode;
-          const nextW = ok ? state.weights[k] + 0.08 : state.weights[k] - 0.12;
-          state.weights[k] = Math.max(0.35, Math.min(2.2, Number(nextW.toFixed(2))));
+      if (!p || !phien || !actualCode || phien < p.phien) return;
+      if (phien === p.phien) {
+        if (p.pickCode && !p.abstain) {
+          state.total += 1;
+          const hit = p.pickCode === actualCode;
+          if (hit) { state.hits += 1; state.streakHit = Math.max(1, state.streakHit + 1); }
+          else { state.streakHit = Math.min(-1, state.streakHit - 1); }
+          for (const k of Object.keys(state.weights)) {
+            const ok = p.layers?.[k] === actualCode;
+            const nextW = ok ? state.weights[k] + 0.08 : state.weights[k] - 0.12;
+            state.weights[k] = Math.max(0.35, Math.min(2.2, Number(nextW.toFixed(2))));
+          }
         }
+        state.pending = null;
       }
-      state.pending = null;
     }
 
     function render(data) {
@@ -331,7 +308,7 @@
 
       const rawKq = readRawResult(payload);
       const code = toCode(rawKq);
-      const labelKq = rawKq !== "" ? String(rawKq) : (code === "C" ? "Chẵn" : code === "L" ? "Lẻ" : "API chưa trả KQ");
+      const labelKq = rawKq !== "" ? String(rawKq) : "--";
       $("lastTxt").textContent = `Phiên gần nhất: #${phien || "--"} (${labelKq})`;
       $("betTxt").textContent = `Cược #${b.phien_cuoc || "--"} • ${b.dem_nguoc ?? "--"}s`;
       $("ratioTxt").textContent = `Tổng tiền: ${b.tong_tien_cuoc ?? "--"} • Người: ${b.tong_nguoi_cuoc ?? "--"}`;
@@ -341,8 +318,14 @@
       const { rows, mode } = mergeApiHistory(state, payload, phien, code);
       state.rows = rows;
 
-      const pred = autoPredict(state, code, b, nextP);
-      if (nextP) state.pending = { phien: nextP, pickCode: pred.abstain ? null : pred.pickCode, layers: pred.layers };
+      // Khóa dự đoán theo phiên đang cược để không nhảy loạn mỗi 2s
+      let pred;
+      if (nextP && state.pending && state.pending.phien === nextP) {
+        pred = state.pending;
+      } else {
+        pred = autoPredict(state);
+        if (nextP) state.pending = { phien: nextP, ...pred };
+      }
       saveState(state);
 
       const predEl = $("predTxt");
@@ -355,16 +338,16 @@
       $("hitRate").textContent = `${rate}% (${state.hits}/${state.total})`;
       $("hitStreak").textContent = state.streakHit > 0 ? `+${state.streakHit} đúng` : `${state.streakHit} sai`;
       $("weightsTxt").textContent = `${state.weights.streak} / ${state.weights.markov} / ${state.weights.bias}`;
-      $("modeTxt").textContent = pred.abstain ? "FILTER CHỜ" : (rows.length ? "API LIVE" : "BET LIVE");
+      $("modeTxt").textContent = pred.abstain ? "FILTER CHỜ" : "AUTO LIVE";
 
       const slots = buildDisplaySlots(rows);
       const missing = MAX_ROWS - rows.length;
       if (mode === "api") $("histSrc").textContent = `API (${rows.length}/${MAX_ROWS})`;
       else if (mode === "stream") $("histSrc").textContent = `API gom (${rows.length}/${MAX_ROWS}${missing ? ` • chờ ${missing}` : ""})`;
-      else $("histSrc").textContent = `API chưa trả KQ phiên (0/${MAX_ROWS})`;
+      else $("histSrc").textContent = `Chờ dữ liệu API (0/${MAX_ROWS})`;
 
       $("beadBox").innerHTML = slots.map((x) => {
-        if (x.empty) return `<span class="sq empty" title="Chưa có KQ từ API">--</span>`;
+        if (x.empty) return `<span class="sq empty" title="Chưa có dữ liệu API">--</span>`;
         return `<span class="sq ${x.k === "C" ? "c" : "l"}" title="#${x.p || "--"}">${x.k}</span>`;
       }).join("");
       $("histList").innerHTML = rows.slice(-8).reverse().map((x) =>
