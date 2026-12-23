@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#080b14"/><stop offset=".5" stop-color="#0b1020"/><stop offset="1" stop-color="#080b14"/></linearGradient>
+  <radialGradient id="purple"><stop stop-color="#6366f1" stop-opacity=".28"/><stop offset="1" stop-color="#6366f1" stop-opacity="0"/></radialGradient>
+  <radialGradient id="cyan"><stop stop-color="#0ea5e9" stop-opacity=".18"/><stop offset="1" stop-color="#0ea5e9" stop-opacity="0"/></radialGradient>
+  <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff7d6"/><stop offset=".28" stop-color="#d8dde8"/><stop offset=".58" stop-color="#8b96a8"/><stop offset=".82" stop-color="#f4d58a"/><stop offset="1" stop-color="#9b7135"/></linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#343b4d"/><stop offset="1" stop-color="#090d16"/></linearGradient>
+  <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" fill="none" stroke="#94a3b8" stroke-opacity=".075" stroke-width="1"/></pattern>
+  <filter id="glow"><feGaussianBlur stdDeviation="30"/></filter>
+</defs>
+<rect width="1080" height="1920" fill="url(#bg)"/>
+<ellipse cx="140" cy="180" rx="520" ry="520" fill="url(#purple)"/>
+<ellipse cx="980" cy="390" rx="460" ry="480" fill="url(#cyan)"/>
+<rect width="1080" height="1920" fill="url(#grid)"/>
+<circle cx="540" cy="820" r="210" fill="#6366f1" opacity=".12" filter="url(#glow)"/>
+<rect x="350" y="630" width="380" height="380" rx="78" fill="#080b12" stroke="url(#edge)" stroke-width="8"/>
+<path d="M430 710h55v92h110v-92h55v220h-55v-92H485v92h-55z" fill="url(#metal)" stroke="#fff1c2" stroke-opacity=".55" stroke-width="3"/>
+<path d="M410 955h260" stroke="#c69b55" stroke-width="8" stroke-linecap="round" opacity=".9"/>
+<text x="540" y="1165" text-anchor="middle" fill="#f8fafc" font-family="Arial, Helvetica, sans-serif" font-size="82" font-weight="900" letter-spacing="9">HYGANGZ</text>
+<text x="540" y="1235" text-anchor="middle" fill="#aab5cd" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" letter-spacing="10">PREMIUM GAME ANALYTICS</text>
+<path d="M430 1300H650" stroke="#8b7cff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+<text x="540" y="1370" text-anchor="middle" fill="#64748b" font-family="Arial, Helvetica, sans-serif" font-size="24" letter-spacing="8">SYSTEM ONLINE</text>
+</svg>
