@@ -1356,7 +1356,65 @@ header::after {
 }
 </style>
 
-</head>
+<style id="hygangz-mobile-responsive">
+    /* HYGANGZ MOBILE / ANDROID APP RESPONSIVE LAYOUT */
+    @media (max-width: 768px) {
+      html { width:100%; min-width:0; overflow-x:hidden; -webkit-text-size-adjust:100%; }
+      body { width:100%; min-width:0; overflow-x:hidden; padding-bottom:env(safe-area-inset-bottom); }
+      header { position:sticky; top:0; padding:10px 12px; gap:10px; flex-wrap:wrap; }
+      .brand { min-width:0; flex:1 1 100%; justify-content:center; gap:7px; }
+      .brand-title { font-size:1.35rem; letter-spacing:1px; }
+      .tagline { font-size:.68rem; padding-left:7px; }
+      .header-actions { width:100%; justify-content:center; gap:7px; }
+      .btn-header { padding:8px 10px; font-size:.75rem; }
+      .user-profile-header { max-width:100%; font-size:.75rem; padding:5px 9px; }
+      .announcement-banner { padding:8px 10px; gap:8px; }
+      .ann-icon-box { font-size:.68rem; padding:4px 8px; }
+      .marquee-text { font-size:12px; }
+      .container-custom { width:100%; max-width:none; margin:12px auto; padding:0 10px; }
+      .nav-tabs-custom { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-bottom:12px; }
+      .tab-btn { min-width:0; width:100%; padding:10px 7px; font-size:.78rem; border-radius:9px; line-height:1.25; }
+      .panel { padding:13px 10px; border-radius:11px; }
+      .panel-title { font-size:1rem; margin-bottom:13px; padding-bottom:9px; }
+      .dashboard-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
+      .stats-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:14px; }
+      .stat-card { min-width:0; padding:11px 7px; }
+      .stat-card .num { font-size:1.25rem; overflow-wrap:anywhere; }
+      .stat-card .lbl { font-size:.68rem; }
+      .prediction-card { padding:14px 10px; margin-bottom:12px; }
+      .prediction-value { font-size:1.8rem; }
+      .dice-inputs { gap:6px; }
+      .dice-inputs select { min-width:0; width:100%; }
+      .data-table { display:block; width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; white-space:nowrap; }
+      .data-table th,.data-table td { padding:8px 9px; font-size:.76rem; }
+      table { max-width:100%; }
+      .welcome-card { padding:12px; gap:9px; margin-bottom:13px; }
+      .welcome-text h3 { font-size:1rem; }
+      .welcome-text p { font-size:.78rem; }
+      .auth-card { max-width:100%; padding:20px 15px; max-height:calc(100dvh - 30px); overflow-y:auto; }
+      .modal-overlay { padding:12px; align-items:center; }
+      input,select,textarea,button { max-width:100%; }
+      input,select,textarea { font-size:16px !important; }
+      .hg-ap-card { margin:10px !important; padding:13px !important; }
+      .hg-ap-top { flex-direction:column; gap:6px; }
+      .hg-ap-meta { text-align:left; }
+      .hg-ap-main { align-items:center; }
+      .hg-ap-pred { font-size:31px; }
+      iframe,video { max-width:100%; }
+      img { max-width:100%; height:auto; }
+      .row { margin-left:-6px; margin-right:-6px; }
+      [class*="col-"] { padding-left:6px; padding-right:6px; }
+      footer { padding:16px 10px; text-align:center; }
+    }
+    @media (max-width: 380px) {
+      .nav-tabs-custom { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .tab-btn { font-size:.7rem; padding:9px 5px; }
+      .brand-title { font-size:1.2rem; }
+      .btn-header { font-size:.69rem; padding:7px 8px; }
+      .panel { padding:10px 8px; }
+      .stats-row { gap:6px; }
+    }
+</style>\n</head>
 <body>
 
     <!-- TOAST NOTIFICATIONS CONTAINER -->
