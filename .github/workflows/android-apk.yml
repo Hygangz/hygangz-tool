@@ -30,6 +30,11 @@ jobs:
         run: npm install
       - name: Generate Android project
         run: npx cap add android
+      - name: Create HYGANGZ splash artwork
+        run: |
+          npm install --no-save sharp
+          mkdir -p android/app/src/main/res/drawable
+          node -e "require('sharp')('resources/splash.svg').png().toFile('android/app/src/main/res/drawable/splash.png')"
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Build debug APK
