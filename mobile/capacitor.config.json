@@ -1,0 +1,15 @@
+{
+  "appId": "com.hygangz.tool",
+  "appName": "HYGANGZ TOOL",
+  "webDir": "www",
+  "server": {
+    "url": "https://hygangz-tool-render-ux5o.onrender.com",
+    "cleartext": false,
+    "allowNavigation": [
+      "hygangz-tool-render-ux5o.onrender.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
