@@ -1144,25 +1144,28 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
     color: #f8fafc;
 }
 
-                /* ===== HYGANGZ AURORA / NEON EDITION ===== */
+                /* ===== HYGANGZ BLACK LABEL / CYBER LUXE ===== */
         :root {
-            --bg-color: #070b16;
-            --card-bg: #10182a;
-            --card-inner: #151f35;
-            --accent-color: #22d3ee;
-            --accent-hover: #06b6d4;
-            --border-color: rgba(91, 115, 166, .32);
+            --bg-color: #080811;
+            --card-bg: #11111f;
+            --card-inner: #19182b;
+            --accent-color: #a78bfa;
+            --accent-hover: #8b5cf6;
+            --border-color: rgba(167,139,250,.24);
             --success-color: #34d399;
             --warning-color: #fbbf24;
         }
 
+        html { background: #080811; }
         body {
             background:
-                radial-gradient(ellipse at 12% 8%, rgba(34,211,238,.15), transparent 32%),
-                radial-gradient(ellipse at 88% 12%, rgba(139,92,246,.18), transparent 34%),
-                radial-gradient(ellipse at 50% 100%, rgba(37,99,235,.12), transparent 42%),
-                linear-gradient(145deg, #070b16 0%, #0b1020 48%, #090d1b 100%);
+                radial-gradient(ellipse at 4% 12%, rgba(124,58,237,.28), transparent 30%),
+                radial-gradient(ellipse at 96% 20%, rgba(219,39,119,.17), transparent 27%),
+                radial-gradient(ellipse at 52% 78%, rgba(37,99,235,.17), transparent 36%),
+                radial-gradient(ellipse at 50% -15%, rgba(255,255,255,.07), transparent 42%),
+                linear-gradient(135deg,#080811 0%,#10101e 48%,#090914 100%);
             background-attachment: fixed;
+            color: #f4f2ff;
         }
         body::before {
             content: "";
@@ -1170,92 +1173,135 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
             inset: 0;
             z-index: 0;
             pointer-events: none;
-            opacity: .22;
+            opacity: .25;
             background-image:
-                linear-gradient(rgba(148,163,184,.07) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(148,163,184,.07) 1px, transparent 1px),
-                radial-gradient(circle at 20% 25%, rgba(34,211,238,.18), transparent 24%);
-            background-size: 42px 42px, 42px 42px, 100% 100%;
-            mask-image: linear-gradient(to bottom, black, transparent 88%);
+                linear-gradient(rgba(196,181,253,.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(196,181,253,.08) 1px, transparent 1px);
+            background-size: 54px 54px;
+            mask-image: radial-gradient(ellipse at center, black 0%, transparent 82%);
+        }
+        body::after {
+            content: "";
+            position: fixed;
+            width: 42vw;
+            height: 42vw;
+            min-width: 320px;
+            min-height: 320px;
+            right: -18vw;
+            top: 24vh;
+            z-index: 0;
+            pointer-events: none;
+            border-radius: 50%;
+            background: radial-gradient(circle,rgba(124,58,237,.13),rgba(219,39,119,.06) 42%,transparent 70%);
+            filter: blur(22px);
         }
         body > * { position: relative; z-index: 1; }
 
         header {
-            background: linear-gradient(100deg, rgba(8,14,30,.97), rgba(13,22,43,.96) 58%, rgba(28,19,54,.95));
-            border-bottom: 1px solid rgba(34,211,238,.28);
-            box-shadow: 0 10px 35px rgba(0,0,0,.30), 0 1px 18px rgba(34,211,238,.07);
-            backdrop-filter: blur(16px);
+            background: linear-gradient(105deg,rgba(10,10,22,.97),rgba(24,17,43,.96) 52%,rgba(35,15,39,.96));
+            border-bottom: 1px solid rgba(192,132,252,.36);
+            box-shadow: 0 12px 38px rgba(0,0,0,.42), inset 0 -1px rgba(255,255,255,.04);
+            backdrop-filter: blur(18px);
         }
         header::after {
             content: "";
             position: absolute;
             left: 0; right: 0; bottom: -1px;
-            height: 1px;
-            background: linear-gradient(90deg, transparent, #22d3ee, #8b5cf6, transparent);
-            opacity: .85;
+            height: 2px;
+            background: linear-gradient(90deg,transparent,#8b5cf6 18%,#ec4899 50%,#22d3ee 82%,transparent);
+            opacity: .9;
             pointer-events: none;
+            box-shadow: 0 0 16px rgba(168,85,247,.45);
         }
         .brand-title {
-            background: linear-gradient(100deg, #f8fafc 0%, #67e8f9 38%, #a78bfa 72%, #f8fafc 100%);
-            background-size: 220% 100%;
-            animation: hgAuroraShimmer 9s ease-in-out infinite;
-            filter: drop-shadow(0 0 12px rgba(34,211,238,.18));
+            background: linear-gradient(105deg,#fff 0%,#c4b5fd 24%,#f0abfc 48%,#67e8f9 76%,#fff 100%);
+            background-size: 260% 100%;
+            animation: hgBlackLabelShine 7s ease-in-out infinite;
+            filter: drop-shadow(0 0 13px rgba(192,132,252,.28));
         }
-        @keyframes hgAuroraShimmer {
+        @keyframes hgBlackLabelShine {
             0%,100% { background-position: 0% 50%; }
             50% { background-position: 100% 50%; }
         }
-        .tagline { border-left-color: rgba(103,232,249,.35); }
+        .tagline { border-left-color: rgba(196,181,253,.48); }
+
         .announcement-banner {
-            background: linear-gradient(90deg, rgba(8,20,39,.94), rgba(20,25,54,.92), rgba(10,25,43,.94));
-            border-bottom-color: rgba(34,211,238,.20);
+            background: linear-gradient(100deg,rgba(34,20,55,.96),rgba(17,22,43,.96) 48%,rgba(48,18,45,.94));
+            border-bottom: 1px solid rgba(192,132,252,.22);
+            box-shadow: inset 0 1px rgba(255,255,255,.035);
         }
         .ann-icon-box {
-            background: linear-gradient(135deg, #0891b2, #6366f1);
-            box-shadow: 0 0 20px rgba(34,211,238,.20);
+            background: linear-gradient(135deg,#6d28d9,#be185d);
+            box-shadow: 0 0 22px rgba(168,85,247,.32), inset 0 1px rgba(255,255,255,.18);
+        }
+        .marquee-text { text-shadow: 0 0 16px rgba(216,180,254,.38); }
+
+        .container-custom { position: relative; }
+        .panel, .stat-card, .auth-card, .user-profile-header, .welcome-card {
+            background-image: linear-gradient(145deg,rgba(25,23,45,.96),rgba(14,16,31,.96));
+            border: 1px solid rgba(167,139,250,.23);
+            box-shadow: 0 16px 42px rgba(0,0,0,.25), inset 0 1px rgba(255,255,255,.045);
+            backdrop-filter: blur(12px);
+        }
+        .panel { border-radius: 16px; }
+        .panel-title { color: #d8b4fe; text-shadow: 0 0 18px rgba(168,85,247,.22); }
+        .welcome-card {
+            background:
+                radial-gradient(ellipse at 88% 50%,rgba(190,24,93,.19),transparent 38%),
+                linear-gradient(110deg,rgba(76,29,149,.30),rgba(17,24,48,.95) 55%,rgba(49,20,55,.55));
+            border-color: rgba(216,180,254,.30);
+            box-shadow: 0 16px 40px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.08);
+        }
+        .tab-btn, .btn-header, .btn-custom, .btn-buy-key {
+            transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, filter .2s ease;
+        }
+        .tab-btn:hover, .btn-header:hover, .btn-custom:hover, .btn-buy-key:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.12);
+            box-shadow: 0 9px 24px rgba(124,58,237,.22);
         }
         .tab-btn.active, .btn-custom {
-            background: linear-gradient(135deg, #0891b2, #4f46e5);
-            border-color: rgba(103,232,249,.55);
-            box-shadow: 0 5px 20px rgba(34,211,238,.15);
+            background: linear-gradient(115deg,#6d28d9,#9333ea 52%,#be185d);
+            border-color: rgba(216,180,254,.56);
+            box-shadow: 0 5px 22px rgba(147,51,234,.27), inset 0 1px rgba(255,255,255,.16);
         }
-        .btn-custom:hover { background: linear-gradient(135deg, #06b6d4, #6366f1); }
         .btn-auth, .btn-mini-window {
-            background: linear-gradient(135deg, #4f46e5, #7c3aed);
-            box-shadow: 0 4px 16px rgba(99,102,241,.22);
+            background: linear-gradient(120deg,#6d28d9,#9333ea 55%,#be185d);
+            box-shadow: 0 5px 18px rgba(147,51,234,.24);
         }
         .btn-buy-key, .btn-tele-admin {
-            background: linear-gradient(135deg, #0e7490, #2563eb);
-            box-shadow: 0 4px 16px rgba(34,211,238,.15);
-        }
-        .panel, .stat-card, .auth-card, .user-profile-header {
-            border-color: rgba(103,143,202,.25);
-            box-shadow: 0 12px 32px rgba(0,0,0,.16);
-        }
-        .panel-title { color: #67e8f9; }
-        .welcome-card {
-            background: linear-gradient(115deg, rgba(8,145,178,.16), rgba(79,70,229,.16));
-            border-color: rgba(103,232,249,.24);
+            background: linear-gradient(120deg,#155e75,#4338ca 55%,#6d28d9);
+            box-shadow: 0 5px 18px rgba(59,130,246,.20);
         }
         #global-home-notice {
-            border-color: rgba(103,232,249,.25);
-            border-left-color: #22d3ee;
-            background: linear-gradient(110deg, rgba(8,145,178,.16), rgba(79,70,229,.12));
+            border-color: rgba(216,180,254,.32);
+            border-left-color: #c084fc;
+            background: linear-gradient(110deg,rgba(76,29,149,.25),rgba(30,20,48,.82),rgba(131,24,67,.18));
+            box-shadow: 0 12px 32px rgba(0,0,0,.2);
         }
-        .auth-tab-btn.active, .forgot-link { color: #67e8f9; }
-        .auth-tab-btn.active { border-bottom-color: #67e8f9; }
+        .auth-tab-btn.active, .forgot-link { color: #d8b4fe; }
+        .auth-tab-btn.active { border-bottom-color: #c084fc; }
         .form-group input:focus, .form-group select:focus,
-        .form-group textarea:focus { border-color: #22d3ee; }
-
+        .form-group textarea:focus {
+            border-color: #c084fc;
+            box-shadow: 0 0 0 3px rgba(192,132,252,.12);
+        }
+        .stat-card:hover, .panel:hover {
+            border-color: rgba(192,132,252,.38);
+            box-shadow: 0 18px 46px rgba(0,0,0,.30), 0 0 24px rgba(124,58,237,.08);
+        }
         @media (prefers-reduced-motion: reduce) {
             body::before, .brand-title { animation: none !important; }
+            .tab-btn, .btn-header, .btn-custom, .btn-buy-key { transition: none !important; }
         }
         @media (max-width: 640px) {
             header { padding: 10px 13px; }
             .brand-title { font-size: 1.3rem; }
             .tagline { font-size: .72rem; }
+            body::before { opacity: .14; background-size: 38px 38px; }
+            body::after { opacity: .55; }
         }
-        /* ===== END HYGANGZ AURORA / NEON EDITION ===== */
+/* ===== END HYGANGZ BLACK LABEL / CYBER LUXE ===== */
     </style>
 
 <style id="hygangz-mobile-responsive">
