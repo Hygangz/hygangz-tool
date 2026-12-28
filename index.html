@@ -1144,217 +1144,119 @@ header,.modal-overlay,.hg-key-card{backdrop-filter:none!important;-webkit-backdr
     color: #f8fafc;
 }
 
-        /* ===== HYGANGZ CHRISTMAS THEME 2026 ===== */
+                /* ===== HYGANGZ AURORA / NEON EDITION ===== */
         :root {
-            --bg-color: #07130f;
-            --card-bg: #0d2019;
-            --card-inner: #132b22;
-            --accent-color: #16a36a;
-            --accent-hover: #118052;
-            --border-color: #244637;
-            --success-color: #35c987;
-            --warning-color: #f5c451;
+            --bg-color: #070b16;
+            --card-bg: #10182a;
+            --card-inner: #151f35;
+            --accent-color: #22d3ee;
+            --accent-hover: #06b6d4;
+            --border-color: rgba(91, 115, 166, .32);
+            --success-color: #34d399;
+            --warning-color: #fbbf24;
         }
 
         body {
             background:
-                radial-gradient(ellipse at 12% 0%, rgba(20, 110, 72, .20), transparent 38%),
-                radial-gradient(ellipse at 88% 8%, rgba(160, 35, 48, .13), transparent 34%),
-                linear-gradient(180deg, #07130f 0%, #091711 55%, #07110d 100%);
+                radial-gradient(ellipse at 12% 8%, rgba(34,211,238,.15), transparent 32%),
+                radial-gradient(ellipse at 88% 12%, rgba(139,92,246,.18), transparent 34%),
+                radial-gradient(ellipse at 50% 100%, rgba(37,99,235,.12), transparent 42%),
+                linear-gradient(145deg, #070b16 0%, #0b1020 48%, #090d1b 100%);
+            background-attachment: fixed;
         }
-
         body::before {
             content: "";
             position: fixed;
-            inset: -180px 0 0;
+            inset: 0;
             z-index: 0;
             pointer-events: none;
-            opacity: .42;
+            opacity: .22;
             background-image:
-                radial-gradient(2px 2px at 25px 35px, #fff 98%, transparent),
-                radial-gradient(2px 2px at 115px 85px, rgba(255,255,255,.9) 98%, transparent),
-                radial-gradient(1.5px 1.5px at 175px 145px, rgba(255,255,255,.8) 98%, transparent),
-                radial-gradient(2px 2px at 75px 175px, rgba(255,255,255,.75) 98%, transparent);
-            background-size: 210px 210px;
-            animation: hgChristmasSnow 16s linear infinite;
+                linear-gradient(rgba(148,163,184,.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148,163,184,.07) 1px, transparent 1px),
+                radial-gradient(circle at 20% 25%, rgba(34,211,238,.18), transparent 24%);
+            background-size: 42px 42px, 42px 42px, 100% 100%;
+            mask-image: linear-gradient(to bottom, black, transparent 88%);
         }
-
-        @keyframes hgChristmasSnow {
-            from { transform: translate3d(0, 0, 0); }
-            to { transform: translate3d(-35px, 210px, 0); }
-        }
-
         body > * { position: relative; z-index: 1; }
 
         header {
-            background: linear-gradient(100deg, rgba(7, 35, 25, .97), rgba(24, 25, 25, .97) 58%, rgba(65, 17, 25, .94));
-            border-bottom: 1px solid rgba(232, 190, 91, .42);
-            box-shadow: 0 8px 28px rgba(0, 0, 0, .28);
+            background: linear-gradient(100deg, rgba(8,14,30,.97), rgba(13,22,43,.96) 58%, rgba(28,19,54,.95));
+            border-bottom: 1px solid rgba(34,211,238,.28);
+            box-shadow: 0 10px 35px rgba(0,0,0,.30), 0 1px 18px rgba(34,211,238,.07);
+            backdrop-filter: blur(16px);
         }
-
         header::after {
-            content: "✦  ✧  ✦  ✧  ✦  ✧  ✦  ✧  ✦  ✧  ✦";
+            content: "";
             position: absolute;
-            left: 0;
-            right: 0;
-            bottom: -9px;
-            height: 15px;
-            overflow: hidden;
-            text-align: center;
-            color: #e7c56c;
-            font-size: 10px;
-            letter-spacing: 17px;
-            line-height: 15px;
-            opacity: .72;
+            left: 0; right: 0; bottom: -1px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #22d3ee, #8b5cf6, transparent);
+            opacity: .85;
             pointer-events: none;
-            text-shadow: 0 0 7px rgba(255, 210, 110, .8);
         }
-
         .brand-title {
-            background: linear-gradient(110deg, #f7d77c 0%, #fff0bd 25%, #e85b63 52%, #55d69a 78%, #f7d77c 100%);
-            background-size: 220% 220%;
-            animation: rainbowGradient 6s ease infinite;
-            filter: drop-shadow(0 0 9px rgba(231, 190, 91, .2));
+            background: linear-gradient(100deg, #f8fafc 0%, #67e8f9 38%, #a78bfa 72%, #f8fafc 100%);
+            background-size: 220% 100%;
+            animation: hgAuroraShimmer 9s ease-in-out infinite;
+            filter: drop-shadow(0 0 12px rgba(34,211,238,.18));
         }
-
-        .tagline { border-left-color: rgba(232, 190, 91, .45); }
-
+        @keyframes hgAuroraShimmer {
+            0%,100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        .tagline { border-left-color: rgba(103,232,249,.35); }
         .announcement-banner {
-            background: linear-gradient(90deg, rgba(111, 22, 32, .34), rgba(11, 54, 37, .62), rgba(111, 22, 32, .30));
-            border-bottom-color: rgba(232, 190, 91, .24);
+            background: linear-gradient(90deg, rgba(8,20,39,.94), rgba(20,25,54,.92), rgba(10,25,43,.94));
+            border-bottom-color: rgba(34,211,238,.20);
         }
-
         .ann-icon-box {
-            background: linear-gradient(135deg, #b91c32, #d49a32);
-            box-shadow: 0 0 15px rgba(210, 62, 67, .32);
+            background: linear-gradient(135deg, #0891b2, #6366f1);
+            box-shadow: 0 0 20px rgba(34,211,238,.20);
         }
-
         .tab-btn.active, .btn-custom {
-            background: linear-gradient(135deg, #168653, #0d6843);
-            border-color: #36b77b;
-            box-shadow: 0 4px 15px rgba(22, 163, 106, .22);
+            background: linear-gradient(135deg, #0891b2, #4f46e5);
+            border-color: rgba(103,232,249,.55);
+            box-shadow: 0 5px 20px rgba(34,211,238,.15);
         }
-
-        .btn-custom:hover { background: linear-gradient(135deg, #1ca66a, #0d754b); }
-
+        .btn-custom:hover { background: linear-gradient(135deg, #06b6d4, #6366f1); }
         .btn-auth, .btn-mini-window {
-            background: linear-gradient(135deg, #b91c32, #8f1728);
-            box-shadow: 0 0 12px rgba(185, 28, 50, .24);
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            box-shadow: 0 4px 16px rgba(99,102,241,.22);
         }
-
         .btn-buy-key, .btn-tele-admin {
-            background: linear-gradient(135deg, #168653, #0b5e3c);
-            box-shadow: 0 4px 14px rgba(22, 163, 106, .22);
+            background: linear-gradient(135deg, #0e7490, #2563eb);
+            box-shadow: 0 4px 16px rgba(34,211,238,.15);
         }
-
         .panel, .stat-card, .auth-card, .user-profile-header {
-            border-color: rgba(77, 130, 99, .34);
+            border-color: rgba(103,143,202,.25);
+            box-shadow: 0 12px 32px rgba(0,0,0,.16);
         }
-
-        .panel-title { color: #e6c46d; }
-
+        .panel-title { color: #67e8f9; }
         .welcome-card {
-            background: linear-gradient(115deg, rgba(15, 105, 67, .22), rgba(130, 28, 43, .16));
-            border-color: rgba(226, 190, 104, .28);
+            background: linear-gradient(115deg, rgba(8,145,178,.16), rgba(79,70,229,.16));
+            border-color: rgba(103,232,249,.24);
         }
-
         #global-home-notice {
-            border-color: rgba(232, 190, 91, .36);
-            border-left-color: #e8be5b;
-            background: linear-gradient(110deg, rgba(15, 91, 59, .28), rgba(113, 26, 39, .18));
+            border-color: rgba(103,232,249,.25);
+            border-left-color: #22d3ee;
+            background: linear-gradient(110deg, rgba(8,145,178,.16), rgba(79,70,229,.12));
         }
-
-        .auth-tab-btn.active, .forgot-link { color: #48d99a; }
-        .auth-tab-btn.active { border-bottom-color: #48d99a; }
+        .auth-tab-btn.active, .forgot-link { color: #67e8f9; }
+        .auth-tab-btn.active { border-bottom-color: #67e8f9; }
         .form-group input:focus, .form-group select:focus,
-        .form-group textarea:focus { border-color: #35bd83; }
+        .form-group textarea:focus { border-color: #22d3ee; }
 
         @media (prefers-reduced-motion: reduce) {
-            body::before, .brand-title, .ann-icon-box { animation: none !important; }
+            body::before, .brand-title { animation: none !important; }
         }
-
         @media (max-width: 640px) {
             header { padding: 10px 13px; }
             .brand-title { font-size: 1.3rem; }
             .tagline { font-size: .72rem; }
-            header::after { letter-spacing: 9px; }
         }
-        /* ===== END HYGANGZ CHRISTMAS THEME ===== */
+        /* ===== END HYGANGZ AURORA / NEON EDITION ===== */
     </style>
-
-<style id="hg-christmas-theme">
-/* HYGANGZ CHRISTMAS THEME — decorative only */
-:root {
-  --hg-xmas-red: #dc2626;
-  --hg-xmas-green: #15803d;
-  --hg-xmas-gold: #fbbf24;
-}
-header {
-  background: linear-gradient(105deg, rgba(22,18,25,.97), rgba(12,35,27,.97), rgba(50,16,22,.97)) !important;
-  border-bottom: 1px solid rgba(251,191,36,.38) !important;
-  box-shadow: 0 5px 24px rgba(0,0,0,.24), 0 1px 14px rgba(220,38,38,.10);
-  position: sticky;
-}
-header::after {
-  content: "✦  🎄  ✦  ❄  ✦  🎁  ✦  ❄  ✦  🎄  ✦";
-  position: absolute;
-  left: 0; right: 0; bottom: -13px;
-  height: 13px; overflow: hidden;
-  text-align: center; line-height: 13px;
-  font-size: 10px; letter-spacing: 8px;
-  color: #fbbf24; opacity: .9; pointer-events: none;
-  text-shadow: 0 0 8px rgba(251,191,36,.55);
-}
-.brand-title {
-  background-image: linear-gradient(110deg,#fca5a5 0%,#fbbf24 30%,#86efac 58%,#fff 78%,#fca5a5 100%) !important;
-  background-size: 250% 250% !important;
-  animation: hgXmasLogo 6s ease infinite !important;
-}
-@keyframes hgXmasLogo { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
-.announcement-banner {
-  background: linear-gradient(90deg,rgba(127,29,29,.22),rgba(20,83,45,.24),rgba(127,29,29,.22)) !important;
-  border-bottom-color: rgba(251,191,36,.24) !important;
-}
-.ann-icon-box {
-  background: linear-gradient(135deg,#b91c1c,#166534,#b45309) !important;
-  box-shadow: 0 0 15px rgba(220,38,38,.24) !important;
-}
-.panel, .stat-card, .auth-card, .welcome-card {
-  border-color: rgba(251,191,36,.19) !important;
-}
-.panel-title { color: #fbbf24 !important; }
-.tab-btn.active, .btn-custom, .btn-auth {
-  background: linear-gradient(120deg,#991b1b,#b91c1c 48%,#166534) !important;
-  border-color: rgba(251,191,36,.38) !important;
-}
-.btn-buy-key {
-  background: linear-gradient(120deg,#166534,#15803d,#b91c1c) !important;
-  border: 1px solid rgba(251,191,36,.35);
-}
-.hg-christmas-snow {
-  position: fixed; inset: 0; z-index: 9998; pointer-events: none;
-  overflow: hidden; contain: strict;
-}
-.hg-christmas-flake {
-  position: absolute; top: -24px; left: var(--x);
-  color: #fff; opacity: var(--o); font-size: var(--s);
-  text-shadow: 0 0 8px rgba(255,255,255,.65);
-  animation: hgSnowFall var(--d) linear var(--delay) infinite;
-  will-change: transform;
-}
-@keyframes hgSnowFall {
-  0% { transform: translate3d(0,-5vh,0) rotate(0deg); }
-  100% { transform: translate3d(var(--drift),110vh,0) rotate(360deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hg-christmas-flake { animation: none !important; display: none !important; }
-  .brand-title { animation: none !important; }
-}
-@media (max-width: 640px) {
-  header { padding-left: 12px; padding-right: 12px; }
-  header::after { letter-spacing: 3px; }
-}
-</style>
 
 <style id="hygangz-mobile-responsive">
     /* HYGANGZ MOBILE / ANDROID APP RESPONSIVE LAYOUT */
